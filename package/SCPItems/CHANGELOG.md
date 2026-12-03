@@ -1,2 +1,5 @@
+- **0.9.1**
+    - SCP-999 heals you and hops toward you up close again.
+    - The SCP-079 Mainframe, SCP-914 and SCP-294 are lighter, so two players can carry them.
 - **0.9.0**
     - First release (beta). Feedback welcome.
