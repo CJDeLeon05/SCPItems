@@ -19,10 +19,11 @@ def read_layout(name):
     return [l.split() for l in open(p).read().splitlines() if l.strip()] if os.path.exists(p) else []
 
 # id, label, mode, parts. A part is a name or (name, game offset, euler deg, scale).
-# mode: "case" (plinth + glass case), "open" (plinth only), "weapon" (a low stand the gun fills, side-on), "floor" (platform, real size)
+# mode: "small" (close up on a cushion), "case" (plinth + glass case), "open" (plinth only), "weapon" (a low stand the gun fills, side-on), "floor" (platform, real size)
 TOMATOES = [("scp504_tomato", (float(f[0]), float(f[1]), float(f[2])), ((i * 37) % 24 - 12, i * 47, (i * 53) % 24 - 12), float(f[3]) / 0.037)
             for i, f in enumerate(read_layout("scp504_layout.txt"))]
 SQ = (0.72, 1.3, 1.0)       # SCP-914 is squeezed narrower and taller in game
+SMALL = {"scp714": 0.13}   # how big the close-ups are, where not the usual 0.28 m (a ring stays ring-sized)
 ITEMS = [
     # shop
     ("microhid", "MICRO H.I.D.", "weapon", ["microhid_teslas", "microhid_mecha", "microhid_body"], (0, 0, 90)),
@@ -44,7 +45,7 @@ ITEMS = [
     ("scp244b", "SCP-244-B", "case", ["scp244b_jar", "scp244b_orn"], (0, 0, 0)),
     # loot
     ("scp019", "SCP-019", "open", ["scp019"], (0, 0, 0)),
-    ("scp063", "SCP-063", "case", ["scp063"], (0, 0, 0)),
+    ("scp063", "SCP-063", "small", ["scp063"], (0, 0, 0)),
     ("scp079", "SCP-079", "open", ["scp079s_crt", "scp079s_face"], (0, 0, 0)),
     ("scp079l", "SCP-079", "floor", [("scp079l_main", (0, 0, 0), (0, 0, 0), 1.4), ("scp079l_crt", (0, 0, 0), (0, 0, 0), 1.4), ("scp079l_face", (0, 0, 0), (0, 0, 0), 1.4)], (0, 0, 0)),
     ("scp131", "SCP-131", "open", [("scp131a_body", (0.17, 0, 0), (0, -15, 0), 1), ("scp131_eye", (0.17, 0, 0), (0, -15, 0), 1),
@@ -56,11 +57,11 @@ ITEMS = [
     ("scp294", "SCP-294", "floor", ["scp294"], (0, 0, 0)),
     ("scp330", "SCP-330", "open", ["scp330_bowl"] + [("scp330_candy", (0.05 * math.cos(a), 0.06, 0.05 * math.sin(a)), (20, a * 57, 10), 1) for a in (0.3, 2.0, 3.9, 5.2)], (0, 0, 0)),
     ("scp348", "SCP-348", "case", ["scp348", "scp348_soup"], (0, 0, 0)),
-    ("scp427", "SCP-427", "case", ["scp427"], (65, 0, 0)),
+    ("scp427", "SCP-427", "small", ["scp427"], (0, 0, 0)),
     ("scp458", "SCP-458", "open", ["scp458_box", ("scp458_slice", (0.0, 0.0, 0.0), (0, 0, 0), 1)], (0, 0, 0)),
     ("scp504", "SCP-504", "open", ["scp504"] + TOMATOES, (0, 0, 0)),
     ("scp529", "SCP-529", "open", ["scp529_body", "scp529_legL", "scp529_legR"], (0, 0, 0)),
-    ("scp714", "SCP-714", "case", ["scp714"], (0, 0, 0)),
+    ("scp714", "SCP-714", "small", ["scp714"], (90, 0, 0)),
     ("scp914", "SCP-914", "floor", [(p, (0, 0, 0), (0, 0, 0), SQ) for p in ("scp914_12", "scp914_10", "scp914_11", "scp914_14", "scp914_15", "scp914_2")]
         + [("scp914_button", (-0.0126 * 0.72, 0.6342 * 1.3, 0.5093), (0, 0, 0), 2.0)], (0, 0, 0)),
     ("scp999", "SCP-999", "open", ["scp999"], (0, 0, 0)),
@@ -137,6 +138,33 @@ def flat(name, rgba, rough=0.5, metal=0.0, alpha=1.0, transmission=0.0, emit=0.0
     if emit: b.inputs["Emission Color"].default_value = rgba; b.inputs["Emission Strength"].default_value = emit
     return m
 
+def grimy(name, c1, c2, scale=5.0, rough=(0.45, 0.8), metal=0.0, bump=0.25, stripes=None):
+    """Worn, dirty surfaces: two colours mixed by noise (or planks/stripes), patchy shine and a little bump."""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = 8.0
+    nt.links.new(tc.outputs["Object"], n.inputs["Vector"])
+    fac = n.outputs["Fac"]
+    if stripes:
+        w = nt.nodes.new("ShaderNodeTexWave"); w.wave_type = "BANDS"; w.bands_direction = stripes[0]
+        w.inputs["Scale"].default_value = stripes[1]; w.inputs["Distortion"].default_value = stripes[2]
+        nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
+        mx = nt.nodes.new("ShaderNodeMath"); mx.operation = "MULTIPLY"
+        nt.links.new(w.outputs["Fac"], mx.inputs[0]); nt.links.new(n.outputs["Fac"], mx.inputs[1])
+        ad = nt.nodes.new("ShaderNodeMath"); ad.operation = "MULTIPLY_ADD"; ad.inputs[1].default_value = 1.4; ad.inputs[2].default_value = 0.1
+        nt.links.new(mx.outputs[0], ad.inputs[0]); fac = ad.outputs[0]
+    mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
+    mix.inputs["A"].default_value = c1; mix.inputs["B"].default_value = c2
+    nt.links.new(fac, mix.inputs["Factor"]); nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.inputs["To Min"].default_value = rough[0]; mr.inputs["To Max"].default_value = rough[1]
+    nt.links.new(n.outputs["Fac"], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], b.inputs["Roughness"])
+    b.inputs["Metallic"].default_value = metal
+    if bump:
+        bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = bump; bp.inputs["Distance"].default_value = 0.01
+        nt.links.new(fac, bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
 def hazard_material():
     m = bpy.data.materials.new("hazard"); m.use_nodes = True
     nt = m.node_tree; b = nt.nodes["Principled BSDF"]
@@ -152,8 +180,14 @@ def hazard_material():
     s2 = nt.nodes.new("ShaderNodeMath"); s2.operation = "ADD"
     nt.links.new(add.outputs[0], s2.inputs[0]); nt.links.new(sep.outputs["Y"], s2.inputs[1])
     nt.links.new(s2.outputs[0], sc.inputs[0]); nt.links.new(sc.outputs[0], fr.inputs[0]); nt.links.new(fr.outputs[0], gt.inputs[0])
-    nt.links.new(gt.outputs[0], mix.inputs["Factor"]); nt.links.new(mix.outputs["Result"], b.inputs["Base Color"])
-    b.inputs["Roughness"].default_value = 0.6
+    nt.links.new(gt.outputs[0], mix.inputs["Factor"])
+    # scuffed: darkened in patches
+    nz = nt.nodes.new("ShaderNodeTexNoise"); nz.inputs["Scale"].default_value = 18.0; nz.inputs["Detail"].default_value = 6.0
+    nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+    mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs["Factor"].default_value = 0.75
+    nt.links.new(mix.outputs["Result"], mul.inputs["A"]); nt.links.new(nz.outputs["Color"], mul.inputs["B"])
+    nt.links.new(mul.outputs["Result"], b.inputs["Base Color"])
+    b.inputs["Roughness"].default_value = 0.7
     return m
 
 # ---------------------------------------------------------------- scene
@@ -162,7 +196,7 @@ def reset():
     mats.clear()
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
-    sc.cycles.samples = 96; sc.cycles.use_denoising = True
+    sc.cycles.samples = 160; sc.cycles.use_denoising = True
     try:
         prefs = bpy.context.preferences.addons["cycles"].preferences
         prefs.compute_device_type = "OPTIX"; prefs.get_devices()
@@ -201,10 +235,21 @@ def label(text, loc, size, mat, rot=(math.radians(90), 0, math.radians(180))):
     return t
 
 def room(width, floor_z=0.0):
-    concrete = flat("floor", (0.07, 0.065, 0.06, 1), rough=0.8)
-    wall = flat("wall", (0.13, 0.13, 0.125, 1), rough=0.9)
-    box("floor", (30, 30, 0.1), (0, 0, floor_z - 0.05), concrete)
-    box("wall", (30, 0.1, 12), (0, -max(1.6, width * 1.1), 6), wall)
+    """A REPO-ish manor room: worn plank floor, striped wallpaper over a dark wood dado, hazy air."""
+    planks = grimy("planks", (0.05, 0.028, 0.014, 1), (0.13, 0.075, 0.035, 1), scale=3.0, rough=(0.35, 0.7), bump=0.3, stripes=("X", 7.0, 1.5))
+    paper = grimy("wallpaper", (0.035, 0.055, 0.045, 1), (0.075, 0.1, 0.07, 1), scale=2.0, rough=(0.7, 0.9), bump=0.08, stripes=("X", 22.0, 0.3))
+    dado = grimy("dado", (0.03, 0.017, 0.01, 1), (0.08, 0.045, 0.022, 1), scale=4.0, rough=(0.3, 0.6), bump=0.2, stripes=("Z", 2.0, 4.0))
+    back = -max(1.4, width * 1.0)
+    box("floor", (30, 30, 0.1), (0, 0, floor_z - 0.05), planks)
+    box("wall", (30, 0.1, 12), (0, back, 6), paper)
+    box("dado", (30, 0.14, 1.0), (0, back + 0.05, 0.5), dado)
+    box("rail", (30, 0.18, 0.05), (0, back + 0.06, 1.02), dado, 0.01)
+    box("wallL", (0.1, 30, 12), (-max(2.2, width * 1.6), 0, 6), paper)
+    box("dadoL", (0.14, 30, 1.0), (-max(2.2, width * 1.6) + 0.05, 0, 0.5), dado)
+    w = bpy.context.scene.world
+    vol = w.node_tree.nodes.new("ShaderNodeVolumePrincipled")
+    vol.inputs["Density"].default_value = 0.012; vol.inputs["Anisotropy"].default_value = 0.4
+    w.node_tree.links.new(vol.outputs["Volume"], w.node_tree.nodes["World Output"].inputs["Volume"])
 
 def lights(target, size):
     def area(name, loc, energy, s, color=(1, 1, 1)):
@@ -213,13 +258,20 @@ def lights(target, size):
         dirv = (Vector(target) - Vector(loc)).normalized()
         o.rotation_euler = dirv.to_track_quat("-Z", "Y").to_euler()
     k = max(size, 0.6)
-    # REPO's rooms: dark, lit by warm lamps, with cold light spilling in from elsewhere
-    area("key", (target[0] + 1.6 * k, target[1] + 2.0 * k, target[2] + 2.2 * k), 190 * k * k, 0.9 * k, (1.0, 0.72, 0.42))
-    area("fill", (target[0] - 2.2 * k, target[1] + 1.4 * k, target[2] + 0.8 * k), 35 * k * k, 2.0 * k, (0.45, 0.6, 1.0))
-    area("rim", (target[0] - 0.6 * k, target[1] - 1.6 * k, target[2] + 2.0 * k), 140 * k * k, 1.0 * k, (0.55, 0.75, 1.0))
-    d = bpy.data.lights.new("top", "SPOT"); d.energy = 150 * k * k; d.spot_size = math.radians(45); d.spot_blend = 0.5; d.color = (1.0, 0.82, 0.55)
-    o = bpy.data.objects.new("top", d); bpy.context.collection.objects.link(o)
-    o.location = (target[0], target[1], target[2] + 2.5 * k)
+    # REPO's rooms: dark, one warm hanging lamp, cold light from somewhere else, a flashlight-ish kick from the front
+    hang = target[2] + 1.5 * k
+    lamp = Vector((target[0] + 0.25 * k, target[1] - 0.15 * k, hang))
+    d = bpy.data.lights.new("lamp", "SPOT"); d.energy = (700 if size < 1 else 380) * k * k; d.spot_size = math.radians(70); d.spot_blend = 0.8
+    d.color = (1.0, 0.62, 0.3); d.shadow_soft_size = 0.05
+    o = bpy.data.objects.new("lamp", d); bpy.context.collection.objects.link(o); o.location = lamp
+    bpy.ops.mesh.primitive_cone_add(radius1=0.16 * k, radius2=0.04 * k, depth=0.14 * k, location=lamp + Vector((0, 0, 0.06 * k)))
+    bpy.context.object.data.materials.append(grimy("shade", (0.05, 0.06, 0.04, 1), (0.1, 0.1, 0.07, 1), metal=0.6))
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.03 * k, location=lamp + Vector((0, 0, 0.01 * k)))
+    bpy.context.object.data.materials.append(flat("bulb", (1.0, 0.7, 0.4, 1), emit=25.0))
+    bpy.ops.mesh.primitive_cylinder_add(radius=0.004, depth=3.0, location=lamp + Vector((0, 0, 1.6 * k)))
+    bpy.context.object.data.materials.append(flat("cord", (0.02, 0.02, 0.02, 1)))
+    area("cold", (target[0] - 2.4 * k, target[1] + 0.6 * k, target[2] + 1.0 * k), 120 * k * k, 1.2 * k, (0.35, 0.55, 1.0))
+    area("front", (target[0] + 0.8 * k, target[1] + 2.4 * k, target[2] + 0.3 * k), (110 if size < 1 else 30) * k * k, 0.4 * k, (1.0, 0.95, 0.85))
 
 def dial_914(root):
     """SCP-914's dial as the game builds it: a brass plate with the settings, a dark knob, its pointer at 1:1."""
@@ -292,10 +344,11 @@ def render(item):
     if iid == "scp914": objs += dial_914(root); bpy.context.view_layer.update()
     lo, hi = bounds(objs)
     size = hi - lo
-    metal = flat("metal", (0.34, 0.35, 0.37, 1), rough=0.35, metal=0.9)
-    dark = flat("dark", (0.06, 0.065, 0.07, 1), rough=0.5, metal=0.6)
-    white = flat("white", (0.85, 0.85, 0.82, 1), rough=0.6)
-    signtxt = flat("sign", (0.03, 0.03, 0.03, 1), rough=0.6)
+    metal = grimy("metal", (0.045, 0.047, 0.05, 1), (0.11, 0.085, 0.06, 1), scale=6.0, rough=(0.3, 0.75), metal=0.75, bump=0.15)
+    dark = grimy("dark", (0.025, 0.025, 0.028, 1), (0.07, 0.055, 0.04, 1), scale=9.0, rough=(0.35, 0.7), metal=0.6, bump=0.1)
+    white = grimy("paper", (0.26, 0.24, 0.2, 1), (0.4, 0.38, 0.32, 1), scale=12.0, rough=(0.7, 0.9), bump=0.05)
+    signtxt = flat("sign", (0.02, 0.02, 0.02, 1), rough=0.6)
+    velvet = grimy("velvet", (0.12, 0.012, 0.015, 1), (0.25, 0.03, 0.035, 1), scale=25.0, rough=(0.85, 1.0), bump=0.1)
     hz = hazard_material()
     if mode == "floor":
         # real size, on a low striped platform
@@ -305,46 +358,60 @@ def render(item):
         box("deck", (w, d, 0.08), (0, 0, 0.04), dark, 0.005)
         box("stripeF", (w, 0.12, 0.081), (0, d / 2 - 0.06, 0.04), hz)
         sign = box("sign", (min(0.9, w * 0.4), 0.02, 0.22), (0, d / 2 + 0.25, 0.11), white, 0.004)
-        label(text, (0, d / 2 + 0.262, 0.11), 0.11, signtxt)
+        sign.rotation_euler = (math.radians(-12), 0, math.radians(4))
+        t = label(text, (0, d / 2 + 0.262, 0.11), 0.11, signtxt); t.parent = sign; t.matrix_parent_inverse = sign.matrix_world.inverted()
         room(max(w, d))
-        lo2, hi2 = bounds(objs + [sign]); lo2.z = 0
-        target = frame(lo2, hi2, yaw=30, pitch=14, margin=1.05)
+        lo2, hi2 = bounds(objs); lo2.z = 0; lo2.y -= 0.1; hi2.y += 0.45
+        target = frame(lo2, hi2, yaw=28, pitch=12, margin=1.0)
         lights(target, max(size.x, size.y, size.z))
     else:
         m = max(size.x, size.y, size.z)
         if mode == "weapon": k = 0.62 / m                                          # the gun is the picture
-        elif mode == "case": k = min(0.34 / m, max(1.5, 0.12 / m))                  # small things stay small in their case
-        else: k = min(0.5 / m, max(1.5, 0.2 / m))
+        elif mode == "small": k = SMALL.get(iid, 0.28) / m                                         # a close look at something tiny
+        elif mode == "case": k = min(0.3 / m, max(1.5, 0.12 / m))
+        else: k = min(0.45 / m, max(1.5, 0.2 / m))
         root.scale = (k, k, k); bpy.context.view_layer.update()
         lo, hi = bounds(objs); size = hi - lo
         H = 1.0                                     # plinth height
-        if mode == "weapon": px, pw = size.x + 0.06, max(0.26, size.y + 0.1)        # a stand no bigger than the gun
-        else: pw = px = max(0.4 if mode == "case" else 0.42, size.x + 0.16, size.y + 0.16)
+        if mode == "weapon": px, pw = size.x + 0.06, max(0.26, size.y + 0.1)       # a stand no bigger than the gun
+        elif mode == "small": px = pw = max(0.3, size.x + 0.1, size.y + 0.1) if iid not in SMALL else 0.26
+        else: pw = px = max(0.3, size.x + 0.1, size.y + 0.1)
         box("plinth", (px, pw, H - 0.06), (0, 0, (H - 0.06) / 2), metal, 0.01)
         box("plinth_base", (px + 0.06, pw + 0.06, 0.06), (0, 0, 0.03), dark, 0.005)
         box("band", (px + 0.004, pw + 0.004, 0.06), (0, 0, 0.16), hz)
         box("top", (px + 0.04, pw + 0.04, 0.04), (0, 0, H - 0.04), dark, 0.006)
-        sy = 0.11 if mode != "weapon" else 0.08
-        box("sign", (min(px * 0.7, 0.5), 0.012, sy), (0, pw / 2 + 0.006, H - 0.04 - sy / 2 - 0.05), white, 0.003)
-        label(text, (0, pw / 2 + 0.0135, H - 0.04 - sy / 2 - 0.05), 0.045 if len(text) < 14 else 0.03, signtxt)
-        root.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, H - 0.02 - lo.z))   # on the top plate (its face is at H - 0.02)
+        sy = 0.07
+        sw = min(px * 0.75, 0.42)
+        box("sign", (sw, 0.01, sy), (0, pw / 2 + 0.005, H - 0.04 - sy / 2 - 0.035), white, 0.002)
+        label(text, (0, pw / 2 + 0.011, H - 0.04 - sy / 2 - 0.035), min(0.04, sw / max(5, len(text)) * 1.55), signtxt)
+        rest = H - 0.02
+        if mode == "small":
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, rest + 0.025))
+            c = bpy.context.object; c.scale = (pw - 0.04, pw - 0.04, 0.05); bpy.ops.object.transform_apply(scale=True)
+            mod = c.modifiers.new("b", "BEVEL"); mod.width = 0.022; mod.segments = 5          # a plump square cushion
+            c.data.materials.append(velvet); bpy.ops.object.shade_smooth()
+            rest += 0.045
+        root.location += Vector((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, rest - lo.z))
         bpy.context.view_layer.update()
-        top = H + size.z
+        top = rest + size.z
         if mode == "case":
-            ch = max(0.24, size.z + 0.1)
-            glass = flat("glass", (0.9, 0.95, 1.0, 1), rough=0.02, alpha=0.12, transmission=1.0)
-            g = box("glass", (pw - 0.02, pw - 0.02, ch), (0, 0, H + ch / 2), glass)
+            ch = size.z + 0.08
+            glass = flat("glass", (0.85, 0.9, 0.9, 1), rough=0.12, alpha=0.1, transmission=1.0)
+            box("glass", (pw - 0.02, pw - 0.02, ch), (0, 0, H + ch / 2), glass)
             fr = box("frame", (pw - 0.02, pw - 0.02, ch), (0, 0, H + ch / 2), dark)
-            wf = fr.modifiers.new("w", "WIREFRAME"); wf.thickness = 0.012
-            box("lid", (pw + 0.02, pw + 0.02, 0.03), (0, 0, H + ch + 0.015), dark, 0.004)
-            top = H + ch + 0.03
+            wf = fr.modifiers.new("w", "WIREFRAME"); wf.thickness = 0.01
+            box("lid", (pw + 0.02, pw + 0.02, 0.025), (0, 0, H + ch + 0.0125), dark, 0.004)
+            top = H + ch + 0.025
         room(1.0)
-        if mode == "weapon":
-            lo2 = Vector((-px / 2, -pw / 2, H - 0.16)); hi2 = Vector((px / 2, pw / 2, top + 0.01))
+        if mode == "small":
+            lo2 = Vector((-pw / 2, -pw / 2, rest - 0.05)); hi2 = Vector((pw / 2, pw / 2, top + 0.01))
+            target = frame(lo2, hi2, yaw=18, pitch=40, margin=0.95)
+        elif mode == "weapon":
+            lo2 = Vector((-px / 2, -pw / 2, H - 0.14)); hi2 = Vector((px / 2, pw / 2, top + 0.01))
             target = frame(lo2, hi2, yaw=22, pitch=14, margin=1.02)
         else:
-            lo2 = Vector((-px / 2, -pw / 2, H - 0.2)); hi2 = Vector((px / 2, pw / 2, top + 0.02))
-            target = frame(lo2, hi2, yaw=24, pitch=18, margin=1.0)
+            lo2 = Vector((-px / 2, -pw / 2, H - 0.14)); hi2 = Vector((px / 2, pw / 2, top + 0.02))
+            target = frame(lo2, hi2, yaw=24, pitch=18, margin=1.02)
         lights(target, 0.6)
     bpy.context.scene.render.filepath = os.path.join(OUT, iid + ".png")   # (the README uses 480 px JPEGs made from these)
     bpy.ops.render.render(write_still=True)
