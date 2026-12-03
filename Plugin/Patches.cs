@@ -7,6 +7,18 @@ namespace SCPItems
     [HarmonyPatch]
     internal static class Patches
     {
+        // ------------------------------------------------------------------ item messages stay up long enough to read
+
+        /// <summary>While one of our items has a message up ("needs charging", Mr. Deeds' replies...), nothing else may
+        /// replace it: the held item's own name tag asks for the same text box every frame.</summary>
+        [HarmonyPatch(typeof(ItemInfoUI), nameof(ItemInfoUI.ItemInfoText))]
+        [HarmonyPrefix]
+        static bool HoldToldText(string message)
+        {
+            var now = UseItem.ShowingNow;
+            return now == null || message == now;
+        }
+
         // ------------------------------------------------------------------ SCP-714: no talking in your sleep
 
         static readonly System.Reflection.FieldInfo recorderField = AccessTools.Field(typeof(PlayerVoiceChat), "recorder");

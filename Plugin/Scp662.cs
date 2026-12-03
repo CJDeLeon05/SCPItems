@@ -47,11 +47,11 @@ namespace SCPItems
                 if (pgo.impactDetector && pgo.impactDetector.inCart) continue;   // already on its way out in a cart
                 if (Vector3.Distance(v.transform.position, to) < 3f) continue;   // already there
                 float d = Vector3.Distance(v.transform.position, player.transform.position);
-                if (d < bestD) { bestD = d; best = pgo; }
+                if (d < bestD && InSight(player, pgo)) { bestD = d; best = pgo; }
             }
             if (!best)
             {
-                Tell(player, "Mr. Deeds: I see nothing I could carry, sir.");
+                Tell(player, "Mr. Deeds: I see nothing in sight I could carry, sir.");
                 return false;
             }
             if (!Butler.Carry(best, to))
@@ -61,6 +61,23 @@ namespace SCPItems
             }
             Butler.Last = best;
             data = best.photonView ? best.photonView.ViewID : 0;   // so everyone hears him from the right piece of loot
+            return true;
+        }
+
+        /// <summary>Can the ringer see this piece of loot? Walls, doors and other things in between hide it.</summary>
+        static bool InSight(PlayerAvatar player, PhysGrabObject loot)
+        {
+            Vector3 from = player.PlayerVisionTarget && player.PlayerVisionTarget.VisionTransform
+                ? player.PlayerVisionTarget.VisionTransform.position : player.transform.position + Vector3.up * 1.4f;
+            Vector3 to = loot.midPoint;
+            foreach (var h in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
+            {
+                var hp = h.collider.GetComponentInParent<PhysGrabObject>();
+                if (hp == loot) continue;
+                if (h.collider.GetComponentInParent<PlayerAvatar>() || h.collider.GetComponentInParent<PlayerController>() || h.collider.GetComponentInParent<PlayerTumble>()) continue;
+                if (hp && hp.playerGrabbing.Exists(g => g && g.playerAvatar == player)) continue;   // what you're holding up
+                return false;
+            }
             return true;
         }
 
@@ -114,7 +131,7 @@ namespace SCPItems
     {
         internal static PhysGrabObject Last;   // host: the last piece he was sent for
         PhysGrabObject pgo;
-        Vector3[] path;
+        List<Vector3> path;
         float wait = Scp662.PickUpDelay;   // he takes a moment to arrive after the bell
         int next;
         float age, stride;
@@ -164,7 +181,7 @@ namespace SCPItems
             // First lift it straight up from where it lies, then follow the path.
             var pts = new List<Vector3> { loot.transform.position + Vector3.up * 0.4f, a.position + Vector3.up * Height };
             for (int i = 1; i < nav.corners.Length; i++) pts.Add(nav.corners[i] + Vector3.up * Height);
-            butler.path = pts.ToArray();
+            butler.path = pts;
             Plugin.Log.LogDebug($"SCP-662: carrying {loot.name} to extraction.");
             return true;
         }
@@ -173,12 +190,13 @@ namespace SCPItems
         {
             if (!pgo || pgo.dead || !pgo.rb || !SemiFunc.IsMasterClientOrSingleplayer()) { Destroy(this); return; }
             age += Time.fixedDeltaTime;
-            if (pgo.playerGrabbing.Count > 0 || age > 120f || next >= path.Length) { LetGo(); return; }
+            if (pgo.playerGrabbing.Count > 0 || age > 120f || next >= path.Count) { LetGo(); return; }
             if (wait > 0f) { wait -= Time.fixedDeltaTime; return; }
             pgo.OverrideKinematic(0.3f);
             pgo.OverrideIndestructible(0.5f);
             if (!started) { carried = pgo.rb.position; started = true; }
             if (Doors(carried, path[next])) { pgo.rb.MovePosition(carried); return; }   // waiting for a door to swing open
+            if (Avoid(carried)) { pgo.rb.MovePosition(carried); return; }                 // something in the way and no room to pass
             Vector3 at = carried, target = path[next];
             float step = Plugin.BellSpeed.Value * Time.fixedDeltaTime;
             if (Vector3.Distance(at, target) <= step) { at = target; next++; }
@@ -246,6 +264,76 @@ namespace SCPItems
             if (angle >= 50f || toDoor.magnitude > 1.1f) return false;
             doorWait += Time.fixedDeltaTime;
             if (doorWait > 4f) { Plugin.Log.LogInfo($"SCP-662: gave up on {door.name} (angle {door.joint.angle:0})"); stuckDoors.Add(door); door = null; return false; }
+            return true;
+        }
+
+        // ---------------------------------------------------------------- loot in the way
+        // The nav mesh only knows the level, not what's lying about in it. Anything loose just ahead, he steps round:
+        // a waypoint beside it, on whichever side has room. With no room either side he waits a moment, then edges past.
+        float avoidScan, blockedFor, myRadius = -1f;
+        PhysGrabObject sidestepped;
+
+        static bool Bounds(Component c, out Bounds b)
+        {
+            bool any = false; b = default;
+            foreach (var col in c.GetComponentsInChildren<Collider>())
+            {
+                if (!col || col.isTrigger || !col.enabled) continue;
+                if (!any) { b = col.bounds; any = true; } else b.Encapsulate(col.bounds);
+            }
+            return any;
+        }
+
+        bool Mine(Collider c) => c.GetComponentInParent<PhysGrabObject>() == pgo;
+
+        bool Clear(Vector3 from, Vector3 to, float r)
+        {
+            Vector3 d = to - from;
+            foreach (var h in Physics.SphereCastAll(from, r, d, d.magnitude, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (Mine(h.collider) || h.collider.GetComponentInParent<PlayerAvatar>() || h.collider.GetComponentInParent<PlayerController>()) continue;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>True while he has to stand and wait for a way past.</summary>
+        bool Avoid(Vector3 at)
+        {
+            if (myRadius < 0f) myRadius = Bounds(pgo, out var mb) ? Mathf.Clamp(Mathf.Max(mb.extents.x, mb.extents.z), 0.08f, 0.45f) : 0.2f;
+            if ((avoidScan -= Time.fixedDeltaTime) > 0f) return blockedFor > 0f;
+            avoidScan = 0.15f;
+            Vector3 dir = path[next] - at; dir.y = 0f;
+            float look = Mathf.Min(1.3f, dir.magnitude + 0.2f);
+            if (dir.sqrMagnitude < 0.0004f) { blockedFor = 0f; return false; }
+            dir.Normalize();
+            PhysGrabObject block = null; float nearest = float.MaxValue;
+            foreach (var h in Physics.SphereCastAll(at, myRadius * 0.9f, dir, look, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var o = h.collider.GetComponentInParent<PhysGrabObject>();
+                if (!o || o == pgo || o.dead || o.GetComponent<PhysGrabHinge>()) continue;        // walls are the nav mesh's job, doors are Doors()'
+                if (o.GetComponent<PlayerTumble>() || o.GetComponent<EnemyRigidbody>() || o.playerGrabbing.Count > 0) continue;
+                if (h.distance < nearest) { nearest = h.distance; block = o; }
+            }
+            if (!block || block == sidestepped) { blockedFor = 0f; return false; }
+            if (!Bounds(block, out var bb)) { blockedFor = 0f; return false; }
+            Vector3 c = bb.center; c.y = at.y;
+            Vector3 side = Vector3.Cross(Vector3.up, dir).normalized;
+            float off = Mathf.Max(bb.extents.x, bb.extents.z) + myRadius + 0.15f;
+            float lean = Vector3.Dot(c - at, side);                                    // go round on the side it leans away from
+            foreach (float sgn in lean > 0f ? new[] { -1f, 1f } : new[] { 1f, -1f })
+            {
+                Vector3 cand = c + side * sgn * off;
+                if (!NavMesh.SamplePosition(cand - Vector3.up * Height, out var hit, 0.6f, NavMesh.AllAreas)) continue;
+                cand = hit.position + Vector3.up * Height;
+                if (!Clear(at, cand, myRadius * 0.8f) || !Clear(cand, path[next], myRadius * 0.8f)) continue;
+                path.Insert(next, cand);
+                sidestepped = block; blockedFor = 0f;
+                return false;
+            }
+            // No room either side: wait a moment (it may get moved), then push on past it as before.
+            blockedFor += 0.15f;
+            if (blockedFor > 1.5f) { sidestepped = block; blockedFor = 0f; return false; }
             return true;
         }
 

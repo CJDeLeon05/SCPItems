@@ -96,10 +96,15 @@ namespace SCPItems
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
             var player = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
-            if (player && player.isLocal && ItemInfoUI.instance) { ItemInfoUI.instance.ItemInfoText(null, text); told = text; toldUntil = Time.time + 2.5f; }
+            if (player && player.isLocal && ItemInfoUI.instance) { toldUntil = Time.time + 3f; told = text; Showing = text; ShowingUntil = toldUntil; ItemInfoUI.instance.ItemInfoText(null, text); }
         }
 
         /// <summary>Host: a short message on one player's screen.</summary>
+        /// <summary>The message on this player's screen and until when. While it shows, nothing else may take the text
+        /// box (the held item's name tag would otherwise replace it the very next frame): see Patches.HoldToldText.</summary>
+        internal static string Showing; internal static float ShowingUntil;
+        internal static string ShowingNow => Showing != null && Time.time < ShowingUntil ? Showing : null;
+
         protected void Tell(PlayerAvatar player, string text)
         {
             if (!player) return;
