@@ -1,0 +1,200 @@
+using Photon.Pun;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+namespace SCPItems
+{
+    /// <summary>
+    /// SCP-662, the butler's hand bell. Ring it (use) and Mr. Deeds, an invisible and very polite butler, picks up the
+    /// nearest small piece of loot and carries it to the extraction point. Only small loot: anything bigger would get
+    /// stuck in doorways. A few rings per charge.
+    /// </summary>
+    internal class Scp662 : UseItem
+    {
+        internal const string PrefabName = "Item SCP 662";
+        internal static readonly string[] Parts = { "scp662" };
+        static AudioClip ding, indubitably;
+        internal const float PickUpDelay = 0.5f;
+
+        protected override string Label => "SCP-662";
+        protected override float Cooldown => 2f;
+
+        internal static void BuildAndRegister()
+        {
+            var go = Build.ShopItem(PrefabName, "SCP-662", "A butler's hand bell. Ring it and Mr. Deeds will carry the nearest small piece of loot to the extraction point.",
+                SemiFunc.itemType.healthPack, Plugin.BellPriceMin.Value, Plugin.BellPriceMax.Value, Parts, scale: 1.4f);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.4f, "SCP-662", bars: Mathf.Clamp(Plugin.BellRings.Value, 1, 10), chargeable: true);
+            go.AddComponent<Scp662>();
+            Build.Register(go, "SCP-662");
+        }
+
+        protected override bool HostUse(PlayerAvatar player, out int data)
+        {
+            data = 0;
+            if (!SemiFunc.RunIsLevel()) return false;
+            if (!Butler.Destination(player.transform.position, out Vector3 to))
+            {
+                Tell(player, "Mr. Deeds: I'm afraid there is nowhere to take it, sir.");
+                return false;
+            }
+            PhysGrabObject best = null; float bestD = Plugin.BellRange.Value;
+            foreach (var v in Object.FindObjectsByType<ValuableObject>(FindObjectsSortMode.None))
+            {
+                if (!v || v.volumeType > ValuableVolume.Type.Small) continue;
+                var pgo = v.GetComponent<PhysGrabObject>();
+                if (!pgo || pgo.dead || pgo.playerGrabbing.Count > 0 || v.GetComponent<Butler>()) continue;
+                if (pgo.impactDetector && pgo.impactDetector.inCart) continue;   // already on its way out in a cart
+                if (Vector3.Distance(v.transform.position, to) < 3f) continue;   // already there
+                float d = Vector3.Distance(v.transform.position, player.transform.position);
+                if (d < bestD) { bestD = d; best = pgo; }
+            }
+            if (!best)
+            {
+                Tell(player, "Mr. Deeds: I see nothing small enough to carry, sir.");
+                return false;
+            }
+            if (!Butler.Carry(best, to))
+            {
+                Tell(player, "Mr. Deeds: I can't find the way, sir.");
+                return false;
+            }
+            Butler.Last = best;
+            data = best.photonView ? best.photonView.ViewID : 0;   // so everyone hears him from the right piece of loot
+            return true;
+        }
+
+        protected override void OnUsed(PlayerAvatar player, int data, bool gone)
+        {
+            if (!ding) ding = Bell();
+            SlAssets.Play(ding, transform.position, transform, 0.8f, 18f);
+            if (player.isLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "Mr. Deeds: Right away, sir.");
+            var pv = data != 0 ? PhotonView.Find(data) : null;
+            var loot = pv ? pv.transform : Butler.Last ? Butler.Last.transform : null;
+            if (loot) StartCoroutine(Indubitably(loot));
+        }
+
+        /// <summary>As he picks it up, he says so.</summary>
+        System.Collections.IEnumerator Indubitably(Transform loot)
+        {
+            yield return new WaitForSeconds(PickUpDelay);
+            if (!loot) yield break;
+            if (!indubitably) indubitably = SlAssets.LoadSound("scp662_indubitably");
+            SlAssets.Play(indubitably, loot.position, loot, 1f, 18f);
+        }
+
+        /// <summary>A small brass bell: a few inharmonic partials ringing out, struck twice.</summary>
+        static AudioClip Bell()
+        {
+            int rate = 32000, n = rate * 2;
+            var d = new float[n];
+            float[] hz = { 1760f, 2830f, 4120f, 5480f }, amp = { 0.5f, 0.3f, 0.18f, 0.1f }, decay = { 2.2f, 3f, 4.5f, 6f };
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate, s = 0f;
+                for (int k = 0; k < hz.Length; k++) s += Mathf.Sin(2f * Mathf.PI * hz[k] * t) * amp[k] * Mathf.Exp(-t * decay[k]);
+                if (t > 0.18f)
+                {
+                    float u = t - 0.18f;
+                    for (int k = 0; k < 2; k++) s += Mathf.Sin(2f * Mathf.PI * hz[k] * u) * amp[k] * 0.6f * Mathf.Exp(-u * decay[k]);
+                }
+                d[i] = Mathf.Clamp(s * Mathf.Min(1f, t * 400f) * 0.7f, -1f, 1f);
+            }
+            var c = AudioClip.Create("SCP-662 bell", n, 1, rate, false);
+            c.SetData(d, 0);
+            return c;
+        }
+    }
+
+    /// <summary>
+    /// Host: Mr. Deeds carrying one piece of loot along the nav mesh, at about chest height, to the extraction point.
+    /// If a player grabs it, he politely lets go.
+    /// </summary>
+    internal class Butler : MonoBehaviour
+    {
+        internal static PhysGrabObject Last;   // host: the last piece he was sent for
+        PhysGrabObject pgo;
+        Vector3[] path;
+        float wait = Scp662.PickUpDelay;   // he takes a moment to arrive after the bell
+        int next;
+        float age, stride;
+        Vector3 carried;       // where the tray is along the path, before the bob
+        bool started;
+        const float Height = 0.9f;
+
+        /// <summary>The active extraction point, or else the nearest one not yet done.</summary>
+        internal static bool Destination(Vector3 from, out Vector3 to)
+        {
+            to = default;
+            var rd = RoundDirector.instance;
+            if (!rd) return false;
+            ExtractionPoint pick = rd.extractionPointActive ? rd.extractionPointCurrent : null;
+            if (!pick)
+            {
+                float best = float.MaxValue;
+                foreach (var go in rd.extractionPointList)
+                {
+                    var ep = go ? go.GetComponent<ExtractionPoint>() : null;
+                    if (!ep || ep.currentState == ExtractionPoint.State.Complete || ep.currentState == ExtractionPoint.State.Surplus ||
+                        ep.currentState == ExtractionPoint.State.TaxReturn) continue;
+                    float d = Vector3.Distance(ep.transform.position, from);
+                    if (d < best) { best = d; pick = ep; }
+                }
+            }
+            if (!pick) return false;
+            to = pick.extractionArea ? pick.extractionArea.transform.position : pick.transform.position;
+            return true;
+        }
+
+        internal static bool Carry(PhysGrabObject loot, Vector3 to)
+        {
+            if (!NavMesh.SamplePosition(loot.transform.position, out var a, 3f, NavMesh.AllAreas)) return false;
+            if (!NavMesh.SamplePosition(to, out var b, 4f, NavMesh.AllAreas)) return false;
+            var nav = new NavMeshPath();
+            if (!NavMesh.CalculatePath(a.position, b.position, NavMesh.AllAreas, nav) ||
+                nav.status == NavMeshPathStatus.PathInvalid || nav.corners.Length == 0) return false;
+            var butler = loot.gameObject.AddComponent<Butler>();
+            butler.pgo = loot;
+            // First lift it straight up from where it lies, then follow the path.
+            var pts = new List<Vector3> { loot.transform.position + Vector3.up * 0.4f, a.position + Vector3.up * Height };
+            for (int i = 1; i < nav.corners.Length; i++) pts.Add(nav.corners[i] + Vector3.up * Height);
+            butler.path = pts.ToArray();
+            Plugin.Log.LogDebug($"SCP-662: carrying {loot.name} to extraction.");
+            return true;
+        }
+
+        void FixedUpdate()
+        {
+            if (!pgo || pgo.dead || !pgo.rb || !SemiFunc.IsMasterClientOrSingleplayer()) { Destroy(this); return; }
+            age += Time.fixedDeltaTime;
+            if (pgo.playerGrabbing.Count > 0 || age > 120f || next >= path.Length) { LetGo(); return; }
+            if (wait > 0f) { wait -= Time.fixedDeltaTime; return; }
+            pgo.OverrideKinematic(0.3f);
+            pgo.OverrideIndestructible(0.5f);
+            if (!started) { carried = pgo.rb.position; started = true; }
+            Vector3 at = carried, target = path[next];
+            float step = Plugin.BellSpeed.Value * Time.fixedDeltaTime;
+            if (Vector3.Distance(at, target) <= step) { at = target; next++; }
+            else at = Vector3.MoveTowards(at, target, step);
+            Vector3 moved = at - carried; moved.y = 0f;
+            carried = at;
+            Vector3 dir = target - at; dir.y = 0f;
+            Quaternion rot = dir.sqrMagnitude > 0.0001f ? Quaternion.Slerp(pgo.rb.rotation, Quaternion.LookRotation(dir), Time.fixedDeltaTime * 2f) : pgo.rb.rotation;
+            // Footsteps: the tray dips and rises with each stride while he walks (not while lifting it off the floor).
+            stride += moved.magnitude / 0.35f * Mathf.PI;
+            float bob = moved.sqrMagnitude > 0f ? Mathf.Abs(Mathf.Sin(stride)) * 0.03f : 0f;
+            pgo.rb.MovePosition(at + Vector3.up * bob);
+            pgo.rb.MoveRotation(rot);
+        }
+
+        void LetGo()
+        {
+            if (pgo && pgo.rb)
+            {
+                pgo.OverrideIndestructible(1f);   // set down gently: no damage from the short drop
+                pgo.OverrideKinematic(0f);
+            }
+            Destroy(this);
+        }
+    }
+}

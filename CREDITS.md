@@ -1,0 +1,105 @@
+# Credits to carry into the README
+
+## SCP-529 model (CC BY 4.0, credit required)
+SCP-529's model is based on "3d modelling my cat: Fripouille"
+(https://sketchfab.com/3d-models/3d-modelling-my-cat-fripouille-0ab14bf98e754f8d90fe1bf1c84ca66c)
+by guillaume bolis (https://sketchfab.com/guillaume.bolis.neko), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: recoloured, cut in half, legs split off, new eyes, rescaled.
+
+## Also needed (CC BY-SA 3.0)
+Content from SCP: Secret Laboratory assets and the SCP Wiki is CC BY-SA 3.0.
+
+## SCP-2295 model (CC BY 4.0, credit required)
+SCP-2295's model is based on "Teddy bears"
+(https://sketchfab.com/3d-models/teddy-bears-e84b12b4ac20402aaf4d40f2219cd0e2)
+by hectopod (https://sketchfab.com/hectopod), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: one bear used, retextured as patchwork, rescaled.
+
+## SCP-1499 model (CC BY 4.0, credit required)
+SCP-1499's model is based on "Russian GP-5 Gas Mask - (Filter Damaged)"
+(https://sketchfab.com/3d-models/russian-gp-5-gas-mask-filter-damaged-a4cea22eddbf4e3fa7dd8d622642e635)
+by MattMakesSwords (https://sketchfab.com/frankthefish), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, stencil, lens glint and an inventory tag added, re-baked.
+
+## SCP-504 models (CC BY 4.0, credit required)
+SCP-504's crate is based on "Small Vegetable Crate"
+(https://sketchfab.com/3d-models/small-vegetable-crate-b24a2b9978844b1d9a29484c99a11fdb)
+by THunter (https://sketchfab.com/TwilightHunter), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, "SCP-504" stencilled on, re-baked.
+
+SCP-504's tomatoes are based on "Tomato" (https://sketchfab.com/3d-models/tomato-4489b8ec5bc14761a2ddc05241e580af)
+by Claudiu (https://sketchfab.com/claudiupusuc), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, simplified, re-baked.
+
+## SCP-504 splats (CC0)
+The tomato splats are made from Kenney's "Splat Pack" (https://kenney.nl, CC0), recoloured as tomato pulp.
+
+## SCP-348 model (CC BY 4.0, credit required)
+SCP-348's bowl and soup are based on "Bowl of lamb stew"
+(https://sketchfab.com/3d-models/bowl-of-lamb-stew-9c6709fe8eee4bf1b225ddf24d2b8965)
+by mickeymoose1204 (https://sketchfab.com/mickeymoose1204), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, textures reduced.
+
+## SCP-458 models (CC BY 4.0, credit required)
+SCP-458's box is based on "Pizza Box Blank" (https://sketchfab.com/3d-models/pizza-box-blank-d589d532b2f64855be79403cfa0bf373)
+by Scott VanArsdale (https://sketchfab.com/vanart), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, textures reduced.
+
+SCP-458's slices are based on "Plain Pizza Slice" (https://sketchfab.com/3d-models/plain-pizza-slice-486238438ec64c3cb64d607a30d1a9e6)
+by inciprocal (https://sketchfab.com/inciprocal.com), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, turned, textures reduced.
+
+## SCP-178 model (CC BY 4.0, credit required)
+SCP-178 is based on "3D Red Cyan Anaglyph Glasses"
+(https://sketchfab.com/3d-models/3d-red-cyan-anaglyph-glasses-b9303615ed5849b989ae5e19bfb8b389)
+by Val (https://sketchfab.com/vcotta), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: turned round, made two-sided, recoloured slightly.
+
+## SCP-1025 model (CC BY 4.0, credit required)
+SCP-1025 is based on "Book - Encyclopedia" (https://sketchfab.com/3d-models/book-encyclopedia-0487cb088c244d02a736cb337e65778c)
+by Maxence Rouillet (https://sketchfab.com/maxencerouillet), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, textures reduced.
+
+## SCP-063 model (CC BY 4.0, credit required)
+SCP-063 is based on "Toothbrush.5" (https://sketchfab.com/3d-models/toothbrush5-2f4bd3002b2e456c99abee54b488967d)
+by IR4jeckkkkkk (https://sketchfab.com/IR4jeckkkkkk), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: laid flat, rescaled, re-baked.
+
+## SCP-427 model (CC BY 4.0, credit required)
+SCP-427 is based on "Locket Necklace" (https://sketchfab.com/3d-models/locket-necklace-f506b4a0cc9346f9acd9d7fff508382e)
+by Chrismueck (https://sketchfab.com/Chrismueck), itself based on "Silver Locket Necklace"
+(https://sketchfab.com/3d-models/silver-locket-necklace-faa03daeacf741d59c3d2de3e3e4ea6e) by Heledahn,
+both licensed under CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/).
+Changed: laid flat, locket enlarged, recoloured, texture reduced.
+
+## SCP-1056 model (CC BY 4.0, credit required)
+SCP-1056 is based on Scales "ТЮМЕНЬ" USSR (https://sketchfab.com/3d-models/scales-ussr-9c60332ace274bd290fbc2bb3e64f992)
+by Gonya (https://sketchfab.com/Gonya), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: rescaled, dial glass left out, textures reduced.
+
+## SCP-1162
+"Horror-hole in the wall" by denis_cliofas (https://sketchfab.com/denis_cliofas), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changes: floor and lower tiles cut away, a plain back and sides added,
+scaled down, texture reduced (tools/convert_1162.py).
+
+## SCP-019
+"Decorated Vase (game ready asset)" by Pixel Life (https://sketchfab.com/pixellife), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changes: scaled, texture reduced (tools/convert_simple.py).
+
+## SCP-714
+"SCP - 714" by AnshiNoWara (https://sketchfab.com/AnshiNoWara), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Based on SCP-714 from the SCP Foundation wiki, CC BY-SA 3.0.
+Changes: the ring alone (stand and room left out), stood upright, scaled, texture reduced (tools/convert_simple.py).
+
+## SCP-662
+"Hand Bell" by Sylvain Delandre (https://sketchfab.com/lemanitek), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changes: scaled, textures reduced (tools/convert_simple.py).
+
+## SCP-131
+"SCP-131-A (Not Rigged)" and "SCP-131-B (Not Rigged)" by rosytoonz (https://sketchfab.com/rosytoonz), licensed under
+CC BY 4.0 (http://creativecommons.org/licenses/by/4.0/). Changes: the see-through cornea left out, the eyeball split off
+so it can turn, scaled down, textures reduced (tools/convert_131.py).
+
+## SCP Foundation emblem (CC BY-SA 3.0)
+The mod's icon is drawn after the SCP Foundation emblem from the SCP Wiki (scp-wiki.wikidot.com), CC BY-SA 3.0
+(tools/make_icon.py).

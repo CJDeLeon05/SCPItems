@@ -1,0 +1,5 @@
+Plugin/bin/
+Plugin/obj/
+*.user
+.vs/
+package/SCPItems/plugins/*.dll
