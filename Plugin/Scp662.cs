@@ -123,10 +123,9 @@ namespace SCPItems
         const float Height = 0.9f;
 
         // Doors: he opens the next one before he gets there and holds it until he's through.
-        static int hingeMask = -1;
         PhysGrabHinge door;
         Rigidbody doorRb;
-        float doorWait, doorPush, doorSign, doorFrom;
+        float doorWait, doorPush, doorSign, doorFrom, doorLog;
         readonly HashSet<PhysGrabHinge> stuckDoors = new HashSet<PhysGrabHinge>();
 
         /// <summary>The active extraction point, or else the nearest one not yet done.</summary>
@@ -208,20 +207,21 @@ namespace SCPItems
             if (door && (door.dead || door.broken || !door.joint || !doorRb)) door = null;
             if (!door)
             {
-                if (hingeMask == -1) hingeMask = LayerMask.GetMask("PhysGrabObjectHinge");
-                foreach (var c in Physics.OverlapCapsule(at, at + dir * 1.8f, 0.45f, hingeMask, QueryTriggerInteraction.Ignore))
+                // Every layer: REPO only puts a door's top object and its direct children on the hinge layer.
+                foreach (var c in Physics.OverlapCapsule(at, at + dir * 1.8f, 0.45f, ~0, QueryTriggerInteraction.Ignore))
                 {
                     var h = c.GetComponentInParent<PhysGrabHinge>();
                     if (!h || h.dead || h.broken || !h.joint || stuckDoors.Contains(h) || Mathf.Abs(h.joint.angle) >= 60f) continue;
                     var rb = h.GetComponent<Rigidbody>();
                     if (!rb) continue;
                     door = h; doorRb = rb; doorWait = 0f; doorPush = 0f; doorSign = 0f;
+                    Plugin.Log.LogInfo($"SCP-662: door ahead: {h.name}, angle {h.joint.angle:0}, closed {h.closed}, kinematic {rb.isKinematic}");
                     break;
                 }
                 if (!door) return false;
             }
             Vector3 toDoor = doorRb.worldCenterOfMass - at; toDoor.y = 0f;
-            if (Vector3.Dot(toDoor, dir) < -0.6f) { door = null; return false; }      // he's through
+            if (Vector3.Dot(toDoor, dir) < -0.6f) { Plugin.Log.LogInfo($"SCP-662: through {door.name}"); door = null; return false; }      // he's through
             door.closeDisableTimer = 1f;                                              // don't swing shut on him
             float angle = Mathf.Abs(door.joint.angle);
             if (angle < 70f)
@@ -239,11 +239,13 @@ namespace SCPItems
                 {
                     doorSign = -doorSign; doorPush = 0f; doorFrom = door.joint.angle;  // it won't go that way: try the other
                 }
+                doorRb.WakeUp();
                 doorRb.angularVelocity = axis * doorSign * 2.5f;
+                if ((doorLog -= Time.fixedDeltaTime) <= 0f) { doorLog = 0.5f; Plugin.Log.LogInfo($"SCP-662: pushing {door.name}: angle {door.joint.angle:0}, closed {door.closed}, kinematic {doorRb.isKinematic}, way {doorSign}"); }
             }
             if (angle >= 50f || toDoor.magnitude > 1.1f) return false;
             doorWait += Time.fixedDeltaTime;
-            if (doorWait > 4f) { stuckDoors.Add(door); door = null; return false; }
+            if (doorWait > 4f) { Plugin.Log.LogInfo($"SCP-662: gave up on {door.name} (angle {door.joint.angle:0})"); stuckDoors.Add(door); door = null; return false; }
             return true;
         }
 
