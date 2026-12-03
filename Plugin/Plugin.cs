@@ -475,9 +475,9 @@ namespace SCPItems
             RingSlowAtMost = Config.Bind("SCP-714", "SlowAtMost", 0.5f, new ConfigDescription("How much slower you are just before falling asleep (0.5 = half speed).", new AcceptableValueRange<float>(0f, 0.9f)));
             BellPriceMin = Config.Bind("SCP-662", "PriceMin", 6000, "Lowest shop price, in dollars. Takes effect after a restart.");
             BellPriceMax = Config.Bind("SCP-662", "PriceMax", 9000, "Highest shop price, in dollars. Takes effect after a restart.");
-            BellRings = Config.Bind("SCP-662", "RingsPerCharge", 3, new ConfigDescription("Rings per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
-            BellRange = Config.Bind("SCP-662", "Range", 20f, "How far (m) from the ringer Mr. Deeds looks for small loot.");
-            BellSpeed = Config.Bind("SCP-662", "CarrySpeed", 1.6f, "How fast (m/s) Mr. Deeds walks with it.");
+            BellRings = Config.Bind("SCP-662", "RingsPerCharge", 6, new ConfigDescription("Rings per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
+            BellRange = Config.Bind("SCP-662", "Range", 30f, "How far (m) from the ringer Mr. Deeds looks for small or medium loot.");
+            BellSpeed = Config.Bind("SCP-662", "CarrySpeed", 2.4f, "How fast (m/s) Mr. Deeds walks with it.");
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");
