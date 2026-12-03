@@ -1,5 +1,6 @@
 - **0.9.1**
     - SCP-999 heals you and hops toward you up close again.
     - The SCP-079 Mainframe, SCP-914 and SCP-294 are lighter, so two players can carry them.
+    - Loot SCP-063 erases now breaks like a hard knock would: you see the money lost, the same as any other break.
 - **0.9.0**
     - First release (beta). Feedback welcome.

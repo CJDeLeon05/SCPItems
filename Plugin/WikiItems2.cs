@@ -554,10 +554,12 @@ namespace SCPItems
             Build.RegisterLoot(go, Plugin.BrushInLevels.Value);
         }
 
+        Vector3 Tip => transform.TransformPoint(new Vector3(0f, 0.034f, 0.12f));   // the bristles (model scaled 1.6)
+
         PhysGrabObject Target(float range)
         {
             PhysGrabObject best = null; float bestD = range;
-            Vector3 tip = transform.TransformPoint(new Vector3(0f, 0.034f, 0.12f));   // the bristles (model scaled 1.6)
+            Vector3 tip = Tip;
             foreach (var c in Physics.OverlapSphere(tip, range, ~0, QueryTriggerInteraction.Ignore))
             {
                 var pgo = c.GetComponentInParent<PhysGrabObject>();
@@ -570,14 +572,20 @@ namespace SCPItems
             return best;
         }
 
-        static void Erase(PhysGrabObject t)
+        static void Erase(PhysGrabObject t, Vector3 at)
         {
             Plugin.Log.LogDebug("SCP-063 erased " + t.name + ".");
             var attrs = t.GetComponent<ItemAttributes>();
             if (attrs && StatsManager.instance && !string.IsNullOrEmpty(attrs.instanceName)) StatsManager.instance.ItemRemove(attrs.instanceName);
             var impact = t.GetComponent<PhysGrabObjectImpactDetector>();
-            // With the break effects, so you can see it go.
-            if (impact) impact.DestroyObject(true, true); else t.DestroyPhysGrabObject();
+            if (!impact) { t.DestroyPhysGrabObject(); return; }
+            // Loot breaks the way a hard knock breaks it, all its value at once: the game takes the money off, shows the
+            // red "-$" where the bristles touched, and smashes it.
+            var val = t.GetComponent<ValuableObject>();
+            if (impact.isValuable && val && val.dollarValueCurrent > 0f)
+                impact.Break(val.dollarValueCurrent, at, impact.breakLevelHeavy, true);
+            // Anything else (or loot the game won't smash, like a few set pieces) is just erased, with the break effects.
+            if (!t.dead) impact.DestroyObject(true, true);
         }
 
         [PunRPC]
@@ -598,7 +606,7 @@ namespace SCPItems
             touchScan = 0.1f;
             var touched = Target(Mathf.Clamp(Plugin.BrushRange.Value, 0.05f, 0.5f));
             if (!touched) return;
-            Erase(touched);
+            Erase(touched, Tip);
             touchWait = 1f;
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(CrunchRPC), RpcTarget.All);
             else CrunchRPC();
