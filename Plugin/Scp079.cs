@@ -85,7 +85,7 @@ namespace SCPItems
             int min = large ? Plugin.Ai079ValueMin.Value * 2 : Plugin.Ai079ValueMin.Value;
             int max = large ? Plugin.Ai079ValueMax.Value * 2 : Plugin.Ai079ValueMax.Value;
             var go = Build.Loot(name, bases, parts, volume, min, max, boxGrow: 1.0f, scale: large ? LargeScale : 1f);
-            Build.Feel(go, large ? "Very Heavy" : "Medium+++", "Default", "Computer");   // an old CRT (and its bank)
+            Build.Feel(go, large ? "Heavy++" : "Medium+++", "Default", "Computer");   // an old CRT (and its bank)
             go.AddComponent<SemiWorldText>().widthMultiplier = 2.5f;   // the speech bubble (the loot already has its PhotonView)
             go.AddComponent<Scp079>().large = large;
             // The eye glows.

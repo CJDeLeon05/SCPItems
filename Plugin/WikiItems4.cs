@@ -288,7 +288,7 @@ namespace SCPItems
             pour = SlAssets.LoadSound("scp244_emit"); beep = SlAssets.LoadSound("scp1576_on");
             var go = Build.Loot("Valuable SCP-294", Build.BigLoot, Parts, ValuableVolume.Type.Big,
                 Plugin.CoffeeValueMin.Value, Plugin.CoffeeValueMax.Value);
-            Build.Feel(go, "Very Heavy", "Strong+", "Metal Hollow Big"); // a vending machine
+            Build.Feel(go, "Heavy++", "Strong+", "Metal Hollow Big"); // a vending machine
             var box = Build.LastBox;
             // Solid all round the alcove, open inside it, so a cup can be pushed in under the nozzle.
             CandyValuables.FitBox(box, new Bounds(new Vector3(0f, 0.235f, -0.07f) * U, new Vector3(0.8f, 0.47f, 0.6f) * U), 1f);

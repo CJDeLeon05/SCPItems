@@ -240,7 +240,7 @@ namespace SCPItems
             ReadLayout();
             var go = Build.Loot("Valuable SCP-914", Build.BigLoot, Parts, ValuableVolume.Type.Big,
                 Plugin.MachineValueMin.Value, Plugin.MachineValueMax.Value);
-            Build.Feel(go, "Very Heavy", "Strong+", "Metal Hollow Big"); // tons of clockwork
+            Build.Feel(go, "Heavy++", "Strong+", "Metal Hollow Big"); // tons of clockwork
             // The knob and button are packed around their own pivots: put them on the panel.
             var model = go.transform.Find("SL Model");
             if (model)
