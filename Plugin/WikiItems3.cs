@@ -199,7 +199,7 @@ namespace SCPItems
 
         internal static void BuildAndRegister()
         {
-            var go = Build.Loot("Valuable SCP-504", Build.MediumLoot, Parts, ValuableVolume.Type.Big,
+            var go = Build.Loot("Valuable SCP-504", Build.MediumLoot, Parts, ValuableVolume.Type.Medium,
                 Plugin.TomatoValueMin.Value, Plugin.TomatoValueMax.Value, scale: Scale);   // the tomatoes ride in the model, so they grow with it
             Build.Feel(go, "Medium++", "Default", "Wood Hollow Medium");  // a crate of tomatoes (x TomatoWeight)
             // Every tomato is its own object in the crate, bottom layer first, so they can go one at a time from the top.

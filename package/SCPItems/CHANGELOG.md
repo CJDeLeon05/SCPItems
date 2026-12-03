@@ -4,6 +4,7 @@
     - Item messages (like "needs charging" or Mr. Deeds' replies) now stay on screen long enough to read.
     - SCP-131 only follows players it can see: it no longer finds you through closed doors and walls.
     - The SCP-294 cup is bigger, to suit the machine.
+    - SCP-504's crate counts as medium loot (it was big), so it turns up in medium spots and SCP-662 can carry it.
     - The 3-X Particle Disruptor is a little bigger (0.87 m long), the same size against a semibot as SL's is against a person.
     - SCP-914's old dial markings are gone from its centre panel, leaving just the working dial.
     - Loot SCP-063 erases now breaks like a hard knock would: you see the money lost, the same as any other break.
