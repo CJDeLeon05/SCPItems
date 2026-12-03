@@ -178,7 +178,7 @@ namespace SCPItems
                 else AlarmRPC(seen, threat);
             }
 
-            var player = NearestPlayer(Plugin.PodFollowRange.Value, out float dist);
+            var player = Noticed(Plugin.PodFollowRange.Value, out float dist, out bool fresh);
             if (!Free) return;
             if (alarm)
             {
@@ -192,17 +192,56 @@ namespace SCPItems
             }
             facing = Vector3.zero;
             // Close by: circle them (Orbit flies it). Further off: find the way back to them on the nav mesh.
-            if (player && dist < 4f && !Physics.Linecast(Eyes(player), transform.position, SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
+            if (player && fresh && dist < 4f && !Physics.Linecast(Eyes(player), transform.position, SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
             {
                 circling = player; Stop(); return;
             }
             circling = null;
             if ((think -= 0.3f) > 0f) return;
             think = Random.Range(1f, 2.5f);
-            if (player)
+            if (player && fresh)
                 WalkTo(player.transform.position + (transform.position - player.transform.position).normalized * 1.5f);
+            else if (player)
+                WalkTo(seenAt);                // lost sight of them: go to where they were last seen, not where they are now
             else if (Random.value < 0.3f)
                 WalkTo(transform.position + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(1f, 3f));
+        }
+
+        // Who it's following. It has to see you to notice you (doors and walls hide you); once it loses sight it
+        // goes to where it last saw you for a few seconds, then gives up.
+        PlayerAvatar followed; float followedSeen = -99f; Vector3 seenAt;
+        const float Memory = 8f;
+
+        bool CanSee(PlayerAvatar p)
+        {
+            Vector3 from = transform.position + Vector3.up * 0.15f, to = Eyes(p);
+            foreach (var h in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
+            {
+                if (mine != null && System.Array.IndexOf(mine, h.collider) >= 0) continue;
+                if (h.collider.GetComponentInParent<PlayerAvatar>() || h.collider.GetComponentInParent<PlayerController>() || h.collider.GetComponentInParent<PlayerTumble>()) continue;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>Host: the nearest player in range it can see (fresh), else the one it lost sight of in the last few seconds.</summary>
+        PlayerAvatar Noticed(float range, out float dist, out bool fresh)
+        {
+            PlayerAvatar near = null; dist = range; fresh = false;
+            foreach (var p in SemiFunc.PlayerGetList())
+            {
+                if (!p || p.isDisabled || p.deadSet) continue;
+                float d = Vector3.Distance(p.transform.position, transform.position);
+                if (d < dist && CanSee(p)) { dist = d; near = p; }
+            }
+            if (near) { fresh = true; followed = near; followedSeen = Time.time; seenAt = near.transform.position; return near; }
+            if (followed && !followed.isDisabled && !followed.deadSet && Time.time - followedSeen < Memory)
+            {
+                dist = Vector3.Distance(followed.transform.position, transform.position);
+                return followed;
+            }
+            followed = null;
+            return null;
         }
 
         PlayerAvatar circling;

@@ -520,6 +520,8 @@ namespace SCPItems
     {
         internal const string PrefabName = "Item SCP 294 Cup";
         internal static readonly string[] Parts = { "scp294_cup", "scp294_drink" };
+        // Sized to the machine (built U = 1.4 times up): about 0.19 m tall, under the nozzle with room to spare.
+        internal const float CupScale = 1.3f * 1.4f;
         static AudioClip gulp;
 
         int drink = -1;
@@ -534,7 +536,7 @@ namespace SCPItems
         {
             gulp = SlAssets.LoadSound("scp207_use");
             var go = Build.ShopItem(PrefabName, "SCP-294 Cup", "A paper cup. Fill it at SCP-294: say what you'd like near the machine, then stand the cup on its tray.",
-                SemiFunc.itemType.healthPack, Plugin.CupPriceMin.Value, Plugin.CupPriceMax.Value, Parts, scale: 1.3f);
+                SemiFunc.itemType.healthPack, Plugin.CupPriceMin.Value, Plugin.CupPriceMax.Value, Parts, scale: CupScale);
             go.AddComponent<Cup294>();
             Build.Register(go, "SCP-294 cup");
         }

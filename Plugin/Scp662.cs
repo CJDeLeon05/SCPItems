@@ -7,8 +7,8 @@ namespace SCPItems
 {
     /// <summary>
     /// SCP-662, the butler's hand bell. Ring it (use) and Mr. Deeds, an invisible and very polite butler, picks up the
-    /// nearest small piece of loot and carries it to the extraction point. Only small loot: anything bigger would hit
-    /// the doorways. Six rings per charge.
+    /// nearest small or medium piece of loot and carries it to the extraction point, opening doors on the way.
+    /// Nothing bigger. Six rings per charge.
     /// </summary>
     internal class Scp662 : UseItem
     {
@@ -22,7 +22,7 @@ namespace SCPItems
 
         internal static void BuildAndRegister()
         {
-            var go = Build.ShopItem(PrefabName, "SCP-662", "A butler's hand bell. Ring it and Mr. Deeds will carry the nearest small piece of loot to the extraction point.",
+            var go = Build.ShopItem(PrefabName, "SCP-662", "A butler's hand bell. Ring it and Mr. Deeds will carry the nearest small or medium piece of loot to the extraction point.",
                 SemiFunc.itemType.healthPack, Plugin.BellPriceMin.Value, Plugin.BellPriceMax.Value, Parts, scale: 1.4f);
             BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.4f, "SCP-662", bars: Mathf.Clamp(Plugin.BellRings.Value, 1, 10), chargeable: true);
             go.AddComponent<Scp662>();
@@ -41,7 +41,7 @@ namespace SCPItems
             PhysGrabObject best = null; float bestD = Plugin.BellRange.Value;
             foreach (var v in Object.FindObjectsByType<ValuableObject>(FindObjectsSortMode.None))
             {
-                if (!v || v.volumeType > ValuableVolume.Type.Small) continue;
+                if (!v || v.volumeType > ValuableVolume.Type.Medium) continue;
                 var pgo = v.GetComponent<PhysGrabObject>();
                 if (!pgo || pgo.dead || pgo.playerGrabbing.Count > 0 || v.GetComponent<Butler>()) continue;
                 if (pgo.impactDetector && pgo.impactDetector.inCart) continue;   // already on its way out in a cart
@@ -51,7 +51,7 @@ namespace SCPItems
             }
             if (!best)
             {
-                Tell(player, "Mr. Deeds: I see nothing small enough to carry, sir.");
+                Tell(player, "Mr. Deeds: I see nothing I could carry, sir.");
                 return false;
             }
             if (!Butler.Carry(best, to))
