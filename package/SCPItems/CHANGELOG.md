@@ -8,6 +8,6 @@
     - The 3-X Particle Disruptor is a little bigger (0.87 m long), the same size against a semibot as SL's is against a person.
     - SCP-914's old dial markings are gone from its centre panel, leaving just the working dial.
     - Loot SCP-063 erases now breaks like a hard knock would: you see the money lost, the same as any other break.
-    - SCP-662 is stronger: 6 rings per charge (was 3), and Mr. Deeds carries medium loot too, looks further (30 m, was 20), walks faster, opens closed doors ahead of him, steps round loot in his way, and only fetches loot the ringer can see. If you already have a config file, change RingsPerCharge, Range and CarrySpeed there.
+    - SCP-662 is stronger: 6 rings per charge (was 3), and Mr. Deeds carries medium loot too, looks further (30 m, was 20), walks faster, opens closed doors ahead of him, steps round loot in his way, and only fetches loot in front of the ringer, in plain sight. If you already have a config file, change RingsPerCharge, Range and CarrySpeed there.
 - **0.9.0**
     - First release (beta). Feedback welcome.

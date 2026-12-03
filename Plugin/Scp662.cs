@@ -64,12 +64,17 @@ namespace SCPItems
             return true;
         }
 
-        /// <summary>Can the ringer see this piece of loot? Walls, doors and other things in between hide it.</summary>
+        /// <summary>Can the ringer see this piece of loot? It has to be in front of them, with no wall, door or anything else in between.</summary>
         static bool InSight(PlayerAvatar player, PhysGrabObject loot)
         {
             Vector3 from = player.PlayerVisionTarget && player.PlayerVisionTarget.VisionTransform
                 ? player.PlayerVisionTarget.VisionTransform.position : player.transform.position + Vector3.up * 1.4f;
             Vector3 to = loot.midPoint;
+            // In front of them: the ringer's own camera on their game, the way their body faces on everyone else's
+            // (it turns with the camera). Within 70 degrees either side, flat.
+            Vector3 look = player.isLocal && player.localCamera ? player.localCamera.transform.forward : player.transform.forward;
+            Vector3 flatLook = look, flatTo = to - from; flatLook.y = 0f; flatTo.y = 0f;
+            if (flatTo.sqrMagnitude > 0.25f && flatLook.sqrMagnitude > 0.0001f && Vector3.Angle(flatLook, flatTo) > 70f) return false;
             foreach (var h in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
             {
                 var hp = h.collider.GetComponentInParent<PhysGrabObject>();
