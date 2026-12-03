@@ -2,6 +2,6 @@
     - SCP-999 heals you and hops toward you up close again.
     - The SCP-079 Mainframe, SCP-914 and SCP-294 are lighter, so two players can carry them.
     - Loot SCP-063 erases now breaks like a hard knock would: you see the money lost, the same as any other break.
-    - SCP-662 is stronger: 6 rings per charge (was 3), and Mr. Deeds carries medium loot too, looks further (30 m, was 20) and walks faster. If you already have a config file, change RingsPerCharge, Range and CarrySpeed there.
+    - SCP-662 is stronger: 6 rings per charge (was 3), and Mr. Deeds looks further (30 m, was 20) and walks faster. If you already have a config file, change RingsPerCharge, Range and CarrySpeed there.
 - **0.9.0**
     - First release (beta). Feedback welcome.
