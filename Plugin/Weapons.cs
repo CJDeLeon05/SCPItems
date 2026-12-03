@@ -184,8 +184,8 @@ namespace SCPItems
             if (!gun) throw new System.Exception("The handgun has no ItemGun. The game may have been updated.");
 
             var parts = new[] { "x3_back", "x3_front", "x3_parts" };
-            const float scale = 1.3f;                               // sized to the semibot as SL's is to a person: a long rifle, not a pistol
-            var size = Build.Bounds(parts).size * scale;            // 0.14 x 0.25 x 0.81
+            const float scale = 1.4f;                               // SL's is 0.98 m, about 54% of a person; the same share of a semibot
+            var size = Build.Bounds(parts).size * scale;            // 0.15 x 0.27 x 0.87
             var bottom = new Vector3(0f, -0.13f, 0.15f);            // grip where the handgun's was
             Dress(go, go.transform.Find("Mesh"), parts, bottom, out _, scale);
             var local = new Bounds(bottom + new Vector3(0f, size.y / 2f, 0f), size);

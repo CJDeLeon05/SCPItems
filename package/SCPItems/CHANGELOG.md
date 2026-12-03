@@ -3,6 +3,7 @@
     - The SCP-079 Mainframe, SCP-914 and SCP-294 are lighter, so two players can carry them.
     - SCP-131 only follows players it can see: it no longer finds you through closed doors and walls.
     - The SCP-294 cup is bigger, to suit the machine.
+    - The 3-X Particle Disruptor is a little bigger (0.87 m long), the same size against a semibot as SL's is against a person.
     - SCP-914's old dial markings are gone from its centre panel, leaving just the working dial.
     - Loot SCP-063 erases now breaks like a hard knock would: you see the money lost, the same as any other break.
     - SCP-662 is stronger: 6 rings per charge (was 3), and Mr. Deeds carries medium loot too, looks further (30 m, was 20), walks faster, and opens closed doors ahead of him instead of bumping into them. If you already have a config file, change RingsPerCharge, Range and CarrySpeed there.
