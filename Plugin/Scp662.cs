@@ -85,7 +85,7 @@ namespace SCPItems
         {
             if (!ding) ding = Bell();
             SlAssets.Play(ding, transform.position, transform, 0.8f, 18f);
-            if (player.isLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "Mr. Deeds: Right away, sir.");
+            if (player.isLocal && ItemInfoUI.instance) { Showing = "Mr. Deeds: Right away, sir."; ShowingUntil = Time.time + 2f; ItemInfoUI.instance.ItemInfoText(null, Showing); }
             var pv = data != 0 ? PhotonView.Find(data) : null;
             var loot = pv ? pv.transform : Butler.Last ? Butler.Last.transform : null;
             if (loot) StartCoroutine(Indubitably(loot));
