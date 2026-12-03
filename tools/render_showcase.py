@@ -23,7 +23,7 @@ def read_layout(name):
 TOMATOES = [("scp504_tomato", (float(f[0]), float(f[1]), float(f[2])), ((i * 37) % 24 - 12, i * 47, (i * 53) % 24 - 12), float(f[3]) / 0.037)
             for i, f in enumerate(read_layout("scp504_layout.txt"))]
 SQ = (0.72, 1.3, 1.0)       # SCP-914 is squeezed narrower and taller in game
-SMALL = {"scp714": 0.13}   # how big the close-ups are, where not the usual 0.28 m (a ring stays ring-sized)
+SMALL = {}   # how big the close-ups are, where not the usual 0.28 m
 ITEMS = [
     # shop
     ("microhid", "MICRO H.I.D.", "weapon", ["microhid_teslas", "microhid_mecha", "microhid_body"], (0, 0, 90)),
@@ -55,13 +55,13 @@ ITEMS = [
     ("scp2295", "SCP-2295", "case", ["scp2295"], (0, 0, 0)),
     ("scp244a", "SCP-244-A", "open", ["scp244a_jar", "scp244a_orn"], (0, 0, 0)),
     ("scp294", "SCP-294", "floor", ["scp294"], (0, 0, 0)),
-    ("scp330", "SCP-330", "open", ["scp330_bowl"] + [("scp330_candy", (0.05 * math.cos(a), 0.06, 0.05 * math.sin(a)), (20, a * 57, 10), 1) for a in (0.3, 2.0, 3.9, 5.2)], (0, 0, 0)),
+    ("scp330", "SCP-330", "open", ["scp330_bowl", "scp330_candy"], (0, 0, 0)),   # scp330_candy is SL's whole pile, made to sit in the bowl as it is
     ("scp348", "SCP-348", "case", ["scp348", "scp348_soup"], (0, 0, 0)),
     ("scp427", "SCP-427", "small", ["scp427"], (0, 0, 0)),
     ("scp458", "SCP-458", "open", ["scp458_box", ("scp458_slice", (0.0, 0.0, 0.0), (0, 0, 0), 1)], (0, 0, 0)),
     ("scp504", "SCP-504", "open", ["scp504"] + TOMATOES, (0, 0, 0)),
     ("scp529", "SCP-529", "open", ["scp529_body", "scp529_legL", "scp529_legR"], (0, 0, 0)),
-    ("scp714", "SCP-714", "small", ["scp714"], (90, 0, 0)),
+    ("scp714", "SCP-714", "ring", ["scp714"], (0, 0, 0)),
     ("scp914", "SCP-914", "floor", [(p, (0, 0, 0), (0, 0, 0), SQ) for p in ("scp914_12", "scp914_10", "scp914_11", "scp914_14", "scp914_15", "scp914_2")]
         + [("scp914_button", (-0.0126 * 0.72, 0.6342 * 1.3, 0.5093), (0, 0, 0), 2.0)], (0, 0, 0)),
     ("scp999", "SCP-999", "open", ["scp999"], (0, 0, 0)),
@@ -337,6 +337,46 @@ def frame(lo, hi, yaw=28, pitch=16, fov=32, margin=1.12):
     cam_d.clip_end = 200
     return centre
 
+def ring_shot(root, objs, metal, dark, white, signtxt, velvet):
+    """A ring at its real size (under 3 cm): stood in an open ring box on the plinth with a paper tag, shot up close."""
+    H = 1.0
+    box("plinth", (0.4, 0.4, H - 0.06), (0, 0, (H - 0.06) / 2), metal, 0.01)
+    box("top", (0.44, 0.44, 0.04), (0, 0, H - 0.02), dark, 0.006)
+    leather = grimy("leather", (0.035, 0.012, 0.014, 1), (0.07, 0.025, 0.028, 1), scale=60.0, rough=(0.35, 0.6), bump=0.05)
+    bw, bh = 0.06, 0.032
+    box("ringbox", (bw, bw, bh), (0, 0, H + bh / 2), leather, 0.004)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0.002, H + bh + 0.002))
+    c = bpy.context.object; c.scale = (bw - 0.008, bw - 0.012, 0.012); bpy.ops.object.transform_apply(scale=True)
+    mod = c.modifiers.new("b", "BEVEL"); mod.width = 0.005; mod.segments = 5
+    c.data.materials.append(velvet); bpy.ops.object.shade_smooth()
+    cushion_top = H + bh + 0.008
+    box("slit", (0.032, 0.0035, 0.004), (0, 0.002, cushion_top - 0.0015), flat("slit", (0.01, 0.0, 0.0, 1), rough=0.9))
+    # the lid, opened back past upright, velvet on its inside
+    lid = box("lid", (bw, 0.012, bw), (0, 0, 0), leather, 0.004)
+    pad = box("lidpad", (bw - 0.008, 0.002, bw - 0.008), (0, 0.007, 0), velvet)
+    hinge = bpy.data.objects.new("hinge", None); bpy.context.collection.objects.link(hinge)
+    hinge.location = (0, -bw / 2, H + bh)
+    for o in (lid, pad): o.parent = hinge; o.location.z += bw / 2; o.location.y += 0.006
+    hinge.rotation_euler = (math.radians(-12), 0, 0)
+    # the ring, upright in the slit, its lower part sunk into the cushion
+    bpy.context.view_layer.update(); lo, hi = bounds(objs)
+    root.location += Vector((-(lo.x + hi.x) / 2, 0.002 - (lo.y + hi.y) / 2, cushion_top - 0.007 - lo.z))
+    bpy.context.view_layer.update(); lo, hi = bounds(objs)
+    # a paper tag on a string, lying beside the box
+    ang = math.radians(-18)
+    # (Blender +x is the viewer's left here, so the tag goes at -x to sit on the right, and the text turns to face the camera)
+    tag = box("tag", (0.05, 0.024, 0.0008), (0, 0, 0), white, 0.0003)        # (box() bakes its location in, so place it after)
+    tag.location = (-0.066, 0.034, H + 0.0004); tag.rotation_euler = (0, 0, ang)
+    t = label("SCP-714", (0, 0, 0), 0.0135, signtxt, rot=(0, 0, math.pi)); t.data.extrude = 0.0001
+    t.parent = tag; t.location = (0, 0, 0.0006)
+    room(1.0)
+    ctr = (lo + hi) / 2
+    target = frame(Vector((-0.1, -0.045, H)), Vector((0.035, 0.05, H + 0.07)), yaw=22, pitch=32, fov=30, margin=0.92)
+    cam = bpy.context.scene.camera
+    focus = bpy.data.objects.new("focus", None); bpy.context.collection.objects.link(focus); focus.location = ctr
+    cam.data.dof.use_dof = True; cam.data.dof.focus_object = focus; cam.data.dof.aperture_fstop = 6.0
+    lights(target, 0.6)
+
 def render(item):
     iid, text, mode, parts, rot = item
     reset()
@@ -366,6 +406,8 @@ def render(item):
         lo2, hi2 = bounds(objs + [sign]); lo2.z = min(lo2.z, 0.0)
         target = frame(lo2, hi2, yaw=28, pitch=12, margin=1.0)
         lights(target, max(size.x, size.y, size.z))
+    elif mode == "ring":
+        ring_shot(root, objs, metal, dark, white, signtxt, velvet)
     else:
         m = max(size.x, size.y, size.z)
         if mode == "weapon": k = 0.62 / m                                          # the gun is the picture
