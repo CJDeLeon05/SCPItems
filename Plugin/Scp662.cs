@@ -122,6 +122,13 @@ namespace SCPItems
         bool started;
         const float Height = 0.9f;
 
+        // Doors: he opens the next one before he gets there and holds it until he's through.
+        static int hingeMask = -1;
+        PhysGrabHinge door;
+        Rigidbody doorRb;
+        float doorWait, doorPush, doorSign, doorFrom;
+        readonly HashSet<PhysGrabHinge> stuckDoors = new HashSet<PhysGrabHinge>();
+
         /// <summary>The active extraction point, or else the nearest one not yet done.</summary>
         internal static bool Destination(Vector3 from, out Vector3 to)
         {
@@ -172,6 +179,7 @@ namespace SCPItems
             pgo.OverrideKinematic(0.3f);
             pgo.OverrideIndestructible(0.5f);
             if (!started) { carried = pgo.rb.position; started = true; }
+            if (Doors(carried, path[next])) { pgo.rb.MovePosition(carried); return; }   // waiting for a door to swing open
             Vector3 at = carried, target = path[next];
             float step = Plugin.BellSpeed.Value * Time.fixedDeltaTime;
             if (Vector3.Distance(at, target) <= step) { at = target; next++; }
@@ -185,6 +193,58 @@ namespace SCPItems
             float bob = moved.sqrMagnitude > 0f ? Mathf.Abs(Mathf.Sin(stride)) * 0.03f : 0f;
             pgo.rb.MovePosition(at + Vector3.up * bob);
             pgo.rb.MoveRotation(rot);
+        }
+
+        /// <summary>
+        /// Opens the closed door just ahead the way a push would (turning it on its hinge, which is what makes the
+        /// game count it as opened), keeps it from swinging shut, and says to wait while it's still in the way.
+        /// A door that won't open within a few seconds is left alone, and he carries on as he did before.
+        /// </summary>
+        bool Doors(Vector3 at, Vector3 target)
+        {
+            Vector3 dir = target - at; dir.y = 0f;
+            if (dir.sqrMagnitude < 0.0001f) return false;
+            dir.Normalize();
+            if (door && (door.dead || door.broken || !door.joint || !doorRb)) door = null;
+            if (!door)
+            {
+                if (hingeMask == -1) hingeMask = LayerMask.GetMask("PhysGrabObjectHinge");
+                foreach (var c in Physics.OverlapCapsule(at, at + dir * 1.8f, 0.45f, hingeMask, QueryTriggerInteraction.Ignore))
+                {
+                    var h = c.GetComponentInParent<PhysGrabHinge>();
+                    if (!h || h.dead || h.broken || !h.joint || stuckDoors.Contains(h) || Mathf.Abs(h.joint.angle) >= 60f) continue;
+                    var rb = h.GetComponent<Rigidbody>();
+                    if (!rb) continue;
+                    door = h; doorRb = rb; doorWait = 0f; doorPush = 0f; doorSign = 0f;
+                    break;
+                }
+                if (!door) return false;
+            }
+            Vector3 toDoor = doorRb.worldCenterOfMass - at; toDoor.y = 0f;
+            if (Vector3.Dot(toDoor, dir) < -0.6f) { door = null; return false; }      // he's through
+            door.closeDisableTimer = 1f;                                              // don't swing shut on him
+            float angle = Mathf.Abs(door.joint.angle);
+            if (angle < 70f)
+            {
+                Vector3 axis = door.transform.TransformDirection(door.joint.axis).normalized;
+                if (doorSign == 0f)
+                {
+                    // Swing it away from him, the way he's walking.
+                    Vector3 r = doorRb.worldCenterOfMass - door.hingePoint.position;
+                    doorSign = Vector3.Dot(Vector3.Cross(r, dir), axis) < 0f ? -1f : 1f;
+                    doorFrom = door.joint.angle;
+                }
+                doorPush += Time.fixedDeltaTime;
+                if (doorPush > 0.8f && Mathf.Abs(door.joint.angle - doorFrom) < 5f)
+                {
+                    doorSign = -doorSign; doorPush = 0f; doorFrom = door.joint.angle;  // it won't go that way: try the other
+                }
+                doorRb.angularVelocity = axis * doorSign * 2.5f;
+            }
+            if (angle >= 50f || toDoor.magnitude > 1.1f) return false;
+            doorWait += Time.fixedDeltaTime;
+            if (doorWait > 4f) { stuckDoors.Add(door); door = null; return false; }
+            return true;
         }
 
         void LetGo()
