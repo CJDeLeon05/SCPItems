@@ -129,9 +129,12 @@ namespace SCPItems
             Vector3 from = transform.position + Vector3.up * 0.1f, to = p.transform.position + Vector3.up * 0.9f;
             foreach (var hit in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
             {
-                if (hit.collider.transform.IsChildOf(transform)) continue;                    // itself
-                if (hit.collider.GetComponentInParent<PlayerAvatar>() == p) continue;          // the player
-                if (hit.collider.GetComponentInParent<PlayerTumble>() is PlayerTumble t && t.playerAvatar == p) continue;
+                var c = hit.collider;
+                if (c.transform.IsChildOf(transform)) continue;                                // itself
+                // Players never block it, the one it's looking at included. The local player's body collider belongs
+                // to PlayerController, not PlayerAvatar, so it needs its own check (missing it stopped the near-heal
+                // for the host). Same as the game's own checks: tagged "Player", or under a PlayerController.
+                if (c.CompareTag("Player") || c.GetComponentInParent<PlayerController>() || c.GetComponentInParent<PlayerAvatar>() || c.GetComponentInParent<PlayerTumble>()) continue;
                 return false;
             }
             return true;
