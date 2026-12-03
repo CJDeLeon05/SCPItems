@@ -357,11 +357,13 @@ def render(item):
         w, d = size.x + 0.5, size.y + 0.5
         box("deck", (w, d, 0.08), (0, 0, 0.04), dark, 0.005)
         box("stripeF", (w, 0.12, 0.081), (0, d / 2 - 0.06, 0.04), hz)
-        sign = box("sign", (min(0.9, w * 0.4), 0.02, 0.22), (0, d / 2 + 0.25, 0.11), white, 0.004)
-        sign.rotation_euler = (math.radians(-12), 0, math.radians(4))
-        t = label(text, (0, d / 2 + 0.262, 0.11), 0.11, signtxt); t.parent = sign; t.matrix_parent_inverse = sign.matrix_world.inverted()
+        sw = min(1.3, w * 0.55)
+        sign = box("sign", (sw, 0.02, 0.34), (0, d / 2 + 0.25, 0.25), white, 0.004)
+        box("post", (0.04, 0.04, 0.1), (0, d / 2 + 0.24, 0.05), dark)
+        label(text, (0, d / 2 + 0.262, 0.25), min(0.2, sw / max(6, len(text)) * 1.6), signtxt)
         room(max(w, d))
-        lo2, hi2 = bounds(objs); lo2.z = 0; lo2.y -= 0.1; hi2.y += 0.45
+        bpy.context.view_layer.update()
+        lo2, hi2 = bounds(objs + [sign]); lo2.z = min(lo2.z, 0.0)
         target = frame(lo2, hi2, yaw=28, pitch=12, margin=1.0)
         lights(target, max(size.x, size.y, size.z))
     else:
@@ -380,10 +382,16 @@ def render(item):
         box("plinth_base", (px + 0.06, pw + 0.06, 0.06), (0, 0, 0.03), dark, 0.005)
         box("band", (px + 0.004, pw + 0.004, 0.06), (0, 0, 0.16), hz)
         box("top", (px + 0.04, pw + 0.04, 0.04), (0, 0, H - 0.04), dark, 0.006)
-        sy = 0.07
-        sw = min(px * 0.75, 0.42)
-        box("sign", (sw, 0.01, sy), (0, pw / 2 + 0.005, H - 0.04 - sy / 2 - 0.035), white, 0.002)
-        label(text, (0, pw / 2 + 0.011, H - 0.04 - sy / 2 - 0.035), min(0.04, sw / max(5, len(text)) * 1.55), signtxt)
+        # the name plate: big enough to read once the picture is shrunk and blocky
+        lines = text.split("\n") if "\n" in text else ([text] if len(text) <= 12 else text.rsplit(" ", 1))
+        longest = max(len(l) for l in lines)
+        sw = min(max(px * 0.92, 0.3), 0.56)
+        ts = min(0.075, sw / longest * 1.65)
+        sy = ts * (1.05 * len(lines)) + 0.04
+        sz = H - 0.04 - sy / 2 - 0.02
+        box("sign", (sw, 0.01, sy), (0, pw / 2 + 0.005, sz), white, 0.002)
+        label("\n".join(lines), (0, pw / 2 + 0.011, sz), ts, signtxt)
+        sign_bottom = sz - sy / 2
         rest = H - 0.02
         if mode == "small":
             bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, rest + 0.025))
@@ -404,13 +412,13 @@ def render(item):
             top = H + ch + 0.025
         room(1.0)
         if mode == "small":
-            lo2 = Vector((-pw / 2, -pw / 2, rest - 0.05)); hi2 = Vector((pw / 2, pw / 2, top + 0.01))
+            lo2 = Vector((-pw / 2, -pw / 2, sign_bottom - 0.02)); hi2 = Vector((pw / 2, pw / 2, top + 0.01))
             target = frame(lo2, hi2, yaw=18, pitch=40, margin=0.95)
         elif mode == "weapon":
-            lo2 = Vector((-px / 2, -pw / 2, H - 0.14)); hi2 = Vector((px / 2, pw / 2, top + 0.01))
+            lo2 = Vector((-px / 2, -pw / 2, sign_bottom - 0.02)); hi2 = Vector((px / 2, pw / 2, top + 0.01))
             target = frame(lo2, hi2, yaw=22, pitch=14, margin=1.02)
         else:
-            lo2 = Vector((-px / 2, -pw / 2, H - 0.14)); hi2 = Vector((px / 2, pw / 2, top + 0.02))
+            lo2 = Vector((-px / 2, -pw / 2, sign_bottom - 0.02)); hi2 = Vector((px / 2, pw / 2, top + 0.02))
             target = frame(lo2, hi2, yaw=24, pitch=18, margin=1.02)
         lights(target, 0.6)
     bpy.context.scene.render.filepath = os.path.join(OUT, iid + ".png")   # (the README uses 480 px JPEGs made from these)
