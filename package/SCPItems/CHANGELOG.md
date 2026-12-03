@@ -1,2 +1,2 @@
-- **1.0.0**
-    - First release.
+- **0.9.0**
+    - First release (beta). Feedback welcome.

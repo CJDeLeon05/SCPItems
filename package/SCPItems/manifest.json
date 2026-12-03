@@ -1,6 +1,6 @@
 {
     "name": "SCPItems",
-    "version_number": "1.0.0",
+    "version_number": "0.9.0",
     "website_url": "",
     "description": "SCP objects as REPO shop items and loot, from SCP-018 to SCP-2398. Models and sounds from SCP: Secret Laboratory where it has them.",
     "dependencies": [
