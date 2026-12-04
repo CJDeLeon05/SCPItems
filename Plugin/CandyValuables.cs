@@ -96,7 +96,7 @@ namespace SCPItems
             go.name = name;
 
             foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true))
-                if (mb && !(mb is ValuableObject) && mb.GetType().Name.StartsWith("Valuable")) Object.DestroyImmediate(mb);
+                if (mb && !(mb is ValuableObject) && (mb.GetType().Name.StartsWith("Valuable") || mb is TVCartoonController)) Object.DestroyImmediate(mb);   // the TV's cartoon plays its sounds when grabbed
             baseMat = null;
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
             {
