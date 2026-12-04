@@ -181,6 +181,23 @@ namespace SCPItems
             return go;
         }
 
+        /// <summary>
+        /// Shelve a shop item in a bigger slot than the health pack it is built on (and the truck slot to match). Slots are
+        /// fixed boxes anchored at their centre: REPO's "large" one is a 0.94 m cube. The item's slot point is raised half
+        /// the slot's height above its base, so it stands on the slot floor instead of sticking through the shelf above.
+        /// </summary>
+        internal static void ShopSlot(GameObject go, SemiFunc.itemVolume slot, float slotHeight = 0.94f)
+        {
+            var item = go.GetComponent<ItemAttributes>().item;
+            item.itemVolume = slot;
+            var volume = go.GetComponentInChildren<ItemVolume>(true);
+            if (volume)
+            {
+                volume.itemVolume = slot;
+                volume.transform.localPosition = new Vector3(0f, slotHeight * 0.5f - 0.02f, 0f);
+            }
+        }
+
         internal static void Register(GameObject shopItem, string label)
         {
             var registered = REPOLib.Modules.Items.RegisterItem(shopItem.GetComponent<ItemAttributes>());

@@ -203,6 +203,7 @@ namespace SCPItems
                 CandyValuables.FitBox(box, new Bounds(new Vector3(0f, PlateTop * 0.5f, 0f) * K, new Vector3(0.30f, PlateTop, 0.166f) * K), 1f);
                 Scp914.Wall(box, new Vector3(-0.01f, 0.234f, 0f) * K, new Vector3(0.09f, 0.238f, 0.08f) * K);
             }
+            Build.ShopSlot(go, SemiFunc.itemVolume.large);   // 0.64 m tall: the health pack's slot left it stuck through the shelf
             go.AddComponent<Resizer>();
             Build.Register(go, "SCP-1056");
         }

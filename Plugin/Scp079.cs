@@ -15,7 +15,10 @@ namespace SCPItems
         internal static readonly string[] SmallParts = { "scp079s_crt", "scp079s_face" };
         internal static readonly string[] LargeParts = { "scp079l_main", "scp079l_crt", "scp079l_face" };
         internal static PrefabRef Small, Large;
-        const float LargeScale = 1.4f;   // the mainframe: a whole desk-sized console (about 1.4 m wide, 1 m tall), well past the small CRT
+        // The mainframe, cut down to fit a Big loot slot (at 1.4 it was 1.85 m deep and the game shoved it out of its slot, tilted):
+        // about 0.75 m wide, 0.57 m tall and 1 m deep. Its monitor is grown 1.3x on the console so it still dwarfs the small CRT.
+        const float LargeScale = 0.62f, MonitorGrow = 1.3f;
+        static float largeHeight;
 
         enum Mood { Calm, Angry }
 
@@ -85,6 +88,7 @@ namespace SCPItems
             int min = large ? Plugin.Ai079ValueMin.Value * 2 : Plugin.Ai079ValueMin.Value;
             int max = large ? Plugin.Ai079ValueMax.Value * 2 : Plugin.Ai079ValueMax.Value;
             var go = Build.Loot(name, bases, parts, volume, min, max, boxGrow: 1.0f, scale: large ? LargeScale : 1f);
+            if (large) GrowMonitor(go);
             Build.Feel(go, large ? "Heavy++" : "Medium+++", "Default", "Computer");   // an old CRT (and its bank)
             go.AddComponent<SemiWorldText>().widthMultiplier = 2.5f;   // the speech bubble (the loot already has its PhotonView)
             go.AddComponent<Scp079>().large = large;
@@ -92,6 +96,28 @@ namespace SCPItems
             var face = go.transform.Find("SL Model/" + parts[parts.Length - 1]);
             if (face) Glow(face.GetComponent<MeshRenderer>().sharedMaterial);
             return Build.RegisterLoot(go, Plugin.Ai079InLevels.Value);   // ordinary level loot
+        }
+
+        /// <summary>Scale the CRT and its face up about the CRT's base, then re-seat the model and refit the grab box.</summary>
+        static void GrowMonitor(GameObject go)
+        {
+            var model = go.transform.Find("SL Model");
+            var crt = Build.Mesh("scp079l_crt").bounds;
+            var pivot = new Vector3(crt.center.x, crt.min.y, crt.center.z);
+            var all = Build.Mesh("scp079l_main").bounds;
+            foreach (var n in new[] { "scp079l_crt", "scp079l_face" })
+            {
+                var t = model.Find(n);
+                t.localScale = Vector3.one * MonitorGrow;
+                t.localPosition = pivot - pivot * MonitorGrow;
+                var b = Build.Mesh(n).bounds;
+                all.Encapsulate(pivot + (b.min - pivot) * MonitorGrow);
+                all.Encapsulate(pivot + (b.max - pivot) * MonitorGrow);
+            }
+            model.localPosition = new Vector3(-all.center.x, -all.min.y, -all.center.z) * LargeScale;
+            var size = all.size * LargeScale;
+            CandyValuables.FitBox(Build.LastBox, new Bounds(new Vector3(0f, size.y * 0.5f, 0f), size), 1f);
+            largeHeight = size.y;
         }
 
         static void Glow(Material m)
@@ -112,7 +138,7 @@ namespace SCPItems
             room = GetComponentInChildren<RoomVolumeCheck>();
             bubble = GetComponent<SemiWorldText>();
             var parts = large ? LargeParts : SmallParts;
-            height = Build.Bounds(parts).size.y;
+            height = large ? largeHeight : Build.Bounds(parts).size.y;
             var face = transform.Find("SL Model/" + parts[parts.Length - 1]);
             if (face)
             {

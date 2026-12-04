@@ -28,6 +28,7 @@ namespace SCPItems
             off = SlAssets.LoadSound("scp1576_off"); loop = SlAssets.LoadSound("scp1576_loop");
             var go = Build.ShopItem(PrefabName, "SCP-1576", "A phonograph that never stops playing. The dead can be heard through its horn.",
                 SemiFunc.itemType.tool, Plugin.PhonoPriceMin.Value, Plugin.PhonoPriceMax.Value, Parts, scale: 1.4f);
+            Build.ShopSlot(go, SemiFunc.itemVolume.large);   // 0.7 m: too big for the health pack's slot
             go.AddComponent<Phonograph>();
             Build.Register(go, "SCP-1576");
         }
