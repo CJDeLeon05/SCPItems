@@ -275,7 +275,7 @@ namespace SCPItems
         // ---------------------------------------------------------------- loot in the way
         // The nav mesh only knows the level, not what's lying about in it. Anything loose just ahead, he steps round:
         // a waypoint beside it, on whichever side has room. With no room either side he waits a moment, then edges past.
-        float avoidScan, blockedFor, myRadius = -1f;
+        float avoidScan, blockedFor, myRadius = -1f, myBelow = -1f;
         PhysGrabObject sidestepped;
 
         static bool Bounds(Component c, out Bounds b)
@@ -336,7 +336,21 @@ namespace SCPItems
                 sidestepped = block; blockedFor = 0f;
                 return false;
             }
-            // No room either side: wait a moment (it may get moved), then push on past it as before.
+            // No room either side (a cart in a corridor, say): lift it over the top, if the ceiling allows, and carry on.
+            if (myBelow < 0f) myBelow = Bounds(pgo, out var lb) ? Mathf.Max(0f, pgo.rb.position.y - lb.min.y) : 0.2f;
+            float top = Mathf.Max(at.y, bb.max.y + myBelow + 0.15f);
+            float past = Mathf.Abs(Vector3.Dot(bb.extents, new Vector3(Mathf.Abs(dir.x), 0f, Mathf.Abs(dir.z)))) + myRadius + 0.3f;
+            Vector3 up = new Vector3(at.x, top, at.z);
+            Vector3 beyond = c + dir * past; beyond.y = top;
+            if (Clear(at, up, myRadius * 0.8f) && Clear(up, beyond, myRadius * 0.8f))
+            {
+                path.Insert(next, beyond);
+                path.Insert(next, up);
+                sidestepped = block; blockedFor = 0f;
+                Plugin.Log.LogInfo($"SCP-662: lifting over {block.name}");
+                return false;
+            }
+            // No way over either: wait a moment (it may get moved), then push on past it as before.
             blockedFor += 0.15f;
             if (blockedFor > 1.5f) { sidestepped = block; blockedFor = 0f; return false; }
             return true;
