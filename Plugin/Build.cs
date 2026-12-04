@@ -198,8 +198,44 @@ namespace SCPItems
             }
         }
 
+        /// <summary>
+        /// Keep off the health packs' shelf. Items built on the small health pack inherit its "healthPack" slot, so they
+        /// crowded the real health packs out of the shop. Each goes to a small or medium slot instead, by its size.
+        /// </summary>
+        internal static void OffHealthShelf(GameObject go, string label)
+        {
+            var item = go.GetComponent<ItemAttributes>()?.item;
+            if (!item || item.itemVolume != SemiFunc.itemVolume.healthPack) return;
+            var size = LocalSize(go);
+            var slot = Mathf.Max(size.x, size.z) <= 0.25f && size.y <= 0.3f ? SemiFunc.itemVolume.small : SemiFunc.itemVolume.medium;
+            item.itemVolume = slot;
+            var volume = go.GetComponentInChildren<ItemVolume>(true);
+            if (volume) volume.itemVolume = slot;
+            Plugin.Log.LogInfo($"{label}: shelved in a {slot} slot ({size.x:0.00} x {size.y:0.00} x {size.z:0.00} m).");
+        }
+
+        /// <summary>The size of everything the item shows, in its own space (works on inactive prefabs).</summary>
+        static Vector3 LocalSize(GameObject go)
+        {
+            var root = go.transform.worldToLocalMatrix;
+            bool any = false; var b = new Bounds();
+            foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!r.enabled) continue;
+                var mf = r.GetComponent<MeshFilter>(); if (!mf || !mf.sharedMesh) continue;
+                var m = root * r.transform.localToWorldMatrix; var mb = mf.sharedMesh.bounds;
+                for (int i = 0; i < 8; i++)
+                {
+                    var c = m.MultiplyPoint3x4(mb.center + Vector3.Scale(mb.extents, new Vector3((i & 1) == 0 ? -1 : 1, (i & 2) == 0 ? -1 : 1, (i & 4) == 0 ? -1 : 1)));
+                    if (!any) { b = new Bounds(c, Vector3.zero); any = true; } else b.Encapsulate(c);
+                }
+            }
+            return any ? b.size : Vector3.one * 0.2f;
+        }
+
         internal static void Register(GameObject shopItem, string label)
         {
+            OffHealthShelf(shopItem, label);
             var registered = REPOLib.Modules.Items.RegisterItem(shopItem.GetComponent<ItemAttributes>());
             if (registered == null) throw new System.Exception($"REPOLib refused to register {label} (see REPOLib errors above).");
             Plugin.Log.LogInfo("Registered " + label + ".");

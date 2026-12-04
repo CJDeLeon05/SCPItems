@@ -96,6 +96,7 @@ namespace SCPItems
             Object.DontDestroyOnLoad(value);
             ball.GetComponent<ItemAttributes>().item = item;
 
+            Build.OffHealthShelf(ball, "SCP-018");
             var registered = REPOLib.Modules.Items.RegisterItem(ball.GetComponent<ItemAttributes>());
             if (registered == null) throw new System.Exception("REPOLib refused to register SCP-018 (see REPOLib errors above).");
             Plugin.Log.LogInfo("Registered SCP-018.");
