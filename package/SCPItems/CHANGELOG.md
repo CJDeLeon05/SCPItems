@@ -1,7 +1,7 @@
 - **0.9.3**
     - SCP-178 no longer hurts you: the glasses just stay on for a while (WearSeconds), then come off to recharge. SlashDamage is gone from the config.
     - The SCP-079 Mainframe is smaller (about 0.75 m wide and 1 m deep) with a bigger monitor, so it fits its spot in the level instead of landing tilted against furniture.
-    - SCP items in the shop no longer take the health packs' spots on the shelves.
+    - SCP items in the shop no longer take the health packs' spots on the shelves, except SCP-500 (it heals, so it stays with them).
     - SCP-1056 and SCP-1576 sit on the shop's big shelves, instead of sticking through the shelf above.
 - **0.9.2**
     - Item messages (like "needs charging" or Mr. Deeds' replies) now stay on screen long enough to read.
