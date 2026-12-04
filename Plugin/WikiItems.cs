@@ -326,10 +326,13 @@ namespace SCPItems
             foreach (var e in Enemies())
             {
                 if (Vector3.Distance(e.transform.position, me.transform.position) > 1.8f || Time.time < slashAt) continue;
-                slashAt = Time.time + 1.2f;   // it noticed you looking
+                slashAt = Time.time + 5f;   // it noticed you looking: one slash, then the glasses come off
                 if (me.playerHealth) me.playerHealth.Hurt(Plugin.GlassesSlash.Value, false);
                 SlAssets.Play(CandyValuables.Crunch, me.transform.position, me.transform, 0.7f);
                 if (ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "It saw you looking.");
+                if (IsHost) HostTakeOff();
+                else photonView.RPC(nameof(NoticedRPC), RpcTarget.MasterClient);
+                break;
             }
         }
 
@@ -352,6 +355,14 @@ namespace SCPItems
             var player = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
             if (player && player.isLocal) Release(player);
             SlAssets.Play(CapModel.SoundOff, transform.position, null, 0.35f, 8f);
+        }
+
+        /// <summary>Host: the wearer was slashed, so the glasses come off (only the wearer can ask).</summary>
+        [PunRPC]
+        public void NoticedRPC(PhotonMessageInfo info = default)
+        {
+            if (!IsHost || !wearer || info.Sender == null || info.Sender != wearer.photonView.Owner) return;
+            HostTakeOff();
         }
 
         void HostTakeOff()
