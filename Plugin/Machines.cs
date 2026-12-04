@@ -216,6 +216,7 @@ namespace SCPItems
         static Vector3 Squeeze => new Vector3(C * W, C * H, C);
         // SL's button is its real size, lost on a machine this big: shown this much bigger. (SL's knob is replaced: MakeDial.)
         const float ButtonScale = 2f;
+        const float ModelZ = 0.01427f;   // the model's depth offset as packed, before trimming (minus its old bounds centre)
         static Texture2D dialTex;
         static Vector3 S(Vector3 v) => Vector3.Scale(Vector3.Scale(v, K), Squeeze);
         static Vector3 BoothHalf => S(new Vector3(0.3f, 0.24f, 0.16f));
@@ -246,20 +247,23 @@ namespace SCPItems
             if (model)
             {
                 model.localScale = Squeeze;
+                // tools/trim_914.py squared the outline off (flat back and top), which moved its bounding box's centre:
+                // keep the model where it sat before, so the booths, dial, button and walls below still line up.
+                var mp = model.localPosition; model.localPosition = new Vector3(mp.x, mp.y, ModelZ);
                 // On the machine itself, not the squeezed model: a turning knob under a squeezed parent would shear.
                 var k = model.Find("scp914_knob"); if (k) Object.DestroyImmediate(k.gameObject);   // MakeDial builds a bigger one
                 var b = model.Find("scp914_button"); if (b) { b.SetParent(go.transform, false); b.localPosition = ButtonAt; b.localScale = Vector3.one * ButtonScale * C; }
             }
             // Solid body in the middle; each booth is a back, outer side, roof, floor and the wall over its doorway.
             var box = Build.LastBox;
-            CandyValuables.FitBox(box, new Bounds(S(new Vector3(0f, 0.4f, 0f)), S(new Vector3(0.93f, 0.8f, 0.95f))), 1f);
+            CandyValuables.FitBox(box, new Bounds(S(new Vector3(0f, 0.334f, 0.114f)), S(new Vector3(0.93f, 0.668f, 0.687f))), 1f);   // trimmed: flat back, lower top
             foreach (float sx in new[] { 1f, -1f })
             {
-                Wall(box, S(new Vector3(sx * 0.85f, 0.41f, -0.22f)), S(new Vector3(0.76f, 0.82f, 0.04f)));     // back
-                Wall(box, S(new Vector3(sx * 1.21f, 0.41f, 0.02f)), S(new Vector3(0.04f, 0.82f, 0.46f)));      // outer side
-                Wall(box, S(new Vector3(sx * 0.85f, 0.8f, 0.02f)), S(new Vector3(0.76f, 0.05f, 0.46f)));       // roof
+                Wall(box, S(new Vector3(sx * 0.85f, 0.383f, -0.22f)), S(new Vector3(0.76f, 0.766f, 0.04f)));   // back
+                Wall(box, S(new Vector3(sx * 1.21f, 0.383f, 0.02f)), S(new Vector3(0.04f, 0.766f, 0.46f)));    // outer side
+                Wall(box, S(new Vector3(sx * 0.85f, 0.741f, 0.02f)), S(new Vector3(0.76f, 0.05f, 0.46f)));     // roof
                 Wall(box, S(new Vector3(sx * 0.85f, 0.015f, 0.02f)), S(new Vector3(0.76f, 0.03f, 0.46f)));     // floor
-                Wall(box, S(new Vector3(sx * 0.85f, 0.68f, 0.19f)), S(new Vector3(0.76f, 0.27f, 0.07f)));      // over the doorway
+                Wall(box, S(new Vector3(sx * 0.85f, 0.65f, 0.19f)), S(new Vector3(0.76f, 0.23f, 0.07f)));      // over the doorway
             }
             go.AddComponent<Scp914>();
             Prefab = Build.RegisterLoot(go, false);
