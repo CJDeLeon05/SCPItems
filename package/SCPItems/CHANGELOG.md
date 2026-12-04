@@ -1,3 +1,5 @@
+- **0.9.5**
+    - SCP-914, SCP-1162, SCP-019, SCP-294 and the SCP-079 Mainframe no longer play television sounds when picked up.
 - **0.9.4**
     - SCP-914 is a tidier shape: a flat back and level tops, without the caps and leaning posts sticking out of its corners.
     - Mr. Deeds no longer gets stuck behind a cart (or other loot) blocking a corridor: he lifts what he's carrying over it.
