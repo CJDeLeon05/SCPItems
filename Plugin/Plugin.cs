@@ -125,7 +125,7 @@ namespace SCPItems
         internal static ConfigEntry<float> PizzaCooldown;
         internal static ConfigEntry<float> ResizerRange, ResizerDecaySeconds, ResizerDecayLoss;
         internal static ConfigEntry<int> ResizerPriceMin, ResizerPriceMax;
-        internal static ConfigEntry<int> GlassesSlash, GlassesPriceMin, GlassesPriceMax;
+        internal static ConfigEntry<int> GlassesPriceMin, GlassesPriceMax;
         internal static ConfigEntry<float> GlassesSeconds, GlassesCooldown;
         internal static ConfigEntry<float> MaskSeconds;
         internal static ConfigEntry<int> MaskPriceMin, MaskPriceMax;
@@ -306,7 +306,6 @@ namespace SCPItems
 
             GlassesSeconds = Config.Bind("SCP-178", "WearSeconds", 20f, "How long they stay on once put on.");
             GlassesCooldown = Config.Bind("SCP-178", "Cooldown", 30f, "Seconds after they come off before they'll go on again.");
-            GlassesSlash = Config.Bind("SCP-178", "SlashDamage", 15, "Damage when a monster you're looking at through them gets close.");
             GlassesPriceMin = Config.Bind("SCP-178", "PriceMin", 5000, "Lowest shop price, in dollars. Takes effect after a restart.");
             GlassesPriceMax = Config.Bind("SCP-178", "PriceMax", 8000, "Highest shop price, in dollars. Takes effect after a restart.");
 

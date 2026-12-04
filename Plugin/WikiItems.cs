@@ -266,8 +266,7 @@ namespace SCPItems
 
     /// <summary>
     /// SCP-178, the 3D glasses. Use them and they go on your face: for a while every monster shows through the walls.
-    /// But get close to one while you can see it and it notices you looking. Then they come off and need a while before
-    /// they'll go on again. Each wearing costs a bar of battery.
+    /// Then they come off and need a while before they'll go on again. Each wearing costs a bar of battery.
     /// </summary>
     internal class Glasses : UseItem
     {
@@ -276,7 +275,7 @@ namespace SCPItems
         bool on;                      // this game's player is the one wearing them
         PlayerAvatar wearer;          // everyone
         GameObject worn;              // the pair on the wearer's face, for everyone else to see
-        float slashAt, nextMark, readyIn;
+        float nextMark, readyIn;
         float until, readyAt;         // host
         readonly Dictionary<Renderer, Material[]> marked = new Dictionary<Renderer, Material[]>();
         readonly List<Collider> hiddenCols = new List<Collider>();
@@ -288,7 +287,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var parts = new[] { "scp178" };
-            var go = Build.ShopItem(PrefabName, "SCP-178", "3D glasses. Put them on (use) and for a while you can see every monster through the walls. Don't get close to one while you're looking.",
+            var go = Build.ShopItem(PrefabName, "SCP-178", "3D glasses. Put them on (use) and for a while you can see every monster through the walls.",
                 SemiFunc.itemType.tool, Plugin.GlassesPriceMin.Value, Plugin.GlassesPriceMax.Value, parts, scale: 1.6f);
             BatteryGraft.Add(go, Build.Bounds(parts).size.y * 1.6f, "SCP-178");
             go.AddComponent<Glasses>();
@@ -321,19 +320,6 @@ namespace SCPItems
             }
             if (!on) { if (marked.Count > 0) Unmark(); return; }
             Mark();
-            var me = PlayerController.instance ? PlayerController.instance.playerAvatarScript : null;
-            if (!me || me.isDisabled) return;
-            foreach (var e in Enemies())
-            {
-                if (Vector3.Distance(e.transform.position, me.transform.position) > 1.8f || Time.time < slashAt) continue;
-                slashAt = Time.time + 5f;   // it noticed you looking: one slash, then the glasses come off
-                if (me.playerHealth) me.playerHealth.Hurt(Plugin.GlassesSlash.Value, false);
-                SlAssets.Play(CandyValuables.Crunch, me.transform.position, me.transform, 0.7f);
-                if (ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "It saw you looking.");
-                if (IsHost) HostTakeOff();
-                else photonView.RPC(nameof(NoticedRPC), RpcTarget.MasterClient);
-                break;
-            }
         }
 
         /// <summary>Still recharging: like the cap, they jump out of your hand.</summary>
@@ -355,14 +341,6 @@ namespace SCPItems
             var player = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
             if (player && player.isLocal) Release(player);
             SlAssets.Play(CapModel.SoundOff, transform.position, null, 0.35f, 8f);
-        }
-
-        /// <summary>Host: the wearer was slashed, so the glasses come off (only the wearer can ask).</summary>
-        [PunRPC]
-        public void NoticedRPC(PhotonMessageInfo info = default)
-        {
-            if (!IsHost || !wearer || info.Sender == null || info.Sender != wearer.photonView.Owner) return;
-            HostTakeOff();
         }
 
         void HostTakeOff()
