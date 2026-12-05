@@ -1,3 +1,5 @@
+- **0.9.7**
+    - SCP-294, SCP-914, SCP-1162, SCP-019 and the SCP-079 Mainframe really no longer play the television's cartoon when grabbed (0.9.5 missed part of it).
 - **0.9.6**
     - SCP-504 leaves a player alone for a while after throwing at them (PlayerCooldown, 20 seconds), so one person talking doesn't keep the whole crew quiet. Everyone else can still be hit.
 - **0.9.5**
