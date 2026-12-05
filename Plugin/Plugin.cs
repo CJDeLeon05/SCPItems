@@ -92,7 +92,7 @@ namespace SCPItems
         internal static ConfigEntry<int> PodValueMin, PodValueMax;
         internal static ConfigEntry<bool> PodAlwaysSpawn;
         internal static ConfigEntry<int> PotValueMin, PotValueMax, PotMaxSpills, PotMaxTier, TomatoValueMin, TomatoValueMax, TomatoDamage;
-        internal static ConfigEntry<float> PotCooldown, PotTiltAngle, TomatoRange, TomatoLoudness, TomatoValueLoss, TomatoWeight;
+        internal static ConfigEntry<float> PotCooldown, PotTiltAngle, TomatoRange, TomatoLoudness, TomatoValueLoss, TomatoWeight, TomatoPlayerCooldown;
         internal static ConfigEntry<float> A7DamageMult, A7CooldownMult, Com45DamageMult, A7PlayerDamageMult, Com45PlayerDamageMult, JailbirdSwingMult;
         internal static ConfigEntry<bool> SoupInLevels;
         internal static ConfigEntry<int> SoupValueMin, SoupValueMax, SoupHeal;
@@ -438,6 +438,7 @@ namespace SCPItems
             TomatoDamage = Config.Bind("SCP-504", "Damage", 4, "Damage when a tomato hits.");
             TomatoRange = Config.Bind("SCP-504", "Range", 9f, "How close you have to be talking for it to throw.");
             TomatoLoudness = Config.Bind("SCP-504", "Loudness", 0.02f, "How loud you have to talk (REPO's voice loudness; 0.015 is quiet talking).");
+            TomatoPlayerCooldown = Config.Bind("SCP-504", "PlayerCooldown", 20f, "Seconds it leaves a player alone after throwing at them (others can still be hit).");
             SoupInLevels = Config.Bind("SCP-348", "SpawnsInLevels", true, "SCP-348 appears in levels as loot. Takes effect after a restart.");
             SoupValueMin = Config.Bind("SCP-348", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
             SoupValueMax = Config.Bind("SCP-348", "ValueMax", 3000, "Highest value, in dollars. Takes effect after a restart.");

@@ -195,6 +195,7 @@ namespace SCPItems
 
         int left;
         float scan, cooldown, grace = 4f;
+        readonly System.Collections.Generic.Dictionary<PlayerAvatar, float> spared = new System.Collections.Generic.Dictionary<PlayerAvatar, float>();   // host: who it just hit, and until when it leaves them be
         readonly List<GameObject> tomatoes = new List<GameObject>();
 
         internal static void BuildAndRegister()
@@ -262,6 +263,7 @@ namespace SCPItems
             foreach (var p in SemiFunc.PlayerGetList())
             {
                 if (!p || p.isDisabled || p.deadSet || !p.voiceChat) continue;
+                if (spared.TryGetValue(p, out var until) && Time.time < until) continue;
                 float loud = p.voiceChat.clipLoudness;
                 if (loud < best || Vector3.Distance(p.transform.position, from) > Plugin.TomatoRange.Value) continue;
                 if (Physics.Linecast(from, Head(p), LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) continue;
@@ -276,6 +278,7 @@ namespace SCPItems
         void Fire(PlayerAvatar p, float loudness)
         {
             cooldown = 1.1f;
+            spared[p] = Time.time + Plugin.TomatoPlayerCooldown.Value;
             Vector3 from = transform.TransformPoint(Top) + Vector3.up * 0.05f;
             Vector3 to = Head(p);
             float speed = Mathf.Lerp(14f, 34f, Mathf.InverseLerp(Plugin.TomatoLoudness.Value, 0.12f, loudness));
