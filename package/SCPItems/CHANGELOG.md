@@ -1,3 +1,5 @@
+- **0.9.6**
+    - SCP-504 leaves a player alone for a while after throwing at them (PlayerCooldown, 20 seconds), so one person talking doesn't keep the whole crew quiet. Everyone else can still be hit.
 - **0.9.5**
     - SCP-914, SCP-1162, SCP-019, SCP-294 and the SCP-079 Mainframe no longer play television sounds when picked up.
 - **0.9.4**
