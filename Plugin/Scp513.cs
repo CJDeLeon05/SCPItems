@@ -15,6 +15,7 @@ namespace SCPItems
     {
         internal static readonly string[] Parts = { "scp513" };
         static readonly AudioClip[] rings = new AudioClip[3];
+        const float HearRange = 30f;   // how far the ring carries: everyone this close hears it, and is followed
 
         protected override string Hint => Build.UseTag("SCP-513");
 
@@ -77,11 +78,12 @@ namespace SCPItems
         public void RingRPC(int which, int victim, PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            SlAssets.Play(rings[Mathf.Clamp(which, 0, rings.Length - 1)], transform.position, transform, 1f, 30f);
+            SlAssets.Play(rings[Mathf.Clamp(which, 0, rings.Length - 1)], transform.position, transform, 1f, HearRange);
+            // Whoever rang it, and everyone else close enough to hear it, is followed (each by their own copy).
             var me = PlayerAvatar.instance;
-            if (!me || victim < 0) return;
-            var who = SemiFunc.PlayerAvatarGetFromPhotonID(victim);
-            if (who == me) Scp513Follower.Begin();
+            if (!me || me.isDisabled || me.deadSet) return;
+            var who = victim >= 0 ? SemiFunc.PlayerAvatarGetFromPhotonID(victim) : null;
+            if (who == me || Vector3.Distance(me.transform.position, transform.position) <= HearRange) Scp513Follower.Begin();
         }
     }
 
