@@ -94,6 +94,7 @@ namespace SCPItems
         static Scp513Follower haunting;
 
         GameObject copy;
+        float middle = 0.6f;   // height of the copy's middle above its feet: what you look at
         float wait, shownFor, staredFor, stareLimit, glanceAway, vanishing = -1f;
         bool glanced;
 
@@ -134,7 +135,7 @@ namespace SCPItems
             }
 
             // Stare back.
-            Vector3 head = copy.transform.position + Vector3.up * 1.3f;
+            Vector3 head = copy.transform.position + Vector3.up * middle;
             Vector3 face = me.transform.position - copy.transform.position; face.y = 0f;
             if (face.sqrMagnitude > 0.01f)
                 copy.transform.rotation = Quaternion.Slerp(copy.transform.rotation, Quaternion.LookRotation(face), dt * 2f);
@@ -144,10 +145,20 @@ namespace SCPItems
             Vector3 to = head - cam.position;
             float angle = Vector3.Angle(cam.forward, to);
             bool sight = Clear(cam.position, head);
-            bool inView = sight && angle < 40f;
+            // On screen: inside the camera's picture (not just roughly ahead), with nothing in the way.
+            var lens = cam.GetComponent<Camera>();
+            Vector3 vp = lens ? lens.WorldToViewportPoint(head) : new Vector3(0.5f, 0.5f, angle < 40f ? 1f : -1f);
+            bool inView = sight && vp.z > 0f && vp.x > 0.03f && vp.x < 0.97f && vp.y > 0.03f && vp.y < 0.97f;
             if (sight && angle < 10f) staredFor += dt;
 
-            if (dist < Plugin.BellVanishDistance.Value || staredFor > stareLimit) { Vanish(); return; }
+            if (staredFor > stareLimit) { Vanish(); return; }
+            if (dist < Plugin.BellVanishDistance.Value)
+            {
+                // Walked up to it: gone in a glitch, if you've seen it. Never seen (you walked past it): it just isn't
+                // there any more, and turns up somewhere else later.
+                if (glanced || inView) Vanish(); else { Hide(); wait = Random.Range(5f, 15f); }
+                return;
+            }
             // Seen, then looked away from: sometimes it isn't there when you look back.
             if (inView) { glanced = true; glanceAway = 0f; }
             else if (glanced && (glanceAway += dt) > 2f) { if (Random.value < 0.5f) { Hide(); wait = Next(); } else glanced = false; return; }
@@ -190,6 +201,12 @@ namespace SCPItems
                 if (behind ? ang < 75f : ang < 15f) continue;   // never pops up where you're looking
                 copy = CopyOf(me);
                 if (!copy) return false;
+                var rs = copy.GetComponentsInChildren<Renderer>();
+                if (rs.Length > 0)
+                {
+                    var b = rs[0].bounds; foreach (var r in rs) b.Encapsulate(r.bounds);
+                    middle = Mathf.Clamp(b.center.y - copy.transform.position.y, 0.3f, 1.5f);
+                }
                 Vector3 face = p - at; face.y = 0f;
                 copy.transform.SetPositionAndRotation(at, Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : Vector3.forward));
                 stareLimit = Random.Range(3.5f, 6f);   // long enough to get a good look at it
@@ -198,7 +215,8 @@ namespace SCPItems
             return false;
         }
 
-        static readonly int Walls = LayerMask.GetMask("Default");
+        // What blocks seeing it: walls, closed doors and furniture, like the game's own sight checks (less players).
+        static readonly int Walls = LayerMask.GetMask("Default", "PhysGrabObject", "PhysGrabObjectCart", "PhysGrabObjectHinge", "StaticGrabObject");
 
         static bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, Walls, QueryTriggerInteraction.Ignore);
 
