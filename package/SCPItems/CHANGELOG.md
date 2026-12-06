@@ -1,3 +1,5 @@
+- **0.9.8**
+    - New: SCP-066, Eric's Toy, found in levels. Model and sounds from SCP: Containment Breach.
 - **0.9.7**
     - SCP-294, SCP-914, SCP-1162, SCP-019 and the SCP-079 Mainframe really no longer play the television's cartoon when grabbed (0.9.5 missed part of it).
 - **0.9.6**
