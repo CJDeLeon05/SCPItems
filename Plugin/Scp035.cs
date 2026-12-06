@@ -16,7 +16,11 @@ namespace SCPItems
     {
         internal static readonly string[] Parts = { "scp035" };
         const float MaskHeight = 0.22f;
-        static readonly AudioClip[] idles = new AudioClip[7], whispers = new AudioClip[2];
+        // CB's 035 lines that fit a mask on someone's face: "Well? What are you waiting for?", "What are you doing just
+        // standing there?", the Mobile Task Force one and "Are you even listening?". The others (2, 3, 7) are its
+        // chamber pleading to be let out, losing patience and giving up, so they aren't shipped.
+        static readonly int[] IdleLines = { 1, 4, 5, 6 };
+        static readonly AudioClip[] idles = new AudioClip[4], whispers = new AudioClip[2];
 
         // Said by the wearer, in their own TTS voice, as if it were them talking.
         static readonly string[] Taken = { "Oh. Oh, that's better.", "I can see so much more now.", "It fits. It fits perfectly." };
@@ -66,7 +70,7 @@ namespace SCPItems
             if (mf) { mesh = mf.sharedMesh; var r = mf.GetComponent<Renderer>(); if (r) material = r.sharedMaterial; }
             if (!idles[0])
             {
-                for (int i = 0; i < idles.Length; i++) idles[i] = SlAssets.LoadSound("scp035_idle" + (i + 1));
+                for (int i = 0; i < idles.Length; i++) idles[i] = SlAssets.LoadSound("scp035_idle" + IdleLines[i]);
                 for (int i = 0; i < whispers.Length; i++) whispers[i] = SlAssets.LoadSound("scp035_whispers" + (i + 1));
             }
             whisperIn = Random.Range(20f, 40f);

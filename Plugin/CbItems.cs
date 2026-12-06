@@ -87,8 +87,9 @@ namespace SCPItems
     /// SCP-148, the "Telekill" alloy: a lump of dull grey metal, small loot. Nothing gets through it: SCP-079 can't talk
     /// with a lump of it close by. Model from SCP: Containment Breach (CC BY-SA 3.0).
     /// </summary>
-    internal class Scp148 : MonoBehaviour
+    internal class Scp148 : HeldLoot
     {
+        protected override bool Usable => false;   // nothing to use: just its name tag while held
         internal static readonly string[] Parts = { "scp148" };
         static readonly List<Scp148> live = new List<Scp148>();
 

@@ -64,6 +64,8 @@ namespace SCPItems
         void Update()
         {
             Animate();
+            // The name tag while you hold it, like the other SCP loot.
+            if (physGrabObject && physGrabObject.grabbedLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "SCP-066");
             if (!IsHost || !SemiFunc.RunIsLevel() || !physGrabObject) return;
             float dt = Time.deltaTime;
             if (waiting >= 0f) { Listen(dt); return; }
