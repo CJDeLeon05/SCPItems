@@ -16,7 +16,7 @@ namespace SCPItems
         internal static readonly string[] Parts = { "scp513" };
         static readonly AudioClip[] rings = new AudioClip[3];
 
-        protected override bool Usable => false;
+        protected override string Hint => Build.UseTag("SCP-513");
 
         // Host
         Vector3 lastV; float ringWait; PlayerAvatar lastHolder; bool wasHeld;
@@ -52,8 +52,22 @@ namespace SCPItems
             bool ring = held ? jolt > Plugin.BellShake.Value : (jolt > Plugin.BellShake.Value * 1.5f && !wasHeld);
             wasHeld = held;
             if (!ring || rb.isKinematic || !lastHolder) return;   // never picked up yet (still settling where it spawned): quiet
+            Ring(lastHolder);
+        }
+
+        /// <summary>Host: [E] while holding it rings it, on purpose.</summary>
+        protected override void HostWork(PlayerAvatar p)
+        {
+            if (!SemiFunc.RunIsLevel() || ringWait > 0f) return;
+            lastHolder = p;
+            Ring(p);
+        }
+
+        /// <summary>Host: it rings, and who rang it is followed.</summary>
+        void Ring(PlayerAvatar by)
+        {
             ringWait = 2.5f;
-            int victim = lastHolder && lastHolder.photonView ? lastHolder.photonView.ViewID : -1;
+            int victim = by && by.photonView ? by.photonView.ViewID : -1;
             int which = Random.Range(0, rings.Length);
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RingRPC), RpcTarget.All, which, victim);
             else RingRPC(which, victim);
@@ -63,7 +77,7 @@ namespace SCPItems
         public void RingRPC(int which, int victim, PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            SlAssets.Play(rings[Mathf.Clamp(which, 0, rings.Length - 1)], transform.position, transform, 0.8f, 25f);
+            SlAssets.Play(rings[Mathf.Clamp(which, 0, rings.Length - 1)], transform.position, transform, 1f, 30f);
             var me = PlayerAvatar.instance;
             if (!me || victim < 0) return;
             var who = SemiFunc.PlayerAvatarGetFromPhotonID(victim);
@@ -131,7 +145,7 @@ namespace SCPItems
             float angle = Vector3.Angle(cam.forward, to);
             bool sight = Clear(cam.position, head);
             bool inView = sight && angle < 40f;
-            if (sight && angle < 12f) staredFor += dt;
+            if (sight && angle < 10f) staredFor += dt;
 
             if (dist < Plugin.BellVanishDistance.Value || staredFor > stareLimit) { Vanish(); return; }
             // Seen, then looked away from: sometimes it isn't there when you look back.
@@ -178,7 +192,7 @@ namespace SCPItems
                 if (!copy) return false;
                 Vector3 face = p - at; face.y = 0f;
                 copy.transform.SetPositionAndRotation(at, Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : Vector3.forward));
-                stareLimit = Random.Range(1.2f, 3f);
+                stareLimit = Random.Range(3.5f, 6f);   // long enough to get a good look at it
                 return true;
             }
             return false;
@@ -197,11 +211,13 @@ namespace SCPItems
             var holder = new GameObject("SCP-513-1 holder"); holder.SetActive(false);
             var go = Instantiate(vis.gameObject, holder.transform);
             go.name = "SCP-513-1";
-            for (int pass = 0; pass < 3; pass++)
+            // Scripts first, then audio filters, then audio sources, then the rest: each needs the one before it gone.
+            for (int pass = 0; pass < 4; pass++)
                 foreach (var c in go.GetComponentsInChildren<Component>(true))
                 {
                     if (!c || c is Transform || c is Renderer || c is MeshFilter || c is Animator) continue;
-                    try { DestroyImmediate(c); } catch { }   // some need others gone first: the next pass gets them
+                    int order = c is MonoBehaviour ? 0 : c.GetType().Name.EndsWith("Filter") ? 1 : c is AudioSource ? 2 : 3;
+                    if (order == pass) DestroyImmediate(c);
                 }
             foreach (var r in go.GetComponentsInChildren<Renderer>(true))
                 if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) r.shadowCastingMode = ShadowCastingMode.On;   // your own body is drawn as a shadow only

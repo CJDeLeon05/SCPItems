@@ -12,12 +12,14 @@ namespace SCPItems
     internal class Scp066 : Creature
     {
         internal static readonly string[] Parts = { "scp066" };
-        const float Height = 0.32f;
+        const float Scale = 1.5f;                   // Semibot-sized: the CB model is a human-sized ball of yarn
+        const float Height = 0.32f * Scale;
         static AudioClip blast, rolling;
         static readonly AudioClip[] erics = new AudioClip[3], notes = new AudioClip[6];
 
         // Host
-        float askIn, waiting = -1f, think, noteIn;
+        float askIn, waiting = -1f, heard, think, noteIn; bool listening;
+        SemiWorldText words;
         // Every game
         Transform spin; Vector3 lastPos; float speedSeen;
         AudioSource rollLoop;
@@ -27,8 +29,9 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-066", Build.MediumLoot, Parts, ValuableVolume.Type.Medium,
-                Plugin.YarnValueMin.Value, Plugin.YarnValueMax.Value, boxGrow: 0.95f);
+                Plugin.YarnValueMin.Value, Plugin.YarnValueMax.Value, boxGrow: 0.95f, scale: Scale);
             Build.Feel(go, "Light++", "Strong+", "Leather Medium");   // a soft ball of yarn
+            var w = go.AddComponent<SemiWorldText>(); w.widthMultiplier = 1.5f; w.rowGrowth = SemiWorldText.RowGrowth.Upwards;
             go.AddComponent<Scp066>();
             Build.RegisterLoot(go, Plugin.YarnInLevels.Value);
         }
@@ -36,6 +39,7 @@ namespace SCPItems
         protected override void Awake()
         {
             base.Awake();
+            words = GetComponent<SemiWorldText>();
             // Roll the model about its middle as it moves.
             var model = transform.Find("SL Model");
             if (model)
@@ -68,11 +72,24 @@ namespace SCPItems
             if (physGrabObject && physGrabObject.grabbedLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "SCP-066");
             if (!IsHost || !SemiFunc.RunIsLevel() || !physGrabObject) return;
             float dt = Time.deltaTime;
-            if (waiting >= 0f) { Listen(dt); return; }
+            // In the cart, the truck or the extraction point: it's been caught, and keeps quiet.
+            if (InCart || physGrabObject.roomVolumeCheck && (physGrabObject.roomVolumeCheck.inExtractionPoint || physGrabObject.roomVolumeCheck.inTruck))
+            {
+                listening = false;
+                if (askIn < 10f) askIn = 10f; if (noteIn < 10f) noteIn = 10f;   // not straight away when it's taken out
+                return;
+            }
+            if (listening) { Listen(dt); return; }
             var near = NearestPlayer(Plugin.YarnAskRange.Value, out _);
             if ((askIn -= dt) <= 0f)
             {
-                if (near) { Send(0, 0); waiting = 0f; }    // "Eric?"
+                if (near)
+                {
+                    // "Eric?": listening starts once it has finished asking, so its own voice (picked up by a mic
+                    // next to speakers) doesn't count as an answer.
+                    int e = Random.Range(0, erics.Length); Send(0, e);
+                    waiting = erics[e] ? -erics[e].length - 0.2f : 0f; heard = 0f; listening = true;
+                }
                 else askIn = 5f;                             // nobody to ask: try again soon
             }
             else if ((noteIn -= dt) <= 0f)
@@ -86,17 +103,25 @@ namespace SCPItems
         void Listen(float dt)
         {
             waiting += dt;
+            if (waiting < 0f) return;                    // still asking
+            // Someone close has to actually talk (a moment of it, not a click or a breath).
+            bool loud = false;
             foreach (var p in SemiFunc.PlayerGetList())
             {
                 if (!p || p.isDisabled || p.deadSet || !p.voiceChat) continue;
                 if (p.voiceChat.clipLoudness < Plugin.YarnLoudness.Value) continue;
                 if (Vector3.Distance(p.transform.position, transform.position) > Plugin.YarnAskRange.Value + 2f) continue;
-                waiting = -1f; askIn = Next();
+                loud = true; break;
+            }
+            if (loud && (heard += dt) >= 0.3f)
+            {
+                listening = false; askIn = Next();
+                Plugin.Log.LogInfo("SCP-066: somebody answered.");
                 Send(1, Random.Range(0, notes.Length));     // happy
                 return;
             }
             if (waiting < Plugin.YarnAnswerSeconds.Value) return;
-            waiting = -1f; askIn = Next() + blast.length;
+            listening = false; askIn = Next() + blast.length;
             Send(2, 0);
             // Every monster within range comes to see what the noise is.
             SemiFunc.EnemyInvestigate(transform.position, Plugin.YarnNoiseRange.Value);
@@ -116,7 +141,12 @@ namespace SCPItems
         public void SoundRPC(int what, int which, PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            if (what == 0) SlAssets.Play(erics[Random.Range(0, erics.Length)], transform.position, transform, 0.9f, 12f);
+            if (what == 0)
+            {
+                SlAssets.Play(erics[Mathf.Clamp(which, 0, erics.Length - 1)], transform.position, transform, 0.9f, 12f);
+                // A speech bubble, like the players' TTS text, so everyone can see where it came from.
+                if (words) words.ShowText("Eric?", 2.5f);
+            }
             else if (what == 1) SlAssets.Play(notes[Mathf.Clamp(which, 0, notes.Length - 1)], transform.position, transform, 0.7f, 14f);
             else SlAssets.Play(blast, transform.position, transform, Plugin.YarnVolume.Value, 60f);
         }

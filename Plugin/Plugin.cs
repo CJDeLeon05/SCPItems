@@ -513,7 +513,7 @@ namespace SCPItems
             BellValueMax = Config.Bind("SCP-513", "ValueMax", 3500, "Highest value, in dollars. Takes effect after a restart.");
             BellShake = Config.Bind("SCP-513", "ShakeToRing", 45f, "How hard (m/s²) it has to be shaken while held to ring; a fall rings it at 1.5 times this. Host only.");
             BellEvery = Config.Bind("SCP-513", "SightingEvery", 35f, "Seconds between sightings, on average, once you've rung it.");
-            BellVanishDistance = Config.Bind("SCP-513", "VanishDistance", 6f, "It's gone when you get this close (m). It also goes when you stare at it for a second or three.");
+            BellVanishDistance = Config.Bind("SCP-513", "VanishDistance", 4f, "It's gone when you get this close (m). It also goes when you stare at it for a few seconds.");
             MaskInLevels = Config.Bind("SCP-035", "SpawnsInLevels", true, "SCP-035 appears in levels as loot. Takes effect after a restart.");
             MaskValueMin = Config.Bind("SCP-035", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             MaskValueMax = Config.Bind("SCP-035", "ValueMax", 4000, "Highest value, in dollars. Takes effect after a restart.");
@@ -522,7 +522,7 @@ namespace SCPItems
             MaskSightRange = Config.Bind("SCP-035", "SightRange", 10f, "How close (m) you have to be for seeing it to count.");
             MaskHoldSeconds = Config.Bind("SCP-035", "HoldSeconds", 20f, "Hold it this long without letting go and it goes on your face. 0 = never.");
             MaskVoiceEvery = Config.Bind("SCP-035", "VoiceEvery", 40f, "Seconds between its voice lines while worn, on average.");
-            MaskFit = Config.Bind("SCP-035", "Fit", 0.8f, new ConfigDescription("How big the worn mask is, as a share of the wearer's head height.", new AcceptableValueRange<float>(0.3f, 1.5f)));
+            MaskFit = Config.Bind("SCP-035", "Fit", 1.05f, new ConfigDescription("How big the worn mask is, as a share of the wearer's head height.", new AcceptableValueRange<float>(0.3f, 1.5f)));
             MaskDrainSeconds = Config.Bind("SCP-035", "DrainSeconds", 6f, "While it's worn, it takes 1 health every this many seconds. Host only.");
             MaskMinHealth = Config.Bind("SCP-035", "MinHealth", 5, "It won't go on its own onto anyone with less health than this (putting it on yourself still works).");
             ScoreInLevels = Config.Bind("SCP-012", "SpawnsInLevels", true, "SCP-012 appears in levels as loot. Takes effect after a restart.");

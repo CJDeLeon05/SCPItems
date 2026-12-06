@@ -26,7 +26,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-012", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.ScoreValueMin.Value, Plugin.ScoreValueMax.Value, boxGrow: 1.0f);
+                Plugin.ScoreValueMin.Value, Plugin.ScoreValueMax.Value, boxGrow: 1.0f, scale: 1.5f);   // Semibot-sized
             Build.Feel(go, "Light++", "Strong+", "Leather Medium");    // a sheet of paper
             go.AddComponent<Scp012>();
             Build.RegisterLoot(go, Plugin.ScoreInLevels.Value);

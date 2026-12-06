@@ -36,7 +36,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-035", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.MaskValueMin.Value, Plugin.MaskValueMax.Value, boxGrow: 1.05f);
+                Plugin.MaskValueMin.Value, Plugin.MaskValueMax.Value, boxGrow: 1.05f, scale: 1.5f);   // Semibot-sized
             Build.Feel(go, "Light+", "Strong+", "Ceramic Small");     // a porcelain mask
             go.AddComponent<Scp035>();
             Build.RegisterLoot(go, Plugin.MaskInLevels.Value);
