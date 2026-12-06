@@ -497,7 +497,7 @@ namespace SCPItems
             YarnAnswerSeconds = Config.Bind("SCP-066", "AnswerSeconds", 4f, "How long it waits for someone to say something.");
             YarnLoudness = Config.Bind("SCP-066", "Loudness", 0.015f, "How loud an answer has to be (REPO's voice loudness; 0.015 is quiet talking).");
             YarnNoiseRange = Config.Bind("SCP-066", "NoiseRange", 35f, "Monsters within this range (m) come to see when it plays.");
-            YarnVolume = Config.Bind("SCP-066", "Volume", 1f, new ConfigDescription("Loudness of the Beethoven.", new AcceptableValueRange<float>(0f, 1f)));
+            YarnVolume = Config.Bind("SCP-066", "Volume", 0.6f, new ConfigDescription("Loudness of the Beethoven.", new AcceptableValueRange<float>(0f, 1f)));
         }
 
         static void Try(string label, System.Action build)
