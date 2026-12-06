@@ -60,6 +60,7 @@ ITEMS = [
     ("scp427", "SCP-427", "small", ["scp427"], (0, 0, 0)),
     ("scp458", "SCP-458", "open", ["scp458_box", ("scp458_slice", (0.0, 0.0, 0.0), (0, 0, 0), 1)], (0, 0, 0)),
     ("scp504", "SCP-504", "open", ["scp504"] + TOMATOES, (0, 0, 0)),
+    ("scp066", "SCP-066", "open", ["scp066"], (0, 0, 0)),
     ("scp529", "SCP-529", "open", ["scp529_body", "scp529_legL", "scp529_legR"], (0, 0, 0)),
     ("scp714", "SCP-714", "ring", ["scp714"], (0, 0, 0)),
     ("scp914", "SCP-914", "floor", [(p, (0, 0, 0), (0, 0, 0), SQ) for p in ("scp914_12", "scp914_10", "scp914_11", "scp914_14", "scp914_15", "scp914_2")]

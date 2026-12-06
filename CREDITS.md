@@ -103,3 +103,10 @@ so it can turn, scaled down, textures reduced (tools/convert_131.py).
 ## SCP Foundation emblem (CC BY-SA 3.0)
 The mod's icon is drawn after the SCP Foundation emblem from the SCP Wiki (scp-wiki.wikidot.com), CC BY-SA 3.0
 (tools/make_icon.py).
+
+## SCP-066 model and sounds (CC BY-SA 3.0, credit required)
+SCP-066's model (GFX/npcs/scp-066.b3d with its diffuse and normal maps) and sounds (SFX/SCP/066: Eric1-3, Notes1-6,
+Beethoven, Rolling) are from SCP: Containment Breach (https://github.com/Regalis11/scpcb) by Regalis and its
+contributors, licensed under CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/).
+Changed: converted with tools/convert_066.py, rescaled to 0.32 m, textures reduced; sounds made mono 24 kHz and the
+Beethoven cut to its first 12 seconds with a fade.

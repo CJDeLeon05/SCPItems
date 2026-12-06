@@ -1,0 +1,160 @@
+using Photon.Pun;
+using UnityEngine;
+
+namespace SCPItems
+{
+    /// <summary>
+    /// SCP-066, "Eric's Toy". Level loot: a tangle of red yarn with eyes. Put down, it rolls after the nearest player.
+    /// Now and then it asks "Eric?" and waits for an answer. Say something (voice chat) and it plays a few happy notes;
+    /// stay quiet and it blares Beethoven's Second at full volume, and every monster in earshot comes to see.
+    /// Model and sounds from SCP: Containment Breach (CC BY-SA 3.0).
+    /// </summary>
+    internal class Scp066 : Creature
+    {
+        internal static readonly string[] Parts = { "scp066" };
+        const float Height = 0.32f;
+        static AudioClip blast, rolling;
+        static readonly AudioClip[] erics = new AudioClip[3], notes = new AudioClip[6];
+
+        // Host
+        float askIn, waiting = -1f, think, noteIn;
+        // Every game
+        Transform spin; Vector3 lastPos; float speedSeen;
+        AudioSource rollLoop;
+
+        protected override float Speed => Plugin.YarnSpeed.Value;
+
+        internal static void BuildAndRegister()
+        {
+            var go = Build.Loot("Valuable SCP-066", Build.MediumLoot, Parts, ValuableVolume.Type.Medium,
+                Plugin.YarnValueMin.Value, Plugin.YarnValueMax.Value, boxGrow: 0.95f);
+            Build.Feel(go, "Light++", "Strong+", "Leather Medium");   // a soft ball of yarn
+            go.AddComponent<Scp066>();
+            Build.RegisterLoot(go, Plugin.YarnInLevels.Value);
+        }
+
+        protected override void Awake()
+        {
+            base.Awake();
+            // Roll the model about its middle as it moves.
+            var model = transform.Find("SL Model");
+            if (model)
+            {
+                spin = new GameObject("SCP-066 Spin") { layer = model.gameObject.layer }.transform;
+                spin.SetParent(model.parent, false);
+                spin.localPosition = model.localPosition + Vector3.up * Height * 0.5f;
+                model.SetParent(spin, true);
+            }
+            lastPos = transform.position;
+            askIn = Random.Range(15f, 30f);
+            noteIn = Random.Range(20f, 60f);
+        }
+
+        void Start()
+        {
+            if (!blast)
+            {
+                blast = SlAssets.LoadSound("scp066_beethoven"); rolling = SlAssets.LoadSound("scp066_rolling");
+                for (int i = 0; i < erics.Length; i++) erics[i] = SlAssets.LoadSound("scp066_eric" + (i + 1));
+                for (int i = 0; i < notes.Length; i++) notes[i] = SlAssets.LoadSound("scp066_notes" + (i + 1));
+            }
+            rollLoop = SlAssets.Loop(rolling, transform, 0f, 8f);
+        }
+
+        void Update()
+        {
+            Animate();
+            if (!IsHost || !SemiFunc.RunIsLevel() || !physGrabObject) return;
+            float dt = Time.deltaTime;
+            if (waiting >= 0f) { Listen(dt); return; }
+            var near = NearestPlayer(Plugin.YarnAskRange.Value, out _);
+            if ((askIn -= dt) <= 0f)
+            {
+                if (near) { Send(0, 0); waiting = 0f; }    // "Eric?"
+                else askIn = 5f;                             // nobody to ask: try again soon
+            }
+            else if ((noteIn -= dt) <= 0f)
+            {
+                noteIn = Random.Range(30f, 70f);
+                if (near) Send(1, Random.Range(0, notes.Length));
+            }
+        }
+
+        /// <summary>Host: after "Eric?", anyone close who talks is an answer. Silence, and it plays.</summary>
+        void Listen(float dt)
+        {
+            waiting += dt;
+            foreach (var p in SemiFunc.PlayerGetList())
+            {
+                if (!p || p.isDisabled || p.deadSet || !p.voiceChat) continue;
+                if (p.voiceChat.clipLoudness < Plugin.YarnLoudness.Value) continue;
+                if (Vector3.Distance(p.transform.position, transform.position) > Plugin.YarnAskRange.Value + 2f) continue;
+                waiting = -1f; askIn = Next();
+                Send(1, Random.Range(0, notes.Length));     // happy
+                return;
+            }
+            if (waiting < Plugin.YarnAnswerSeconds.Value) return;
+            waiting = -1f; askIn = Next() + blast.length;
+            Send(2, 0);
+            // Every monster within range comes to see what the noise is.
+            SemiFunc.EnemyInvestigate(transform.position, Plugin.YarnNoiseRange.Value);
+            Plugin.Log.LogInfo("SCP-066: nobody answered. Beethoven.");
+        }
+
+        static float Next() { float a = Plugin.YarnAskEvery.Value; return Random.Range(a * 0.7f, a * 1.3f); }
+
+        void Send(int what, int which)
+        {
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(SoundRPC), RpcTarget.All, what, which);
+            else SoundRPC(what, which);
+        }
+
+        /// <summary>0 = "Eric?", 1 = a few notes, 2 = Beethoven.</summary>
+        [PunRPC]
+        public void SoundRPC(int what, int which, PhotonMessageInfo info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(info)) return;
+            if (what == 0) SlAssets.Play(erics[Random.Range(0, erics.Length)], transform.position, transform, 0.9f, 12f);
+            else if (what == 1) SlAssets.Play(notes[Mathf.Clamp(which, 0, notes.Length - 1)], transform.position, transform, 0.7f, 14f);
+            else SlAssets.Play(blast, transform.position, transform, Plugin.YarnVolume.Value, 60f);
+        }
+
+        // ---------------------------------------------------------------- host: where to roll
+
+        protected override void FixedUpdate()
+        {
+            if (IsHost && SemiFunc.RunIsLevel() && Free && (think -= Time.fixedDeltaTime) <= 0f) Decide();
+            base.FixedUpdate();
+        }
+
+        void Decide()
+        {
+            think = Random.Range(1.5f, 4f);
+            var near = NearestPlayer(Plugin.YarnFollowRange.Value, out float d);
+            if (near && d > 2f)
+            {
+                Vector3 off = transform.position - near.transform.position; off.y = 0f;
+                WalkTo(near.transform.position + off.normalized * 1.5f);
+                think = 1.5f;
+            }
+            else if (!near && Random.value < 0.3f)
+                WalkTo(transform.position + Quaternion.Euler(0f, Random.Range(0f, 360f), 0f) * Vector3.forward * Random.Range(1.5f, 4f));
+            else Stop();
+        }
+
+        // ---------------------------------------------------------------- every game
+
+        /// <summary>It rolls forward as it goes, and the rolling sound follows its speed.</summary>
+        void Animate()
+        {
+            float dt = Mathf.Max(Time.deltaTime, 0.001f);
+            Vector3 d = transform.position - lastPos; d.y = 0f;
+            lastPos = transform.position;
+            float speed = Held ? 0f : Mathf.Min(d.magnitude / dt, 4f);
+            speedSeen = Mathf.Lerp(speedSeen, speed, dt * 8f);
+            if (spin && speed > 0.05f)
+                spin.localRotation = Quaternion.AngleAxis(speed * dt / (Height * 0.5f) * Mathf.Rad2Deg, Vector3.right) * spin.localRotation;
+            if (rollLoop) rollLoop.volume = Mathf.MoveTowards(rollLoop.volume, Mathf.Clamp01(speedSeen * 0.8f) * 0.5f, dt * 2f);
+        }
+    }
+}

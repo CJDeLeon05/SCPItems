@@ -109,6 +109,9 @@ namespace SCPItems
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
+        internal static ConfigEntry<bool> YarnInLevels;
+        internal static ConfigEntry<int> YarnValueMin, YarnValueMax;
+        internal static ConfigEntry<float> YarnSpeed, YarnFollowRange, YarnAskRange, YarnAskEvery, YarnAnswerSeconds, YarnLoudness, YarnNoiseRange, YarnVolume;
         internal static ConfigEntry<float> RingDamageReduction, RingDrowsySeconds, RingSleepSeconds, RingSlowAtMost;
 
         // SCP-079
@@ -398,6 +401,7 @@ namespace SCPItems
             Try("SCP-714", Scp714.BuildAndRegister);
             Try("SCP-662", Scp662.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
+            Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-131", Scp131.BuildAndRegister);
         }
 
@@ -483,6 +487,17 @@ namespace SCPItems
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");
             CatSpeed = Config.Bind("SCP-529", "WalkSpeed", 1.3f, new ConfigDescription("How fast (m/s) she trots.", new AcceptableValueRange<float>(0.2f, 6f)));
             CatFollowRange = Config.Bind("SCP-529", "FollowRange", 10f, "She follows players within this range (m) when put down. 0 = she only wanders.");
+            YarnInLevels = Config.Bind("SCP-066", "SpawnsInLevels", true, "SCP-066 appears in levels as loot. Takes effect after a restart.");
+            YarnValueMin = Config.Bind("SCP-066", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
+            YarnValueMax = Config.Bind("SCP-066", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");
+            YarnSpeed = Config.Bind("SCP-066", "RollSpeed", 0.9f, new ConfigDescription("How fast (m/s) it rolls.", new AcceptableValueRange<float>(0.2f, 6f)));
+            YarnFollowRange = Config.Bind("SCP-066", "FollowRange", 10f, "It rolls after players within this range (m) when put down. 0 = it only wanders.");
+            YarnAskRange = Config.Bind("SCP-066", "AskRange", 6f, "It only asks when someone is this close (m), and only they can answer.");
+            YarnAskEvery = Config.Bind("SCP-066", "AskEvery", 40f, "Seconds between questions, on average.");
+            YarnAnswerSeconds = Config.Bind("SCP-066", "AnswerSeconds", 4f, "How long it waits for someone to say something.");
+            YarnLoudness = Config.Bind("SCP-066", "Loudness", 0.015f, "How loud an answer has to be (REPO's voice loudness; 0.015 is quiet talking).");
+            YarnNoiseRange = Config.Bind("SCP-066", "NoiseRange", 35f, "Monsters within this range (m) come to see when it plays.");
+            YarnVolume = Config.Bind("SCP-066", "Volume", 1f, new ConfigDescription("Loudness of the Beethoven.", new AcceptableValueRange<float>(0f, 1f)));
         }
 
         static void Try(string label, System.Action build)
