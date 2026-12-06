@@ -111,6 +111,9 @@ namespace SCPItems
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
         internal static ConfigEntry<bool> YarnInLevels;
         internal static ConfigEntry<bool> BellInLevels;
+        internal static ConfigEntry<bool> MaskInLevels, ScoreInLevels, AlloyInLevels;
+        internal static ConfigEntry<int> MaskValueMin, MaskValueMax, ScoreValueMin, ScoreValueMax, ScoreDropsPerStage, AlloyValueMin, AlloyValueMax, MaskMinHealth;
+        internal static ConfigEntry<float> MaskChooseMin, MaskChooseMax, MaskSightRange, MaskHoldSeconds, MaskVoiceEvery, MaskFit, MaskDrainSeconds, ScoreDrainSeconds, AlloyRange;
         internal static ConfigEntry<int> BellValueMin, BellValueMax;
         internal static ConfigEntry<float> BellShake, BellEvery, BellVanishDistance;
         internal static ConfigEntry<int> YarnValueMin, YarnValueMax;
@@ -286,7 +289,7 @@ namespace SCPItems
             Ai079ValueMin = Config.Bind("SCP-079", "ValueMin", 3000, "Lowest value of the small one, in dollars (the large one is worth double). Takes effect after a restart.");
             Ai079ValueMax = Config.Bind("SCP-079", "ValueMax", 6000, "Highest value of the small one, in dollars (the large one is worth double). Takes effect after a restart.");
             Ai079HelpSeconds = Config.Bind("SCP-079", "HelpSeconds", 14f, "Roughly how often it gives directions or warnings while carried.");
-            Ai079IdleSeconds = Config.Bind("SCP-079", "CallOutSeconds", 30f, "Roughly how often it calls out to nearby players when nobody is carrying it.");
+            Ai079IdleSeconds = Config.Bind("SCP-079", "CallOutSeconds", 45f, "Roughly how often it calls out to nearby players when nobody is carrying it.");
 
             Ai079SummonHits = Config.Bind("SCP-079", "HitsToSnap", 5, "Hits that fill its anger meter; when full it lets a monster out nearby, and the meter empties. Each later snap in a level needs one hit fewer (at least 2).");
             Ai079SummonLoss = Config.Bind("SCP-079", "ValueLossToSnap", 0.3f, new ConfigDescription("Share of its value lost (since the meter last emptied) that also fills the meter. A third less for each later snap in a level.", new AcceptableValueRange<float>(0.05f, 1f)));
@@ -406,6 +409,9 @@ namespace SCPItems
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-513", Scp513.BuildAndRegister);
+            Try("SCP-035", Scp035.BuildAndRegister);
+            Try("SCP-012", Scp012.BuildAndRegister);
+            Try("SCP-148", Scp148.BuildAndRegister);
             Try("SCP-131", Scp131.BuildAndRegister);
         }
 
@@ -508,6 +514,26 @@ namespace SCPItems
             BellShake = Config.Bind("SCP-513", "ShakeToRing", 45f, "How hard (m/s²) it has to be shaken while held to ring; a fall rings it at 1.5 times this. Host only.");
             BellEvery = Config.Bind("SCP-513", "SightingEvery", 35f, "Seconds between sightings, on average, once you've rung it.");
             BellVanishDistance = Config.Bind("SCP-513", "VanishDistance", 6f, "It's gone when you get this close (m). It also goes when you stare at it for a second or three.");
+            MaskInLevels = Config.Bind("SCP-035", "SpawnsInLevels", true, "SCP-035 appears in levels as loot. Takes effect after a restart.");
+            MaskValueMin = Config.Bind("SCP-035", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
+            MaskValueMax = Config.Bind("SCP-035", "ValueMax", 4000, "Highest value, in dollars. Takes effect after a restart.");
+            MaskChooseMin = Config.Bind("SCP-035", "ChooseAfterMin", 60f, "Seconds after someone first sees it before it goes on one of their faces: at least this...");
+            MaskChooseMax = Config.Bind("SCP-035", "ChooseAfterMax", 150f, "...and at most this.");
+            MaskSightRange = Config.Bind("SCP-035", "SightRange", 10f, "How close (m) you have to be for seeing it to count.");
+            MaskHoldSeconds = Config.Bind("SCP-035", "HoldSeconds", 20f, "Hold it this long without letting go and it goes on your face. 0 = never.");
+            MaskVoiceEvery = Config.Bind("SCP-035", "VoiceEvery", 40f, "Seconds between its voice lines while worn, on average.");
+            MaskFit = Config.Bind("SCP-035", "Fit", 0.8f, new ConfigDescription("How big the worn mask is, as a share of the wearer's head height.", new AcceptableValueRange<float>(0.3f, 1.5f)));
+            MaskDrainSeconds = Config.Bind("SCP-035", "DrainSeconds", 6f, "While it's worn, it takes 1 health every this many seconds. Host only.");
+            MaskMinHealth = Config.Bind("SCP-035", "MinHealth", 5, "It won't go on its own onto anyone with less health than this (putting it on yourself still works).");
+            ScoreInLevels = Config.Bind("SCP-012", "SpawnsInLevels", true, "SCP-012 appears in levels as loot. Takes effect after a restart.");
+            ScoreValueMin = Config.Bind("SCP-012", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
+            ScoreValueMax = Config.Bind("SCP-012", "ValueMax", 3000, "Highest value, in dollars. Takes effect after a restart.");
+            ScoreDrainSeconds = Config.Bind("SCP-012", "DrainSeconds", 5f, "While you hold it, it takes 1 health every this many seconds. Host only.");
+            ScoreDropsPerStage = Config.Bind("SCP-012", "DropsPerStage", 12, "Health it takes before the score on it gets further written (3 stages).");
+            AlloyInLevels = Config.Bind("SCP-148", "SpawnsInLevels", true, "SCP-148 appears in levels as loot. Takes effect after a restart.");
+            AlloyValueMin = Config.Bind("SCP-148", "ValueMin", 1000, "Lowest value, in dollars. Takes effect after a restart.");
+            AlloyValueMax = Config.Bind("SCP-148", "ValueMax", 2500, "Highest value, in dollars. Takes effect after a restart.");
+            AlloyRange = Config.Bind("SCP-148", "SilenceRange", 3f, "SCP-079 can't talk with a lump of SCP-148 this close (m) to it. Host only.");
         }
 
         static void Try(string label, System.Action build)

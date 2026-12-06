@@ -16,7 +16,7 @@ def quat_mat(w, x, y, z):
 
 def read(path):
     b = open(path, "rb").read()
-    out = []   # (P, N, UV, I) in model space
+    out = []   # (P, N, UV, I, brush) in model space
 
     def cstr(o):
         e = b.index(b"\0", o)
@@ -51,8 +51,8 @@ def read(path):
                 if flags & 2: k += 4
                 UV = a[:, k:k + 2] if sets else np.zeros((len(a), 2), np.float32)
             elif tag == "TRIS":
-                tris.append(np.frombuffer(b[s + 4:e], np.int32).reshape(-1, 3))
-        I = np.vstack(tris)
+                tris.append((struct.unpack_from("<i", b, s)[0], np.frombuffer(b[s + 4:e], np.int32).reshape(-1, 3)))
+        I = np.vstack([t for _, t in tris])
         P = (np.c_[P, np.ones(len(P))] @ W.T)[:, :3]
         if N is None:
             N = np.zeros_like(P)
@@ -61,7 +61,7 @@ def read(path):
         else:
             N = N @ np.linalg.inv(W[:3, :3])
         N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-        out.append((P, N, UV, I))
+        for brush, t in tris: out.append((P, N, UV, t, brush))   # one part per brush (texture); vertices shared
 
     assert b[:4] == b"BB3D", "not a .b3d"
     for tag, s, e in chunks(12, len(b)):
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     height = float(sys.argv[5]) if len(sys.argv) > 5 else 0.3
     parts = read(src)
     P, N, UV, I = [], [], [], []
-    for p, n, uv, i in parts:
+    for p, n, uv, i, _ in parts:
         I.append(i + sum(len(x) for x in P)); P.append(p); N.append(n); UV.append(uv)
     P, N, UV, I = np.vstack(P), np.vstack(N), np.vstack(UV), np.vstack(I)
     P = P * (height / np.ptp(P[:, 1]))

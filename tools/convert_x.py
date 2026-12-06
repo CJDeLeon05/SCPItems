@@ -3,7 +3,9 @@ Joins every Mesh (frame transforms applied), splits vertices per face corner whe
 scales the longest (or a chosen) axis to a size, stands it on y=0, centred. DirectX .x is left-handed with clockwise
 front faces, like Unity, so nothing is mirrored and the winding stays.
 
-python convert_x.py <model.x> <texture> <out dir> <name> <axis:size, e.g. y:0.25> [albedo px]"""
+python convert_x.py <model.x> <texture> <out dir> <name> <axis:size, e.g. y:0.25> [albedo px] [outward]
+"outward" is for a closed, roughly convex lump whose faces wind both ways (SCP-148's ingot): every face is turned to
+face away from the middle and shaded flat."""
 import os, re, struct, sys
 import numpy as np
 from PIL import Image
@@ -87,6 +89,14 @@ if __name__ == "__main__":
     for p, n, uv, i in read(src):
         I.append(i + sum(len(x) for x in P)); P.append(p); N.append(n); UV.append(uv)
     P, N, UV, I = np.vstack(P), np.vstack(N), np.vstack(UV), np.vstack(I)
+    if len(sys.argv) > 7 and sys.argv[7] == "outward":
+        mid = P.mean(0)
+        f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
+        flip = (f * (P[I].mean(1) - mid)).sum(1) < 0
+        I[flip] = I[flip][:, [0, 2, 1]]
+        P, UV = P[I].reshape(-1, 3), UV[I].reshape(-1, 2)          # a vertex per corner: flat faces
+        f = np.cross(P[1::3] - P[0::3], P[2::3] - P[0::3])
+        N = np.repeat(f, 3, axis=0); I = np.arange(len(P)).reshape(-1, 3)
     if not np.any(N):   # no normals in the file: smooth ones from the faces
         f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]])
         for k in range(3): np.add.at(N, I[:, k], f)

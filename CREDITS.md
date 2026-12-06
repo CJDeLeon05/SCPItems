@@ -110,3 +110,14 @@ Beethoven, Rolling) are from SCP: Containment Breach (https://github.com/Regalis
 contributors, licensed under CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/).
 Changed: converted with tools/convert_066.py, rescaled to 0.32 m, textures reduced; sounds made mono 24 kHz and the
 Beethoven cut to its first 12 seconds with a fade.
+
+## SCP-012, SCP-035, SCP-148 and SCP-513 (CC BY-SA 3.0, credit required)
+From SCP: Containment Breach (https://github.com/Regalis11/scpcb) by Regalis and its contributors, licensed under
+CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/):
+- SCP-012: the score textures GFX/map/scp-012_0..3.jpg (the written sheet cut out of each) and the voice SFX/SCP/012/Speech1-7.
+  Changed: a flat sheet made for it (tools/make_012.py).
+- SCP-035: the mask cut out of GFX/npcs/035.b3d with its texture 035.jpg (tools/convert_035.py), and the voice
+  SFX/SCP/035/Idle1-7 and SFX/Room/035Chamber/Whispers1-2.
+- SCP-148: GFX/items/scp148.x (tools/convert_x.py), with a plain metal texture made for it.
+- SCP-513: GFX/items/513.x and 513.jpg (tools/convert_x.py), and SFX/SCP/513/Bell1-3.
+Sounds made mono 24 kHz.

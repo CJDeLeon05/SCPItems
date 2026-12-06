@@ -371,6 +371,7 @@ namespace SCPItems
         void Say(string[] lines, string direction, Mood mood, bool force)
         {
             if (!force && quiet > 0f) return;
+            if (Scp148.Near(transform.position, Plugin.AlloyRange.Value)) return;   // SCP-148 close by: nothing gets out
             int i = Random.Range(0, lines.Length);
             if (lines.Length > 1 && lines == Lonely && i == lastLine) i = (i + 1) % lines.Length;
             if (lines == Lonely) lastLine = i;
