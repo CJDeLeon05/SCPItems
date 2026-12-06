@@ -1,3 +1,7 @@
+- **0.9.9**
+    - New: SCP-513 (A Cowbell), SCP-035 (Possessive Mask), SCP-012 (A Bad Composition) and SCP-148 (the "Telekill" Alloy), found in levels. Models and some sounds from SCP: Containment Breach; SCP-513's ring is a public domain cowbell recording.
+    - SCP-066 is bigger, shows what it says above it, waits until it has finished asking before listening for an answer, and won't play Beethoven while it's in the cart, the truck or the extraction point.
+    - SCP-079 calls out less often when nobody is holding it.
 - **0.9.8**
     - New: SCP-066, Eric's Toy, found in levels. Model and sounds from SCP: Containment Breach.
 - **0.9.7**

@@ -1,6 +1,6 @@
 {
     "name": "SCPItems",
-    "version_number": "0.9.8",
+    "version_number": "0.9.9",
     "website_url": "https://github.com/CJDeLeon05/SCPItems",
     "description": "Adds 18 SCP items and weapons to the shop and 23 SCP valuables to find, from SCP-012 to SCP-2398.",
     "dependencies": [
