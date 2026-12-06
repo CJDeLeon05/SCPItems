@@ -15,7 +15,7 @@ namespace SCPItems
     {
         internal static readonly string[] Parts = { "scp513" };
         static readonly AudioClip[] rings = new AudioClip[3];
-        const float HearRange = 30f;   // how far the ring carries: everyone this close hears it, and is followed
+        const float HearRange = 30f;   // how far the ring sound carries
 
         protected override string Hint => Build.UseTag("SCP-513");
 
@@ -74,16 +74,27 @@ namespace SCPItems
             else RingRPC(which, victim);
         }
 
+        /// <summary>In the room the bell is in: sharing one of its room volumes, or (where a volume is missing) right next to it.</summary>
+        bool SameRoom(PlayerAvatar p)
+        {
+            if (Vector3.Distance(p.transform.position, transform.position) < 4f) return true;
+            var mine = physGrabObject && physGrabObject.roomVolumeCheck ? physGrabObject.roomVolumeCheck.CurrentRooms : null;
+            var theirs = p.RoomVolumeCheck ? p.RoomVolumeCheck.CurrentRooms : null;
+            if (mine == null || theirs == null) return false;
+            foreach (var r in mine) if (r && theirs.Contains(r)) return true;
+            return false;
+        }
+
         [PunRPC]
         public void RingRPC(int which, int victim, PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
             SlAssets.Play(rings[Mathf.Clamp(which, 0, rings.Length - 1)], transform.position, transform, 1f, HearRange);
-            // Whoever rang it, and everyone else close enough to hear it, is followed (each by their own copy).
+            // Whoever rang it, and everyone else in the same room, is followed (each by their own copy).
             var me = PlayerAvatar.instance;
             if (!me || me.isDisabled || me.deadSet) return;
             var who = victim >= 0 ? SemiFunc.PlayerAvatarGetFromPhotonID(victim) : null;
-            if (who == me || Vector3.Distance(me.transform.position, transform.position) <= HearRange) Scp513Follower.Begin();
+            if (who == me || SameRoom(me)) Scp513Follower.Begin();
         }
     }
 
