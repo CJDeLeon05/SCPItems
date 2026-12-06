@@ -529,7 +529,7 @@ namespace SCPItems
             ScoreValueMin = Config.Bind("SCP-012", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
             ScoreValueMax = Config.Bind("SCP-012", "ValueMax", 3000, "Highest value, in dollars. Takes effect after a restart.");
             ScoreDrainSeconds = Config.Bind("SCP-012", "DrainSeconds", 5f, "While you hold it, it takes 1 health every this many seconds. Host only.");
-            ScoreDropsPerStage = Config.Bind("SCP-012", "DropsPerStage", 12, "Health it takes before the score on it gets further written (3 stages).");
+            ScoreDropsPerStage = Config.Bind("SCP-012", "DropsPerStage", 4, "Health it takes before the score on it gets further written (3 stages).");
             AlloyInLevels = Config.Bind("SCP-148", "SpawnsInLevels", true, "SCP-148 appears in levels as loot. Takes effect after a restart.");
             AlloyValueMin = Config.Bind("SCP-148", "ValueMin", 1000, "Lowest value, in dollars. Takes effect after a restart.");
             AlloyValueMax = Config.Bind("SCP-148", "ValueMax", 2500, "Highest value, in dollars. Takes effect after a restart.");
