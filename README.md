@@ -38,6 +38,6 @@ The plugin is in `Plugin/` (`dotnet build -c Release`, with `GameManaged` pointi
 
 ## Credits
 
-Models and sounds from SCP: Secret Laboratory are by Northwood Studios, used under CC BY-SA 3.0. The models and sounds of SCP-012, SCP-035, SCP-066, SCP-148 and SCP-513 are from SCP: Containment Breach by Regalis and its contributors (github.com/Regalis11/scpcb), CC BY-SA 3.0. The SCPs and the SCP Foundation emblem are from the SCP Foundation wiki (scp-wiki.wikidot.com), CC BY-SA 3.0. This mod is released under the same licence.
+Models and sounds from SCP: Secret Laboratory are by Northwood Studios, used under CC BY-SA 3.0. The models and sounds of SCP-012, SCP-035, SCP-066, SCP-148 and SCP-513 (but for SCP-513's ring, a public domain recording by Freddythehat on Wikimedia Commons) are from SCP: Containment Breach by Regalis and its contributors (github.com/Regalis11/scpcb), CC BY-SA 3.0. The SCPs and the SCP Foundation emblem are from the SCP Foundation wiki (scp-wiki.wikidot.com), CC BY-SA 3.0. This mod is released under the same licence.
 
 Other models are from Sketchfab under CC BY 4.0, and some sounds and decals are CC0. See [CREDITS.md](CREDITS.md) for every author, source and change.

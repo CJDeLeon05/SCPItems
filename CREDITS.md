@@ -119,5 +119,6 @@ CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/):
 - SCP-035: the mask cut out of GFX/npcs/035.b3d with its texture 035.jpg (tools/convert_035.py), and the voice
   SFX/SCP/035/Idle1, 4, 5 and 6 and SFX/Room/035Chamber/Whispers1-2.
 - SCP-148: GFX/items/scp148.x (tools/convert_x.py), with a plain metal texture made for it.
-- SCP-513: GFX/items/513.x and 513.jpg (tools/convert_x.py), and SFX/SCP/513/Bell1-3.
+- SCP-513: GFX/items/513.x and 513.jpg (tools/convert_x.py; the strap loop on top is added by tools/add_513_handle.py).
+  Its ring is cut from "Cowbell.ogg" by Freddythehat (commons.wikimedia.org/wiki/File:Cowbell.ogg), public domain.
 Sounds made mono 24 kHz.
