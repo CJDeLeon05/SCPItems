@@ -110,6 +110,9 @@ namespace SCPItems
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
         internal static ConfigEntry<bool> YarnInLevels;
+        internal static ConfigEntry<bool> BellInLevels;
+        internal static ConfigEntry<int> BellValueMin, BellValueMax;
+        internal static ConfigEntry<float> BellShake, BellEvery, BellVanishDistance;
         internal static ConfigEntry<int> YarnValueMin, YarnValueMax;
         internal static ConfigEntry<float> YarnSpeed, YarnFollowRange, YarnAskRange, YarnAskEvery, YarnAnswerSeconds, YarnLoudness, YarnNoiseRange, YarnVolume;
         internal static ConfigEntry<float> RingDamageReduction, RingDrowsySeconds, RingSleepSeconds, RingSlowAtMost;
@@ -402,6 +405,7 @@ namespace SCPItems
             Try("SCP-662", Scp662.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
+            Try("SCP-513", Scp513.BuildAndRegister);
             Try("SCP-131", Scp131.BuildAndRegister);
         }
 
@@ -498,6 +502,12 @@ namespace SCPItems
             YarnLoudness = Config.Bind("SCP-066", "Loudness", 0.015f, "How loud an answer has to be (REPO's voice loudness; 0.015 is quiet talking).");
             YarnNoiseRange = Config.Bind("SCP-066", "NoiseRange", 35f, "Monsters within this range (m) come to see when it plays.");
             YarnVolume = Config.Bind("SCP-066", "Volume", 0.6f, new ConfigDescription("Loudness of the Beethoven.", new AcceptableValueRange<float>(0f, 1f)));
+            BellInLevels = Config.Bind("SCP-513", "SpawnsInLevels", true, "SCP-513 appears in levels as loot. Takes effect after a restart.");
+            BellValueMin = Config.Bind("SCP-513", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
+            BellValueMax = Config.Bind("SCP-513", "ValueMax", 3500, "Highest value, in dollars. Takes effect after a restart.");
+            BellShake = Config.Bind("SCP-513", "ShakeToRing", 45f, "How hard (m/s²) it has to be shaken while held to ring; a fall rings it at 1.5 times this. Host only.");
+            BellEvery = Config.Bind("SCP-513", "SightingEvery", 35f, "Seconds between sightings, on average, once you've rung it.");
+            BellVanishDistance = Config.Bind("SCP-513", "VanishDistance", 6f, "It's gone when you get this close (m). It also goes when you stare at it for a second or three.");
         }
 
         static void Try(string label, System.Action build)

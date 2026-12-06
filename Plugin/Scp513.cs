@@ -1,0 +1,216 @@
+using Photon.Pun;
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.Rendering;
+
+namespace SCPItems
+{
+    /// <summary>
+    /// SCP-513, "A Cowbell". Level loot. Shake it hard or let it fall and it rings, and whoever held it last is followed
+    /// for the rest of the level by a copy of themselves that only they can see: it stands at the far end of corridors
+    /// and doorways, or behind them, staring. Walk up to it or stare too long and the screen glitches and it's gone,
+    /// until next time. It never does anything. Model and sounds from SCP: Containment Breach (CC BY-SA 3.0).
+    /// </summary>
+    internal class Scp513 : HeldLoot
+    {
+        internal static readonly string[] Parts = { "scp513" };
+        static readonly AudioClip[] rings = new AudioClip[3];
+
+        protected override bool Usable => false;
+
+        // Host
+        Vector3 lastV; float ringWait; PlayerAvatar lastHolder; bool wasHeld;
+
+        internal static void BuildAndRegister()
+        {
+            var go = Build.Loot("Valuable SCP-513", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
+                Plugin.BellValueMin.Value, Plugin.BellValueMax.Value, boxGrow: 1.0f);
+            Build.Feel(go, "Light+", "Strong+", "Metal Hollow Small");   // a tin cowbell
+            go.AddComponent<Scp513>();
+            Build.RegisterLoot(go, Plugin.BellInLevels.Value);
+        }
+
+        void Start()
+        {
+            if (!rings[0]) for (int i = 0; i < rings.Length; i++) rings[i] = SlAssets.LoadSound("scp513_bell" + (i + 1));
+        }
+
+        /// <summary>Host: a hard shake while held, or a hard knock after it's let go, rings it.</summary>
+        void FixedUpdate()
+        {
+            if (!IsHost || !SemiFunc.RunIsLevel() || !physGrabObject || !physGrabObject.rb) return;
+            var rb = physGrabObject.rb;
+            float dt = Time.fixedDeltaTime;
+            bool held = physGrabObject.playerGrabbing.Count > 0;
+            if (held)
+                foreach (var g in physGrabObject.playerGrabbing) if (g && g.playerAvatar) { lastHolder = g.playerAvatar; break; }
+            Vector3 v = rb.linearVelocity;
+            float jolt = (v - lastV).magnitude / dt;
+            lastV = v;
+            if (ringWait > 0f) { ringWait -= dt; wasHeld = held; return; }
+            // Held: swung hard about. Loose: hit something going at a fair speed (a drop or a throw).
+            bool ring = held ? jolt > Plugin.BellShake.Value : (jolt > Plugin.BellShake.Value * 1.5f && !wasHeld);
+            wasHeld = held;
+            if (!ring || rb.isKinematic || !lastHolder) return;   // never picked up yet (still settling where it spawned): quiet
+            ringWait = 2.5f;
+            int victim = lastHolder && lastHolder.photonView ? lastHolder.photonView.ViewID : -1;
+            int which = Random.Range(0, rings.Length);
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RingRPC), RpcTarget.All, which, victim);
+            else RingRPC(which, victim);
+        }
+
+        [PunRPC]
+        public void RingRPC(int which, int victim, PhotonMessageInfo info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(info)) return;
+            SlAssets.Play(rings[Mathf.Clamp(which, 0, rings.Length - 1)], transform.position, transform, 0.8f, 25f);
+            var me = PlayerAvatar.instance;
+            if (!me || victim < 0) return;
+            var who = SemiFunc.PlayerAvatarGetFromPhotonID(victim);
+            if (who == me) Scp513Follower.Begin();
+        }
+    }
+
+    /// <summary>
+    /// SCP-513-1, on the haunted player's own game only (nobody else has one, so nobody else can see it). A still copy of
+    /// their robot, put somewhere it can be seen from a distance, staring at them.
+    /// </summary>
+    internal class Scp513Follower : MonoBehaviour
+    {
+        static Scp513Follower haunting;
+
+        GameObject copy;
+        float wait, shownFor, staredFor, stareLimit, glanceAway, vanishing = -1f;
+        bool glanced;
+
+        internal static void Begin()
+        {
+            if (haunting) return;
+            haunting = new GameObject("SCP-513-1").AddComponent<Scp513Follower>();   // part of the level: gone with it
+            Plugin.Log.LogInfo("SCP-513: you rang it.");
+        }
+
+        void Awake() => wait = Random.Range(8f, 15f);   // the first one comes soon
+        void OnDestroy() { if (copy) Destroy(copy); if (haunting == this) haunting = null; }
+
+        static Transform Cam()
+        {
+            if (CameraUtils.Instance && CameraUtils.Instance.MainCamera) return CameraUtils.Instance.MainCamera.transform;
+            return Camera.main ? Camera.main.transform : null;
+        }
+
+        void Update()
+        {
+            if (!SemiFunc.RunIsLevel()) { Destroy(gameObject); return; }
+            var me = PlayerAvatar.instance; var cam = Cam();
+            if (!me || !cam || me.isDisabled || me.deadSet) { Hide(); return; }
+            float dt = Time.deltaTime;
+
+            if (vanishing >= 0f)
+            {
+                // The glitch is up: it goes while the screen is a mess.
+                if ((vanishing += dt) >= 0.12f) { Hide(); vanishing = -1f; wait = Next(); }
+                return;
+            }
+            if (!copy)
+            {
+                if ((wait -= dt) > 0f) return;
+                if (!Appear(me, cam)) wait = 3f;
+                return;
+            }
+
+            // Stare back.
+            Vector3 head = copy.transform.position + Vector3.up * 1.3f;
+            Vector3 face = me.transform.position - copy.transform.position; face.y = 0f;
+            if (face.sqrMagnitude > 0.01f)
+                copy.transform.rotation = Quaternion.Slerp(copy.transform.rotation, Quaternion.LookRotation(face), dt * 2f);
+
+            shownFor += dt;
+            float dist = Vector3.Distance(me.transform.position, copy.transform.position);
+            Vector3 to = head - cam.position;
+            float angle = Vector3.Angle(cam.forward, to);
+            bool sight = Clear(cam.position, head);
+            bool inView = sight && angle < 40f;
+            if (sight && angle < 12f) staredFor += dt;
+
+            if (dist < Plugin.BellVanishDistance.Value || staredFor > stareLimit) { Vanish(); return; }
+            // Seen, then looked away from: sometimes it isn't there when you look back.
+            if (inView) { glanced = true; glanceAway = 0f; }
+            else if (glanced && (glanceAway += dt) > 2f) { if (Random.value < 0.5f) { Hide(); wait = Next(); } else glanced = false; return; }
+            // Left behind, or never noticed: it moves on when nobody's looking.
+            if (!inView && (dist > 40f || shownFor > 30f)) { Hide(); wait = Random.Range(5f, 15f); }
+        }
+
+        static float Next() { float a = Plugin.BellEvery.Value; return Random.Range(a * 0.6f, a * 1.4f); }
+
+        void Vanish()
+        {
+            if (CameraGlitch.Instance) CameraGlitch.Instance.PlayLong();
+            vanishing = 0f;
+        }
+
+        void Hide()
+        {
+            if (copy) Destroy(copy);
+            copy = null; shownFor = staredFor = glanceAway = 0f; glanced = false;
+        }
+
+        /// <summary>Somewhere it can be seen from: off to the side down a corridor ahead, or behind you.</summary>
+        bool Appear(PlayerAvatar me, Transform cam)
+        {
+            Vector3 p = me.transform.position;
+            Vector3 fwd = cam.forward; fwd.y = 0f; if (fwd.sqrMagnitude < 0.01f) fwd = me.transform.forward; fwd.Normalize();
+            for (int i = 0; i < 30; i++)
+            {
+                bool behind = Random.value < 0.35f;
+                float yaw = behind ? Random.Range(140f, 220f) : Random.Range(18f, 50f) * (Random.value < 0.5f ? -1f : 1f);
+                float far = behind ? Random.Range(6f, 12f) : Random.Range(9f, 22f);
+                Vector3 want = p + Quaternion.Euler(0f, yaw, 0f) * fwd * far;
+                if (!NavMesh.SamplePosition(want, out var hit, 2f, NavMesh.AllAreas)) continue;
+                Vector3 at = hit.position;
+                if (Mathf.Abs(at.y - p.y) > 3f) continue;
+                float d = Vector3.Distance(at, p);
+                if (d < Plugin.BellVanishDistance.Value + 2f) continue;
+                if (!Clear(cam.position, at + Vector3.up * 1.3f) || !Clear(cam.position, at + Vector3.up * 0.5f)) continue;
+                float ang = Vector3.Angle(cam.forward, at + Vector3.up * 1.3f - cam.position);
+                if (behind ? ang < 75f : ang < 15f) continue;   // never pops up where you're looking
+                copy = CopyOf(me);
+                if (!copy) return false;
+                Vector3 face = p - at; face.y = 0f;
+                copy.transform.SetPositionAndRotation(at, Quaternion.LookRotation(face.sqrMagnitude > 0.01f ? face : Vector3.forward));
+                stareLimit = Random.Range(1.2f, 3f);
+                return true;
+            }
+            return false;
+        }
+
+        static readonly int Walls = LayerMask.GetMask("Default");
+
+        static bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, Walls, QueryTriggerInteraction.Ignore);
+
+        /// <summary>A still copy of your own robot (colour, cosmetics and all), with nothing in it that runs.</summary>
+        static GameObject CopyOf(PlayerAvatar me)
+        {
+            var vis = me.playerAvatarVisuals;
+            if (!vis) return null;
+            // Copy it into an inactive holder, so none of its scripts wake up and start following the real you.
+            var holder = new GameObject("SCP-513-1 holder"); holder.SetActive(false);
+            var go = Instantiate(vis.gameObject, holder.transform);
+            go.name = "SCP-513-1";
+            for (int pass = 0; pass < 3; pass++)
+                foreach (var c in go.GetComponentsInChildren<Component>(true))
+                {
+                    if (!c || c is Transform || c is Renderer || c is MeshFilter || c is Animator) continue;
+                    try { DestroyImmediate(c); } catch { }   // some need others gone first: the next pass gets them
+                }
+            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
+                if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) r.shadowCastingMode = ShadowCastingMode.On;   // your own body is drawn as a shadow only
+            var anim = go.GetComponent<Animator>();
+            if (anim) { anim.applyRootMotion = false; anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; }
+            go.transform.SetParent(null, false);
+            go.transform.localScale = vis.transform.lossyScale;
+            Destroy(holder);
+            return go;
+        }
+    }
+}
