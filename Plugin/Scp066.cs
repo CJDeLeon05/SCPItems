@@ -18,7 +18,7 @@ namespace SCPItems
         static readonly AudioClip[] erics = new AudioClip[3], notes = new AudioClip[6];
 
         // Host
-        float askIn, waiting = -1f, heard, think, noteIn; bool listening;
+        float askIn, waiting = -1f, heard, think, noteIn; bool listening, secured;
         SemiWorldText words;
         // Every game
         Transform spin; Vector3 lastPos; float speedSeen;
@@ -72,13 +72,9 @@ namespace SCPItems
             if (physGrabObject && physGrabObject.grabbedLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "SCP-066");
             if (!IsHost || !SemiFunc.RunIsLevel() || !physGrabObject) return;
             float dt = Time.deltaTime;
-            // In the cart, the truck or the extraction point: it's been caught, and keeps quiet.
-            if (InCart || physGrabObject.roomVolumeCheck && (physGrabObject.roomVolumeCheck.inExtractionPoint || physGrabObject.roomVolumeCheck.inTruck))
-            {
-                listening = false;
-                if (askIn < 10f) askIn = 10f; if (noteIn < 10f) noteIn = 10f;   // not straight away when it's taken out
-                return;
-            }
+            // In the cart, the truck or the extraction point it's been caught: it still asks, but nobody answering
+            // doesn't set it off.
+            secured = InCart || physGrabObject.roomVolumeCheck && (physGrabObject.roomVolumeCheck.inExtractionPoint || physGrabObject.roomVolumeCheck.inTruck);
             if (listening) { Listen(dt); return; }
             var near = NearestPlayer(Plugin.YarnAskRange.Value, out _);
             if ((askIn -= dt) <= 0f)
@@ -121,6 +117,7 @@ namespace SCPItems
                 return;
             }
             if (waiting < Plugin.YarnAnswerSeconds.Value) return;
+            if (secured) { listening = false; askIn = Next(); return; }   // caught: it lets it go
             listening = false; askIn = Next() + blast.length;
             Send(2, 0);
             // Every monster within range comes to see what the noise is.
