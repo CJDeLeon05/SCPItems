@@ -513,7 +513,7 @@ namespace SCPItems
             BellValueMax = Config.Bind("SCP-513", "ValueMax", 3500, "Highest value, in dollars. Takes effect after a restart.");
             BellShake = Config.Bind("SCP-513", "ShakeToRing", 45f, "How hard (m/s²) it has to be shaken while held to ring; a fall rings it at 1.5 times this. Host only.");
             BellEvery = Config.Bind("SCP-513", "SightingEvery", 35f, "Seconds between sightings, on average, once you've rung it.");
-            BellVanishDistance = Config.Bind("SCP-513", "VanishDistance", 4f, "It's gone when you get this close (m). It also goes when you stare at it for a few seconds.");
+            BellVanishDistance = Config.Bind("SCP-513", "VanishDistance", 4f, "It's gone when you get this close (m), and as soon as you see it within twice this. Farther off, it goes when you stare at it for a few seconds.");
             MaskInLevels = Config.Bind("SCP-035", "SpawnsInLevels", true, "SCP-035 appears in levels as loot. Takes effect after a restart.");
             MaskValueMin = Config.Bind("SCP-035", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             MaskValueMax = Config.Bind("SCP-035", "ValueMax", 4000, "Highest value, in dollars. Takes effect after a restart.");

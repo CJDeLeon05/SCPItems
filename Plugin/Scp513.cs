@@ -152,6 +152,8 @@ namespace SCPItems
             if (sight && angle < 10f) staredFor += dt;
 
             if (staredFor > stareLimit) { Vanish(); return; }
+            // Seen up close (right in front of you): gone at once.
+            if (inView && dist < Close) { Vanish(); return; }
             if (dist < Plugin.BellVanishDistance.Value)
             {
                 // Walked up to it: gone in a glitch, if you've seen it. Never seen (you walked past it): it just isn't
@@ -165,6 +167,9 @@ namespace SCPItems
             // Left behind, or never noticed: it moves on when nobody's looking.
             if (!inView && (dist > 40f || shownFor > 30f)) { Hide(); wait = Random.Range(5f, 15f); }
         }
+
+        /// <summary>Closer than this and on screen, it goes straight away: twice the walk-up distance (8 m by default).</summary>
+        static float Close => Plugin.BellVanishDistance.Value * 2f;
 
         static float Next() { float a = Plugin.BellEvery.Value; return Random.Range(a * 0.6f, a * 1.4f); }
 
@@ -189,13 +194,13 @@ namespace SCPItems
             {
                 bool behind = Random.value < 0.35f;
                 float yaw = behind ? Random.Range(140f, 220f) : Random.Range(18f, 50f) * (Random.value < 0.5f ? -1f : 1f);
-                float far = behind ? Random.Range(6f, 12f) : Random.Range(9f, 22f);
+                float far = behind ? Random.Range(Close + 2f, Close + 6f) : Random.Range(Close + 2f, 22f);
                 Vector3 want = p + Quaternion.Euler(0f, yaw, 0f) * fwd * far;
                 if (!NavMesh.SamplePosition(want, out var hit, 2f, NavMesh.AllAreas)) continue;
                 Vector3 at = hit.position;
                 if (Mathf.Abs(at.y - p.y) > 3f) continue;
                 float d = Vector3.Distance(at, p);
-                if (d < Plugin.BellVanishDistance.Value + 2f) continue;
+                if (d < Close + 2f) continue;   // far enough that you can look at it for a bit
                 if (!Clear(cam.position, at + Vector3.up * 1.3f) || !Clear(cam.position, at + Vector3.up * 0.5f)) continue;
                 float ang = Vector3.Angle(cam.forward, at + Vector3.up * 1.3f - cam.position);
                 if (behind ? ang < 75f : ang < 15f) continue;   // never pops up where you're looking
