@@ -16,11 +16,7 @@ namespace SCPItems
     {
         internal static readonly string[] Parts = { "scp035" };
         const float MaskHeight = 0.22f;
-        // CB's 035 lines that fit a mask on someone's face: "Well? What are you waiting for?", "What are you doing just
-        // standing there?", the Mobile Task Force one and "Are you even listening?". The others (2, 3, 7) are its
-        // chamber pleading to be let out, losing patience and giving up, so they aren't shipped.
-        static readonly int[] IdleLines = { 1, 4, 5, 6 };
-        static readonly AudioClip[] idles = new AudioClip[4], whispers = new AudioClip[2];
+        static readonly AudioClip[] whispers = new AudioClip[2];
 
         // Said by the wearer, in their own TTS voice, as if it were them talking.
         static readonly string[] Taken = { "Oh. Oh, that's better.", "I can see so much more now.", "It fits. It fits perfectly." };
@@ -55,7 +51,7 @@ namespace SCPItems
         PlayerAvatar heldBy; float heldFor;
         // This game: has its own player been reported as having seen it, and when to look next.
         bool reportedSeen; float lookTimer;
-        float voiceIn, mutterIn, whisperIn, drainIn;
+        float mutterIn, whisperIn, drainIn;
 
         static bool IsHost => SemiFunc.IsMasterClientOrSingleplayer();
 
@@ -68,11 +64,8 @@ namespace SCPItems
             modelRenderers = model ? model.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             var mf = model ? model.GetComponentInChildren<MeshFilter>() : null;
             if (mf) { mesh = mf.sharedMesh; var r = mf.GetComponent<Renderer>(); if (r) material = r.sharedMaterial; }
-            if (!idles[0])
-            {
-                for (int i = 0; i < idles.Length; i++) idles[i] = SlAssets.LoadSound("scp035_idle" + IdleLines[i]);
+            if (!whispers[0])
                 for (int i = 0; i < whispers.Length; i++) whispers[i] = SlAssets.LoadSound("scp035_whispers" + (i + 1));
-            }
             whisperIn = Random.Range(20f, 40f);
         }
 
@@ -83,7 +76,6 @@ namespace SCPItems
             else if (rpc == nameof(WearRPC)) WearRPC((int)args[0]);
             else if (rpc == nameof(PutOnRPC)) PutOnRPC((int)args[0]);
             else if (rpc == nameof(SeenRPC)) SeenRPC((int)args[0]);
-            else if (rpc == nameof(VoiceRPC)) VoiceRPC((int)args[0]);
             else TakeOffRPC();
         }
 
@@ -128,7 +120,6 @@ namespace SCPItems
                     drainIn = Plugin.MaskDrainSeconds.Value;
                     if (wearer.playerHealth) wearer.playerHealth.HurtOther(1, wearer.transform.position, false);
                 }
-                if ((voiceIn -= Time.deltaTime) <= 0f) { voiceIn = NextVoice(); Send(nameof(VoiceRPC), Random.Range(0, idles.Length)); }
             }
             // The wearer's own game: they say something now and then.
             if (wearer.isLocal && !wearer.isDisabled && (mutterIn -= Time.deltaTime) <= 0f)
@@ -209,14 +200,6 @@ namespace SCPItems
                 chooseIn = Random.Range(Plugin.MaskChooseMin.Value, Mathf.Max(Plugin.MaskChooseMin.Value, Plugin.MaskChooseMax.Value));
         }
 
-        [PunRPC]
-        public void VoiceRPC(int which, PhotonMessageInfo info = default)
-        {
-            if (!SemiFunc.MasterOnlyRPC(info) || !wearer) return;
-            var at = face ? face.transform : wearer.transform;
-            SlAssets.Play(idles[Mathf.Clamp(which, 0, idles.Length - 1)], at.position, at, 0.85f, 14f);
-        }
-
         void FixedUpdate()
         {
             // Host: the valuable itself rides along with the wearer, so the extraction point (and the map) find it there.
@@ -255,7 +238,7 @@ namespace SCPItems
             var p = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
             if (!p || wearer) return;
             wearer = p; lastFeet = Vector3.zero;
-            voiceIn = Random.Range(4f, 10f); drainIn = Plugin.MaskDrainSeconds.Value;
+            drainIn = Plugin.MaskDrainSeconds.Value;
             // The wearer's own game: no colliders (they'd sit in front of the camera and catch every grab and look).
             // Everyone else's: still there, on the face, to grab it off by.
             if (p.isLocal) foreach (var c in colliders) if (c) c.enabled = false;

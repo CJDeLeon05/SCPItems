@@ -521,7 +521,7 @@ namespace SCPItems
             MaskChooseMax = Config.Bind("SCP-035", "ChooseAfterMax", 150f, "...and at most this.");
             MaskSightRange = Config.Bind("SCP-035", "SightRange", 10f, "How close (m) you have to be for seeing it to count.");
             MaskHoldSeconds = Config.Bind("SCP-035", "HoldSeconds", 20f, "Hold it this long without letting go and it goes on your face. 0 = never.");
-            MaskVoiceEvery = Config.Bind("SCP-035", "VoiceEvery", 40f, "Seconds between its voice lines while worn, on average.");
+            MaskVoiceEvery = Config.Bind("SCP-035", "VoiceEvery", 40f, "Seconds between the wearer's chat lines while it's worn, on average (they come 1.5 times this apart).");
             MaskFit = Config.Bind("SCP-035", "Fit", 1.05f, new ConfigDescription("How big the worn mask is, as a share of the wearer's head height.", new AcceptableValueRange<float>(0.3f, 1.5f)));
             MaskDrainSeconds = Config.Bind("SCP-035", "DrainSeconds", 6f, "While it's worn, it takes 1 health every this many seconds. Host only.");
             MaskMinHealth = Config.Bind("SCP-035", "MinHealth", 5, "It won't go on its own onto anyone with less health than this (putting it on yourself still works).");
