@@ -685,9 +685,24 @@ namespace SCPItems
             if (pool.Count == 0) return;
             var pick = pool[Random.Range(0, pool.Count)];
             Vector3 at = transform.TransformPoint(Hole + new Vector3(0f, 0f, 0.45f) * K);
-            REPOLib.Modules.Items.SpawnItem(pick, at, transform.rotation);
+            var made = REPOLib.Modules.Items.SpawnItem(pick, at, transform.rotation);
+            if (made) StartCoroutine(Keep(pick, made));
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(GiveRPC), RpcTarget.All, pick.itemName ?? pick.name);
             else GiveRPC(pick.itemName ?? pick.name);
+        }
+
+        /// <summary>Host: counts what it gave as owned, the way a bought item is, so it comes back in the truck next level
+        /// (and stops counting if it's broken or used up). Done a moment after it spawns, as the item clears its own
+        /// name when it first starts.</summary>
+        static IEnumerator Keep(Item item, GameObject made)
+        {
+            yield return new WaitForSeconds(0.5f);
+            var stats = StatsManager.instance;
+            var attrs = made ? made.GetComponent<ItemAttributes>() : null;
+            if (!stats || !attrs || !string.IsNullOrEmpty(attrs.instanceName)) yield break;
+            stats.itemsPurchased[item.name] = stats.itemsPurchased.GetValueOrDefault(item.name, 0) + 1;
+            var view = made.GetComponent<PhotonView>();
+            stats.ItemAdd(item.name, attrs, view ? view.ViewID : -1);
         }
 
         [PunRPC]
