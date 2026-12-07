@@ -115,7 +115,7 @@ namespace SCPItems
         internal static ConfigEntry<int> MaskValueMin, MaskValueMax, ScoreValueMin, ScoreValueMax, ScoreDropsPerStage, AlloyValueMin, AlloyValueMax, MaskMinHealth;
         internal static ConfigEntry<float> MaskChooseMin, MaskChooseMax, MaskSightRange, MaskHoldSeconds, MaskVoiceEvery, MaskFit, MaskDrainSeconds, ScoreDrainSeconds, AlloyRange;
         internal static ConfigEntry<int> BellValueMin, BellValueMax;
-        internal static ConfigEntry<float> BellShake, BellEvery, BellVanishDistance;
+        internal static ConfigEntry<float> BellEvery, BellVanishDistance;
         internal static ConfigEntry<int> YarnValueMin, YarnValueMax;
         internal static ConfigEntry<float> YarnSpeed, YarnFollowRange, YarnAskRange, YarnAskEvery, YarnAnswerSeconds, YarnLoudness, YarnNoiseRange, YarnVolume;
         internal static ConfigEntry<float> RingDamageReduction, RingDrowsySeconds, RingSleepSeconds, RingSlowAtMost;
@@ -511,7 +511,6 @@ namespace SCPItems
             BellInLevels = Config.Bind("SCP-513", "SpawnsInLevels", true, "SCP-513 appears in levels as loot. Takes effect after a restart.");
             BellValueMin = Config.Bind("SCP-513", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
             BellValueMax = Config.Bind("SCP-513", "ValueMax", 3500, "Highest value, in dollars. Takes effect after a restart.");
-            BellShake = Config.Bind("SCP-513", "ShakeToRing", 45f, "How hard (m/s²) it has to be shaken while held to ring; a fall rings it at 1.5 times this. Host only.");
             BellEvery = Config.Bind("SCP-513", "SightingEvery", 35f, "Seconds between sightings, on average, once you've rung it.");
             BellVanishDistance = Config.Bind("SCP-513", "VanishDistance", 4f, "It's gone when you get this close (m), and as soon as you see it within twice this. Farther off, it goes when you stare at it for a few seconds.");
             MaskInLevels = Config.Bind("SCP-035", "SpawnsInLevels", true, "SCP-035 appears in levels as loot. Takes effect after a restart.");

@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace SCPItems
 {
     /// <summary>
-    /// SCP-513, "A Cowbell". Level loot. Shake it hard or let it fall and it rings, and whoever held it last is followed
+    /// SCP-513, "A Cowbell". Level loot. Ring it, or drop or throw it, and it rings, and whoever held it last is followed
     /// for the rest of the level by a copy of themselves that only they can see: it stands at the far end of corridors
     /// and doorways, or behind them, staring. Walk up to it or stare too long and the screen glitches and it's gone,
     /// until next time. It never does anything. Model and sounds from SCP: Containment Breach (CC BY-SA 3.0).
@@ -20,7 +20,7 @@ namespace SCPItems
         protected override string Hint => Build.UseTag("SCP-513");
 
         // Host
-        Vector3 lastV; float ringWait; PlayerAvatar lastHolder; bool wasHeld;
+        float ringWait, letGo = 99f; PlayerAvatar lastHolder;
 
         internal static void BuildAndRegister()
         {
@@ -34,27 +34,31 @@ namespace SCPItems
         void Start()
         {
             if (!rings[0]) for (int i = 0; i < rings.Length; i++) rings[i] = SlAssets.LoadSound("scp513_bell" + (i + 1));
+            var hit = physGrabObject ? physGrabObject.impactDetector : null;
+            if (hit) { hit.onImpactMedium.AddListener(Knock); hit.onImpactHeavy.AddListener(Knock); }
         }
 
-        /// <summary>Host: a hard shake while held, or a hard knock after it's let go, rings it.</summary>
+        /// <summary>Host: who has it, and how long since they let go.</summary>
         void FixedUpdate()
         {
-            if (!IsHost || !SemiFunc.RunIsLevel() || !physGrabObject || !physGrabObject.rb) return;
-            var rb = physGrabObject.rb;
+            if (!IsHost || !physGrabObject) return;
             float dt = Time.fixedDeltaTime;
-            bool held = physGrabObject.playerGrabbing.Count > 0;
-            if (held)
-                foreach (var g in physGrabObject.playerGrabbing) if (g && g.playerAvatar) { lastHolder = g.playerAvatar; break; }
-            Vector3 v = rb.linearVelocity;
-            float jolt = (v - lastV).magnitude / dt;
-            lastV = v;
-            if (ringWait > 0f) { ringWait -= dt; wasHeld = held; return; }
-            // Held: swung hard about. Loose: hit something going at a fair speed (a drop or a throw).
-            bool ring = held ? jolt > Plugin.BellShake.Value : (jolt > Plugin.BellShake.Value * 1.5f && !wasHeld);
-            wasHeld = held;
-            if (!ring || rb.isKinematic || !lastHolder) return;   // never picked up yet (still settling where it spawned): quiet
+            if (ringWait > 0f) ringWait -= dt;
+            letGo += dt;
+            foreach (var g in physGrabObject.playerGrabbing)
+                if (g && g.playerAvatar) { lastHolder = g.playerAvatar; letGo = 0f; break; }
+        }
+
+        /// <summary>Host: a real knock (the game's own medium or heavy impact) rings it, but only when it's been dropped or
+        /// thrown: not while it's carried, not in the cart, and not when something bumps it long after it was let go.</summary>
+        void Knock()
+        {
+            if (!IsHost || !SemiFunc.RunIsLevel() || ringWait > 0f || !lastHolder) return;
+            if (physGrabObject.playerGrabbing.Count > 0 || letGo > 3f || InCartNow) return;
             Ring(lastHolder);
         }
+
+        bool InCartNow => physGrabObject.impactDetector && physGrabObject.impactDetector.inCart;
 
         /// <summary>Host: [E] while holding it rings it, on purpose.</summary>
         protected override void HostWork(PlayerAvatar p)
