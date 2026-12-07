@@ -15,21 +15,6 @@ namespace SCPItems
         string said;   // the last message for players nearby, kept on screen until quietUntil
 
         protected static bool IsHost => SemiFunc.IsMasterClientOrSingleplayer();
-
-        /// <summary>Host: destroys loot for good. Breaking it the game's way runs its effects and hooks, but some loot (the
-        /// money bag) only goes "dead" on that and stays lying there, so whatever is still around a moment later is removed.</summary>
-        protected void Consume(PhysGrabObject pgo)
-        {
-            var impact = pgo.GetComponentInChildren<PhysGrabObjectImpactDetector>();
-            if (impact) impact.DestroyObject(false, true);
-            StartCoroutine(Remove(pgo));
-        }
-
-        static IEnumerator Remove(PhysGrabObject pgo)
-        {
-            yield return new WaitForSeconds(0.3f);
-            if (pgo) pgo.DestroyPhysGrabObject();
-        }
         string tag;
         /// <summary>The name shown while it is held ("SCP-348"), from the prefab name. Override Hint for more.</summary>
         protected string Tag
@@ -676,11 +661,13 @@ namespace SCPItems
             if (scan > 0f) return;
             scan = 0.2f;
             var loot = LootInside(Hole, new Vector3(0.2f, 0.2f, 0.15f) * K);
+            loot.RemoveAll(l => l.GetComponentInChildren<SurplusValuable>());   // it won't take the money bag
             inside = loot.Count > 0 ? inside + 0.2f : 0f;
             if (inside < 0.8f) return;
             inside = 0f;
             var pgo = loot[0];
-            Consume(pgo);
+            var impact = pgo.GetComponent<PhysGrabObjectImpactDetector>();
+            if (impact) impact.DestroyObject(false, true); else pgo.DestroyPhysGrabObject();
             GiveItem();
         }
 
