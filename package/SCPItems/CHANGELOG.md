@@ -2,7 +2,7 @@
     - New: SCP-513 (A Cowbell), SCP-035 (Possessive Mask), SCP-012 (A Bad Composition) and SCP-148 (the "Telekill" Alloy), found in levels. Models and some sounds from SCP: Containment Breach; SCP-513's ring is a public domain cowbell recording.
     - SCP-066 is bigger, shows what it says above it, waits until it has finished asking before listening for an answer, and won't play Beethoven while it's in the cart, the truck or the extraction point.
     - SCP-079 calls out less often when nobody is holding it.
-    - The items SCP-1162 gives you are kept for the next level like bought ones, and it no longer takes the money bag.
+    - The items SCP-1162 gives you, and the guns SCP-914 makes, are kept for the next level like bought ones, and SCP-1162 no longer takes the money bag.
 - **0.9.8**
     - New: SCP-066, Eric's Toy, found in levels. Model and sounds from SCP: Containment Breach.
 - **0.9.7**
