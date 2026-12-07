@@ -54,6 +54,7 @@ namespace SCPItems
             List<PlayerAvatar> gone = null;
             foreach (var p in players.Keys) if (!p) (gone ??= new List<PlayerAvatar>()).Add(p); else p.enemyVisionFreezeTimer = 0f;
             if (gone != null) foreach (var p in gone) players.Remove(p);
+            LoseWearer.Tick();
         }
 
         /// <summary>Monsters that already saw the wearer drop that sighting.</summary>
