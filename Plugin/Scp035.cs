@@ -16,7 +16,8 @@ namespace SCPItems
     {
         internal static readonly string[] Parts = { "scp035" };
         const float MaskHeight = 0.22f;
-        static readonly AudioClip[] whispers = new AudioClip[2];
+        // Only CB's Whispers1: its Whispers2 is near-clipping noise, about 20 dB louder than this.
+        static readonly AudioClip[] whispers = new AudioClip[1];
 
         // Said by the wearer, in their own TTS voice, as if it were them talking.
         static readonly string[] Taken = { "Oh. Oh, that's better.", "I can see so much more now.", "It fits. It fits perfectly." };
