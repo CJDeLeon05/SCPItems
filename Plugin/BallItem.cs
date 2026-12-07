@@ -76,8 +76,7 @@ namespace SCPItems
             if (releaseWindow > 0f)
             {
                 releaseWindow -= Time.deltaTime;
-                bool shop = SemiFunc.RunIsShop() || RunManager.instance.levelIsShop;
-                if (!active && !grabbed && !shop && !(equippable && equippable.isEquipped)
+                if (!active && !grabbed && !(equippable && equippable.isEquipped)
                     && physGrabObject.rb.linearVelocity.magnitude >= Plugin.BallWakeSpeed.Value)
                 {
                     releaseWindow = 0f;
