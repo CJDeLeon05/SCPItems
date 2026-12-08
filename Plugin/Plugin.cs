@@ -154,7 +154,7 @@ namespace SCPItems
 
         internal static ConfigEntry<float> DisruptorPriceMult, JailbirdPriceMult, HidPriceMult, DisruptorChargeSeconds;
         internal static ConfigEntry<int> DisruptorEnemyDamage, DisruptorPlayerDamage, JailbirdEnemyDamage, JailbirdPlayerDamage, JailbirdSwingPlayerDamage;
-        internal static ConfigEntry<float> JailbirdChargeTime, JailbirdLunge, JailbirdStun, HidWindUp, HidBeamSeconds, HidDamageMult;
+        internal static ConfigEntry<float> JailbirdChargeTime, JailbirdLunge, JailbirdLungeSeconds, JailbirdStun, HidWindUp, HidBeamSeconds, HidDamageMult;
 
         private void Awake()
         {
@@ -428,7 +428,8 @@ namespace SCPItems
             DisruptorPlayerDamage = Config.Bind("3-X Particle Disruptor", "PlayerDamage", 80, "Damage per shot to a player.");
             JailbirdPriceMult = Config.Bind("Jailbird", "PriceMultiplier", 2.2f, "Shop price as a multiple of the vanilla stun baton's. Takes effect after a restart.");
             JailbirdChargeTime = Config.Bind("Jailbird", "ChargeSeconds", 1.0f, "How long a charge takes after pressing use.");
-            JailbirdLunge = Config.Bind("Jailbird", "LungeStrength", 18f, "How hard a charge throws you forward.");
+            JailbirdLunge = Config.Bind("Jailbird", "LungeSpeed", 11f, new ConfigDescription("How fast (m/s) a charge carries you forward.", new AcceptableValueRange<float>(2f, 30f)));
+            JailbirdLungeSeconds = Config.Bind("Jailbird", "LungeSeconds", 0.9f, new ConfigDescription("How long a charge carries you, unless the hit lands or you let go first.", new AcceptableValueRange<float>(0.1f, 2.2f)));
             JailbirdEnemyDamage = Config.Bind("Jailbird", "ChargedMonsterDamage", 250, "Damage of a charged hit to a monster.");
             JailbirdSwingMult = Config.Bind("Jailbird", "SwingMonsterDamageMultiplier", 6f, "An ordinary swing's damage to monsters, as a multiple of the stun baton's. Takes effect after a restart.");
             JailbirdPlayerDamage = Config.Bind("Jailbird", "ChargedPlayerDamage", 60, "Damage of a charged hit to a player.");

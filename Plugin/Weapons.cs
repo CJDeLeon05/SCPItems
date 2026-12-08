@@ -601,6 +601,7 @@ namespace SCPItems
 
         // Everyone.
         int phase;   // 0 idle, 1 charging, 2 charged
+        float lungeLeft;   // the holder's own game: seconds of charge run left
 
         void Awake()
         {
@@ -635,6 +636,7 @@ namespace SCPItems
             if (glow) glow.intensity = Mathf.MoveTowards(glow.intensity, phase == 2 ? 3f : phase == 1 ? 1.2f : 0f, Time.deltaTime * 8f);
             SlFx.Set(inward, phase == 1); SlFx.Set(chargeBolts, phase == 1); SlFx.Set(chargeOrb, phase == 1);
             SlFx.Set(heldBall, phase == 2); SlFx.Set(heldBolts, phase == 2);
+            Lunge();
             if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
 
             if (toggle && toggle.toggleState)
@@ -673,22 +675,32 @@ namespace SCPItems
             if (p == 2)
             {
                 run = SlAssets.Loop(SlAssets.LoadSoundCached("jb_charge_run"), transform, 0.8f, 15f);
-                // The one holding it lunges forward.
+                // The one holding it charges forward (see Lunge).
                 var player = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewId);
-                if (player && player.isLocal && PlayerController.instance)
-                {
-                    var cam = Camera.main ? Camera.main.transform : player.transform;
-                    Vector3 dir = cam.forward; dir.y = 0f;
-                    PlayerController.instance.MoveForce(dir.normalized, Plugin.JailbirdLunge.Value, 0.35f);
-                }
+                if (player && player.isLocal) lungeLeft = Plugin.JailbirdLungeSeconds.Value;
             }
             if (p == 2) localHit = false;
+            else lungeLeft = 0f;
             if (p == 0 && phase == 2 && !hitLanded) SlAssets.Play(SlAssets.LoadSoundCached("jb_discard"), transform.position, transform, 0.6f, 12f);
             hitLanded = false;
             phase = p;
         }
 
         bool hitLanded;
+
+        /// <summary>The holder's own game: a sustained charge run, steered by where you look, kept going a little at a
+        /// time so it ends the moment the hit lands, you let go or you're knocked over.</summary>
+        void Lunge()
+        {
+            if (lungeLeft <= 0f) return;
+            lungeLeft -= Time.deltaTime;
+            var pc = PlayerController.instance;
+            var me = pc ? pc.playerAvatarScript : null;
+            if (!pc || !me || me.isDisabled || me.isTumbling || !pgo || !pgo.grabbedLocal) { lungeLeft = 0f; return; }
+            Vector3 dir = (Camera.main ? Camera.main.transform : me.transform).forward; dir.y = 0f;
+            if (dir.sqrMagnitude < 0.01f) return;
+            pc.MoveForce(dir.normalized, Plugin.JailbirdLunge.Value, Mathf.Min(0.1f, lungeLeft));
+        }
 
         void HitEnemy()
         {
@@ -758,6 +770,7 @@ namespace SCPItems
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
             hitLanded = true;
+            lungeLeft = 0f;   // the hit stops the charge
             SlAssets.Play(SlAssets.LoadSoundCached("jb_charge_swing"), transform.position, null, 1f, 20f);
             // SL's "Shock burst", "Glow burst" and "burst sparks" where it hit.
             var at = head ? head.position : transform.position;
