@@ -7,7 +7,7 @@ namespace SCPItems
 {
     /// <summary>
     /// SCP-513, "A Cowbell". Level loot. Ring it, or drop or throw it, and it rings, and whoever held it last is followed
-    /// for the rest of the level by a copy of themselves that only they can see: it stands at the far end of corridors
+    /// for the rest of the level by SCP-513-1, which only they can see: it stands at the far end of corridors
     /// and doorways, or behind them, staring. Walk up to it or stare too long and the screen glitches and it's gone,
     /// until next time. It never does anything. Model and sounds from SCP: Containment Breach (CC BY-SA 3.0).
     /// </summary>
@@ -103,8 +103,8 @@ namespace SCPItems
     }
 
     /// <summary>
-    /// SCP-513-1, on the haunted player's own game only (nobody else has one, so nobody else can see it). A still copy of
-    /// their robot, put somewhere it can be seen from a distance, staring at them.
+    /// SCP-513-1, on the haunted player's own game only (nobody else has one, so nobody else can see it). A tall, thin
+    /// figure, put somewhere it can be seen from a distance, staring at them.
     /// </summary>
     internal class Scp513Follower : MonoBehaviour
     {
@@ -221,7 +221,7 @@ namespace SCPItems
                 if (!Clear(cam.position, at + Vector3.up * 1.3f) || !Clear(cam.position, at + Vector3.up * 0.5f)) continue;
                 float ang = Vector3.Angle(cam.forward, at + Vector3.up * 1.3f - cam.position);
                 if (behind ? ang < 75f : ang < 15f) continue;   // never pops up where you're looking
-                copy = CopyOf(me);
+                copy = Figure();
                 if (!copy) return false;
                 var rs = copy.GetComponentsInChildren<Renderer>();
                 if (rs.Length > 0)
@@ -242,50 +242,19 @@ namespace SCPItems
 
         static bool Clear(Vector3 a, Vector3 b) => !Physics.Linecast(a, b, Walls, QueryTriggerInteraction.Ignore);
 
-        /// <summary>The copy's part that matches <paramref name="part"/> of the original (same path under the root).</summary>
-        static Transform Twin(Transform root, Transform copyRoot, Transform part)
+        /// <summary>
+        /// SCP-513-1 itself: Containment Breach's model (tall, thin, long arms and big hands), posed at a frame of its own
+        /// idle animation, head bowed. Only drawn: nothing to bump into, nothing that runs.
+        /// </summary>
+        static GameObject Figure()
         {
-            if (!part || !part.IsChildOf(root)) return null;
-            var path = new System.Collections.Generic.List<int>();
-            for (var t = part; t != root; t = t.parent) path.Add(t.GetSiblingIndex());
-            var c = copyRoot;
-            for (int i = path.Count - 1; i >= 0; i--) { if (path[i] >= c.childCount) return null; c = c.GetChild(path[i]); }
-            return c;
-        }
-
-        /// <summary>A still copy of your own robot (colour, cosmetics and all), with nothing in it that runs.</summary>
-        static GameObject CopyOf(PlayerAvatar me)
-        {
-            var vis = me.playerAvatarVisuals;
-            if (!vis) return null;
-            // Copy it into an inactive holder, so none of its scripts wake up and start following the real you.
-            var holder = new GameObject("SCP-513-1 holder"); holder.SetActive(false);
-            var go = Instantiate(vis.gameObject, holder.transform);
-            // Stand it up straight: the game twists the legs, upper body and head on their own every frame (walking
-            // backwards, looking about), and the copy would keep that pose, its head or legs turned away from you.
-            foreach (var t in new[] { vis.legTwistTransform, vis.headLookAtTransform, vis.headUpTransform, vis.headSideTransform,
-                                      vis.bodyTopUpTransform, vis.bodyTopSideTransform, vis.leanTransform, vis.tiltTransform })
-            {
-                var twin = Twin(vis.transform, go.transform, t);
-                if (twin) twin.localRotation = Quaternion.identity;
-            }
-            go.name = "SCP-513-1";
-            // Scripts first, then audio filters, then audio sources, then the rest: each needs the one before it gone.
-            for (int pass = 0; pass < 4; pass++)
-                foreach (var c in go.GetComponentsInChildren<Component>(true))
-                {
-                    if (!c || c is Transform || c is Renderer || c is MeshFilter || c is Animator) continue;
-                    int order = c is MonoBehaviour ? 0 : c.GetType().Name.EndsWith("Filter") ? 1 : c is AudioSource ? 2 : 3;
-                    if (order == pass) DestroyImmediate(c);
-                }
-            foreach (var r in go.GetComponentsInChildren<Renderer>(true))
-                if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly) r.shadowCastingMode = ShadowCastingMode.On;   // your own body is drawn as a shadow only
-            var anim = go.GetComponent<Animator>();
-            if (anim) { anim.applyRootMotion = false; anim.cullingMode = AnimatorCullingMode.AlwaysAnimate; }
-            go.transform.SetParent(null, false);
-            go.transform.localScale = vis.transform.lossyScale;
-            Destroy(holder);
+            if (!Build.ItemMaterial) return null;
+            var go = new GameObject("SCP-513-1");
+            var model = Build.Model(go.transform, Build.ItemMaterial, Parts1);
+            foreach (var r in model.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.On;
             return go;
         }
+
+        static readonly string[] Parts1 = { "scp5131" };
     }
 }
