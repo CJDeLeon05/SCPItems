@@ -6,6 +6,7 @@ namespace SCPItems
 {
     [BepInPlugin(Guid, Name, Version)]
     [BepInDependency("REPOLib", BepInDependency.DependencyFlags.HardDependency)]
+    [BepInDependency("bigbootyteam.slenderman", BepInDependency.DependencyFlags.SoftDependency)]   // loads first if present, for SCP-714
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "bigbootyteam.scpitems";
@@ -102,8 +103,7 @@ namespace SCPItems
         internal static ConfigEntry<float> JellyRange, JellyGiggleSeconds, JellyGiggleHeard, JellyHopRange;
         internal static ConfigEntry<float> Machine294Chance, CoffeeOrderRange;
         internal static ConfigEntry<int> CoffeeValueMin, CoffeeValueMax, CoffeeNitrogenDamage, CoffeeAcidDamage, CupPriceMin, CupPriceMax;
-        internal static ConfigEntry<int> RingValueMin, RingValueMax;
-        internal static ConfigEntry<bool> RingInLevels;
+        internal static ConfigEntry<int> RingPriceMin, RingPriceMax;
         internal static ConfigEntry<int> BellPriceMin, BellPriceMax, BellRings;
         internal static ConfigEntry<float> BellRange, BellSpeed;
         internal static ConfigEntry<bool> CatInLevels;
@@ -118,7 +118,7 @@ namespace SCPItems
         internal static ConfigEntry<float> BellEvery, BellVanishDistance;
         internal static ConfigEntry<int> YarnValueMin, YarnValueMax;
         internal static ConfigEntry<float> YarnSpeed, YarnFollowRange, YarnAskRange, YarnAskEvery, YarnAnswerSeconds, YarnLoudness, YarnNoiseRange, YarnVolume;
-        internal static ConfigEntry<float> RingDamageReduction, RingDrowsySeconds, RingSleepSeconds, RingSlowAtMost;
+        internal static ConfigEntry<float> RingStaminaShare;
 
         // SCP-079
         internal static ConfigEntry<float> Ai079HelpSeconds, Ai079IdleSeconds;
@@ -365,7 +365,8 @@ namespace SCPItems
             harmony.PatchAll(typeof(DisruptorSounds.ChargePatch));
             harmony.PatchAll(typeof(Jailbird.SwingPatch));
             harmony.PatchAll(typeof(Scp294.ChatPatch));
-            harmony.PatchAll(typeof(Scp714.HurtPatch));
+            harmony.PatchAll(typeof(Scp714.PeeperPatch));
+            Scp714.PatchSlender(harmony);
 
             try { CapBuilder.BuildAndRegister(); }
             catch (System.Exception e) { Log.LogError("Failed to build SCP-268: " + e); }
@@ -480,13 +481,9 @@ namespace SCPItems
             CoffeeAcidDamage = Config.Bind("SCP-294", "AcidDamage", 30, "Damage from drinking acid.");
             CupPriceMin = Config.Bind("SCP-294", "CupPriceMin", 1000, "Lowest shop price of the cup, in dollars. Takes effect after a restart.");
             CupPriceMax = Config.Bind("SCP-294", "CupPriceMax", 2000, "Highest shop price of the cup, in dollars. Takes effect after a restart.");
-            RingInLevels = Config.Bind("SCP-714", "SpawnsInLevels", true, "The ring appears in levels as loot. Takes effect after a restart.");
-            RingValueMin = Config.Bind("SCP-714", "ValueMin", 2000, "Lowest value as loot, in dollars. Takes effect after a restart.");
-            RingValueMax = Config.Bind("SCP-714", "ValueMax", 4000, "Highest value as loot, in dollars. Takes effect after a restart.");
-            RingDamageReduction = Config.Bind("SCP-714", "DamageReduction", 0.5f, new ConfigDescription("Share of damage the wearer is spared.", new AcceptableValueRange<float>(0f, 0.95f)));
-            RingDrowsySeconds = Config.Bind("SCP-714", "SecondsUntilAsleep", 120f, "How long you can wear it before you fall asleep.");
-            RingSleepSeconds = Config.Bind("SCP-714", "SleepSeconds", 20f, new ConfigDescription("How long you sleep.", new AcceptableValueRange<float>(1f, 120f)));
-            RingSlowAtMost = Config.Bind("SCP-714", "SlowAtMost", 0.5f, new ConfigDescription("How much slower you are just before falling asleep (0.5 = half speed).", new AcceptableValueRange<float>(0f, 0.9f)));
+            RingPriceMin = Config.Bind("SCP-714", "PriceMin", 3000, "Lowest shop price, in dollars. Takes effect after a restart.");
+            RingPriceMax = Config.Bind("SCP-714", "PriceMax", 5000, "Highest shop price, in dollars. Takes effect after a restart.");
+            RingStaminaShare = Config.Bind("SCP-714", "StaminaShare", 0.25f, new ConfigDescription("How full your sprint bar can get while you carry the ring (0.25 = a quarter).", new AcceptableValueRange<float>(0.05f, 1f)));
             BellPriceMin = Config.Bind("SCP-662", "PriceMin", 6000, "Lowest shop price, in dollars. Takes effect after a restart.");
             BellPriceMax = Config.Bind("SCP-662", "PriceMax", 9000, "Highest shop price, in dollars. Takes effect after a restart.");
             BellRings = Config.Bind("SCP-662", "RingsPerCharge", 6, new ConfigDescription("Rings per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));

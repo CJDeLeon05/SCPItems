@@ -437,6 +437,11 @@ namespace SCPItems
             if (p.isLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "You read about " + Names[which] + "...");
             yield return new WaitForSeconds(Plugin.BookOnsetSeconds.Value);
             if (!p || p.isDisabled) yield break;
+            if (Scp714.Wearing(p))   // SCP-714 keeps it off you
+            {
+                if (p.isLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "...but nothing comes of it. The ring feels warm.");
+                yield break;
+            }
             Vector3 at = p.PlayerVisionTarget ? p.PlayerVisionTarget.VisionTransform.position : p.transform.position + Vector3.up;
             var pc = PlayerController.instance;
             switch (which)

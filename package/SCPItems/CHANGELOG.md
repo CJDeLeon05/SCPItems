@@ -1,4 +1,5 @@
 - **0.9.11**
+    - SCP-714 is a shop item now and works from your inventory: no putting it on, no falling asleep. Carrying it shields you from a handful of anomalies, but your sprint bar only fills a quarter of the way.
     - SCP-513-1 has its own body now (Containment Breach's model) instead of looking like a copy of you.
     - SCP-999 is properly wobbly now: softer, it sloshes and sags when carried, squashes when it lands, and wobbles gently at rest. It also costs far less to draw (it was the most expensive thing any of our mods did each frame).
     - SCP-268's battery shows one bar per wear, so the bars match how many wears you have left (it showed more bars than it had).

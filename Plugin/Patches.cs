@@ -19,23 +19,6 @@ namespace SCPItems
             return now == null || message == now;
         }
 
-        // ------------------------------------------------------------------ SCP-714: no talking in your sleep
-
-        static readonly System.Reflection.FieldInfo recorderField = AccessTools.Field(typeof(PlayerVoiceChat), "recorder");
-        static System.Reflection.PropertyInfo transmit;
-
-        /// <summary>Right after the game decides whether your mic is on this frame: asleep under the ring, it's off.</summary>
-        [HarmonyPatch(typeof(PlayerVoiceChat), "TransmitEnabledTick")]
-        [HarmonyPostfix]
-        static void SleepMute(PlayerVoiceChat __instance)
-        {
-            if (!Drowsy.Asleep || !__instance.photonView || !__instance.photonView.IsMine || recorderField == null) return;
-            var rec = recorderField.GetValue(__instance);
-            if (rec == null) return;
-            if (transmit == null) transmit = AccessTools.Property(rec.GetType(), "TransmitEnabled");
-            transmit?.SetValue(rec, false);
-        }
-
         // ------------------------------------------------------------------ monsters that scan by range
 
         [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.PlayerGetAllPlayerAvatarWithinRange))]

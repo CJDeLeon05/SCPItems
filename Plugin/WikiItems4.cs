@@ -638,385 +638,94 @@ namespace SCPItems
     }
 
     /// <summary>
-    /// SCP-714, the jaded ring. Level loot. Hold it and press use to put it on: you take much less damage, but you grow drowsy (slower, eyes
-    /// closing) until you fall asleep where you stand. When you wake, the ring has slipped off.
+    /// SCP-714, the jaded ring. A shop item: while it's in your inventory (or in your hands) you're shielded from a lot of
+    /// anomalies, but you tire quickly: your sprint bar only fills part way.
     /// </summary>
-    internal class Scp714 : HeldLoot
+    internal class Scp714 : MonoBehaviour
     {
+        internal const string PrefabName = "Item SCP 714";
         internal static readonly string[] Parts = { "scp714" };
-        static readonly Dictionary<int, Scp714> worn = new Dictionary<int, Scp714>();   // wearer view ID -> ring, every game
-        static AudioClip on;
+        static readonly List<Scp714> rings = new List<Scp714>();   // every game
+        static GameObject runner;
 
-        PlayerAvatar wearer;
-        bool isWorn;   // worn, even if the wearer has since left the game (wearer then reads as destroyed)
-
-        protected override string Hint => Build.UseTag("SCP-714");
+        ItemEquippable equippable;
+        PhysGrabObject physGrabObject;
 
         internal static void BuildAndRegister()
         {
-            on = SlAssets.LoadSound("scp268_on");
-            var go = Build.Loot("Valuable SCP-714", Build.SmallLoot, Parts, ValuableVolume.Type.Tiny,
-                Plugin.RingValueMin.Value, Plugin.RingValueMax.Value, boxGrow: 1.4f, scale: 2.5f);
-            Build.Feel(go, "Light", "Strong+", "Ceramic Small");        // a jade ring
+            var go = Build.ShopItem(PrefabName, "SCP-714", "A jade ring. Keep it on you and a lot of strange things can't touch you. It makes you terribly tired, though.",
+                SemiFunc.itemType.tool, Plugin.RingPriceMin.Value, Plugin.RingPriceMax.Value, Parts, scale: 2.5f);
             go.AddComponent<Scp714>();
-            Build.RegisterLoot(go, Plugin.RingInLevels.Value);
+            Build.Register(go, "SCP-714");
+            if (!runner) { runner = new GameObject("SCPItems SCP-714"); DontDestroyOnLoad(runner); runner.AddComponent<Tired>(); }
         }
 
-        internal static bool Wearing(PlayerAvatar p) => p && p.photonView && worn.TryGetValue(p.photonView.ViewID, out var r) && r;
-
-        protected override void HostWork(PlayerAvatar player)
+        void Awake()
         {
-            if (wearer || Wearing(player)) return;
-            // Anyone else holding it lets go too (the host may release anyone's grab, as the game does).
-            foreach (var g in new List<PhysGrabber>(physGrabObject.playerGrabbing))
-                if (g && g.playerAvatar != player) g.OverrideGrabRelease(photonView.ViewID, 1f);
-            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(PutOnRPC), RpcTarget.All, player.photonView.ViewID);
-            else PutOnRPC(player.photonView.ViewID);
+            equippable = GetComponent<ItemEquippable>();
+            physGrabObject = GetComponent<PhysGrabObject>();
+            rings.Add(this);
         }
 
-        [PunRPC]
-        public void PutOnRPC(int playerViewID, PhotonMessageInfo info = default)
+        void OnDestroy() => rings.Remove(this);
+
+        /// <summary>Is p carrying a ring: in an inventory slot, or in their hands. True on every game.</summary>
+        internal static bool Wearing(PlayerAvatar p)
         {
-            if (!SemiFunc.MasterOnlyRPC(info)) return;
-            var player = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
-            if (!player) return;
-            wearer = player; isWorn = true;
-            worn[player.photonView.ViewID] = this;
-            SetVisible(false);
-            SlAssets.Play(on, player.transform.position, player.transform, 0.6f);
-            if (!player.isLocal) return;
-            if (player.physGrabber)
+            if (!p || p.isDisabled) return false;
+            for (int i = 0; i < rings.Count; i++)
             {
-                if (SemiFunc.IsMultiplayer()) player.physGrabber.OverrideGrabRelease(photonView.ViewID, 1f);
-                else player.physGrabber.ReleaseObject(photonView.ViewID, 1f);
+                var r = rings[i];
+                if (!r) continue;
+                if (r.equippable && r.equippable.IsEquipped() && r.equippable.GetOwnerPlayerAvatar() == p) return true;
+                if (r.physGrabObject)
+                    foreach (var g in r.physGrabObject.playerGrabbing)
+                        if (g && g.playerAvatar == p) return true;
             }
-            Drowsy.Begin(this);
-            if (ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "SCP-714: you feel safe. And tired.");
+            return false;
         }
 
-        void SetVisible(bool v)
+        /// <summary>Your own game: carrying the ring, your sprint bar only fills to a share of its length.</summary>
+        class Tired : MonoBehaviour
         {
-            foreach (var r in GetComponentsInChildren<Renderer>(true))
-                if (r.transform.parent && r.transform.parent.name == "SL Model") r.enabled = v;
-            foreach (var c in GetComponentsInChildren<Collider>(true)) c.enabled = v;
+            void LateUpdate()
+            {
+                var pc = PlayerController.instance;
+                if (!pc || rings.Count == 0 || !Wearing(pc.playerAvatarScript)) return;
+                float cap = pc.EnergyStart * Plugin.RingStaminaShare.Value;
+                if (pc.EnergyCurrent > cap) pc.EnergyCurrent = cap;
+            }
         }
 
-        /// <summary>Host: while it's worn, it travels with the wearer (hidden, out of reach).</summary>
-        void FixedUpdate()
+        /// <summary>
+        /// Our Slender Man mod, if it's installed: a ring carrier is spared his static the way god mode spares you (no static,
+        /// no sanity loss). Hooked by name, so SCPItems doesn't need that mod.
+        /// </summary>
+        internal static void PatchSlender(Harmony harmony)
         {
-            if (!isWorn || !IsHost || !physGrabObject || !physGrabObject.rb) return;
-            if (!wearer || wearer.isDisabled || wearer.deadSet) { TakeOff(); return; }   // left the game, or died
-            physGrabObject.OverrideKinematic(0.3f);
-            physGrabObject.OverrideIndestructible(0.3f);
-            Vector3 at = wearer.transform.position + Vector3.up * 0.4f;
-            physGrabObject.rb.position = at;
-            transform.position = at;
+            var overlay = AccessTools.TypeByName("SlenderMan.StaticOverlay");
+            var getter = overlay != null ? AccessTools.PropertyGetter(overlay, "GodMode") : null;
+            if (getter == null) return;
+            try
+            {
+                harmony.Patch(getter, postfix: new HarmonyMethod(typeof(Scp714), nameof(SlenderSpared)));
+                Plugin.Log.LogInfo("SCP-714: Slender Man found; ring carriers are spared his static.");
+            }
+            catch (System.Exception e) { Plugin.Log.LogWarning("SCP-714: couldn't hook Slender Man's static. " + e.Message); }
         }
 
-        /// <summary>The wearer woke up: tell the host to drop the ring.</summary>
-        internal void Woke()
-        {
-            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(WokeRPC), RpcTarget.MasterClient);
-            else WokeRPC();
-        }
+        static void SlenderSpared(ref bool __result) { if (!__result && Wearing(PlayerAvatar.instance)) __result = true; }
 
-        [PunRPC]
-        public void WokeRPC(PhotonMessageInfo info = default)
-        {
-            // Only the wearer's own game may say they woke.
-            if (SemiFunc.IsMultiplayer() && (!wearer || !wearer.photonView || info.Sender != wearer.photonView.Owner)) return;
-            if (IsHost && wearer) TakeOff();
-        }
-
-        /// <summary>Host: it slips off at the wearer's feet.</summary>
-        void TakeOff()
-        {
-            Vector3 at = wearer ? wearer.transform.position + wearer.transform.forward * 0.4f + Vector3.up * 0.3f : transform.position;
-            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(OffRPC), RpcTarget.All, at);
-            else OffRPC(at);
-            physGrabObject.OverrideKinematic(0f);
-            physGrabObject.Teleport(at, Quaternion.identity);
-        }
-
-        [PunRPC]
-        public void OffRPC(Vector3 at, PhotonMessageInfo info = default)
-        {
-            if (!SemiFunc.MasterOnlyRPC(info)) return;
-            if (wearer && wearer.photonView) worn.Remove(wearer.photonView.ViewID);
-            if (wearer && wearer.isLocal) Drowsy.Stop(this);
-            wearer = null; isWorn = false;
-            SetVisible(true);
-            if (ItemInfoUI.instance && PlayerController.instance && Vector3.Distance(PlayerController.instance.transform.position, at) < 4f)
-                ItemInfoUI.instance.ItemInfoText(null, "SCP-714 has slipped off.");
-        }
-
-        void OnDestroy()
-        {
-            if (wearer && wearer.photonView) worn.Remove(wearer.photonView.ViewID);
-            if (wearer && wearer.isLocal) Drowsy.Stop(this);
-        }
-
-        /// <summary>The wearer's own game takes the hit: less of it.</summary>
-        [HarmonyPatch(typeof(PlayerHealth), nameof(PlayerHealth.Hurt))]
-        internal static class HurtPatch
+        /// <summary>The Peeper can't lock its eyes on to a ring carrier.</summary>
+        [HarmonyPatch(typeof(EnemyCeilingEye), nameof(EnemyCeilingEye.OnVisionTrigger))]
+        internal static class PeeperPatch
         {
             [HarmonyPrefix]
-            static void Before(PlayerHealth __instance, ref int damage, bool hurtByHeal)
+            static bool Before(EnemyCeilingEye __instance)
             {
-                if (hurtByHeal || damage <= 0 || !__instance.playerAvatar || !Wearing(__instance.playerAvatar)) return;
-                damage = Mathf.Max(1, Mathf.CeilToInt(damage * (1f - Plugin.RingDamageReduction.Value)));
+                var e = __instance.enemy;
+                return !(e && e.Vision && Wearing(e.Vision.onVisionTriggeredPlayer));
             }
-        }
-    }
-
-    /// <summary>
-    /// The SCP-714 wearer's own game: drowsiness builds (slower, eyelids drooping, the bar's little eyes closing), then
-    /// you fall asleep for a while (your own sleep bar fills as you come round), then you wake and the ring slips off.
-    /// </summary>
-    internal class Drowsy : MonoBehaviour
-    {
-        static Drowsy instance;
-        static Texture2D black;
-        internal static float drowsy, sleepLeft;
-        internal static bool Asleep => sleepLeft > 0f;
-        internal static bool Active => instance && instance.ring;
-        Scp714 ring;
-
-        internal static void Begin(Scp714 ring)
-        {
-            if (!instance) { var go = new GameObject("SCPItems SCP-714"); DontDestroyOnLoad(go); instance = go.AddComponent<Drowsy>(); }
-            instance.ring = ring; drowsy = 0f; sleepLeft = 0f;
-        }
-
-        internal static void Stop(Scp714 ring)
-        {
-            if (!instance || (ring && instance.ring != ring)) return;
-            instance.ring = null; drowsy = 0f; sleepLeft = 0f;
-        }
-
-        void Update()
-        {
-            var pc = PlayerController.instance;
-            var me = pc ? pc.playerAvatarScript : null;
-            if (!ring || !pc || !me || me.isDisabled) { if (!ring) { drowsy = 0f; sleepLeft = 0f; } return; }
-            HudBar.Ensure();
-            float dt = Time.deltaTime;
-            if (sleepLeft > 0f)
-            {
-                sleepLeft -= dt;
-                pc.OverrideSpeed(0.01f, 0.2f);
-                pc.OverrideLookSpeed(0.05f, 0.2f, 0.5f, 0.2f);
-                if (me.tumble && !me.isTumbling) { me.tumble.TumbleRequest(true, false); me.tumble.TumbleOverrideTime(Mathf.Max(0.5f, sleepLeft)); }
-                if (sleepLeft <= 0f) { var r = ring; ring.Woke(); drowsy = 0f; sleepLeft = 0f; Stop(r); }
-                return;
-            }
-            drowsy = Mathf.Min(1f, drowsy + dt / Mathf.Max(5f, Plugin.RingDrowsySeconds.Value));
-            pc.OverrideSpeed(1f - Plugin.RingSlowAtMost.Value * drowsy, 0.2f);
-            if (drowsy >= 1f)
-            {
-                sleepLeft = Plugin.RingSleepSeconds.Value;
-                if (me.tumble) { me.tumble.TumbleRequest(true, false); me.tumble.TumbleOverrideTime(sleepLeft); }
-                if (me.physGrabber && me.physGrabber.grabbedPhysGrabObject)
-                    me.physGrabber.ReleaseObject(me.physGrabber.grabbedPhysGrabObject.photonView.ViewID, 0.5f);
-                HudBar.Pop();
-            }
-        }
-
-        /// <summary>How shut the eyes are (0 open .. 1 shut): late in the drowsiness the lids droop and slowly flutter.</summary>
-        internal static float Lids()
-        {
-            if (Asleep) return 1f;
-            float k = Mathf.InverseLerp(0.45f, 1f, drowsy);
-            float flutter = 0.5f + 0.5f * Mathf.Sin(Time.time * 0.9f);
-            return Mathf.Clamp01(k * k * (0.55f + 0.45f * flutter));
-        }
-
-        void OnGUI()
-        {
-            if (Build.MenuOpen) return;   // the game's menus (pause, settings, chat pop-ups) draw over the top of everything
-            if (!ring || Event.current.type != EventType.Repaint) return;
-            float lids = Lids();
-            if (lids <= 0.01f) return;
-            if (!black) { black = new Texture2D(1, 1); black.SetPixel(0, 0, Color.black); black.Apply(); }
-            var old = GUI.color;
-            if (Asleep)
-            {
-                GUI.color = new Color(1f, 1f, 1f, 0.9f);
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), black);
-            }
-            else
-            {
-                // Two lids closing in from the top and bottom, with a soft edge.
-                GUI.color = Color.white;
-                float h = Screen.height * 0.5f * lids;
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, h), black);
-                GUI.DrawTexture(new Rect(0, Screen.height - h, Screen.width, h), black);
-                for (int i = 1; i <= 6; i++)
-                {
-                    GUI.color = new Color(1f, 1f, 1f, 0.6f - i * 0.09f);
-                    float e = Screen.height * 0.012f * i;
-                    GUI.DrawTexture(new Rect(0, h, Screen.width, e), black);
-                    GUI.DrawTexture(new Rect(0, Screen.height - h - e, Screen.width, e), black);
-                }
-            }
-            GUI.color = old;
-        }
-    }
-
-    /// <summary>
-    /// The SCP-714 bar, built from REPO's own tumble-wings bar (the way Peanut's blink bar is), so it looks like the game's HUD.
-    /// Awake: the bar is how awake you are, and the little eyes at each end close very slowly as it drains.
-    /// Asleep: a blue bar fills as you come round, with a "z" at each end.
-    /// </summary>
-    internal class HudBar : SemiUI
-    {
-        static HudBar bar;
-        static bool failed;
-        static Texture2D[] eyes;
-        static Texture2D zee;
-
-        UnityEngine.UI.RawImage fill, left, right;
-        int frame = -1;
-        bool wasAsleep;
-
-        internal static void Ensure()
-        {
-            if (bar || failed) return;
-            var src = TumbleWingsUI.instance;
-            if (!src || !src.imageBar) return;
-            try { Make(src); }
-            catch (System.Exception e) { failed = true; Plugin.Log.LogWarning("SCP-714: couldn't build its HUD bar. " + e.Message); }
-        }
-
-        internal static void Pop() { if (bar) { bar.SemiUISpringScale(0.5f, 0.2f, 0.1f); bar.SemiUISpringShakeY(4f, 3f, 0.25f); } }
-
-        static void Make(TumbleWingsUI src)
-        {
-            var srcGo = src.gameObject;
-            bool wasActive = srcGo.activeSelf;
-            srcGo.SetActive(false);
-            GameObject go;
-            try { go = Instantiate(srcGo, srcGo.transform.parent); }
-            finally { srcGo.SetActive(wasActive); }
-            go.name = "SCP-714 Bar";
-            var old = go.GetComponent<TumbleWingsUI>();
-            var ui = go.AddComponent<HudBar>();
-            foreach (var f in typeof(SemiUI).GetFields(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public |
-                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.DeclaredOnly))
-                f.SetValue(ui, f.GetValue(old));
-            ui.fill = old.imageBar;
-            ui.left = old.rectTransformLeftWing ? old.rectTransformLeftWing.GetComponentInChildren<UnityEngine.UI.RawImage>(true) : null;
-            ui.right = old.rectTransformRightWing ? old.rectTransformRightWing.GetComponentInChildren<UnityEngine.UI.RawImage>(true) : null;
-            if (old.rectTransformLeftWing) old.rectTransformLeftWing.localRotation = Quaternion.identity;
-            if (old.rectTransformRightWing) old.rectTransformRightWing.localRotation = Quaternion.identity;
-            DestroyImmediate(old);
-
-            Vector2 hideOffset = src.hidePosition - src.showPosition;
-            Transform moved = ui.animateTheEntireObject || !ui.textRectTransform ? go.transform : ui.textRectTransform;
-            moved.localPosition = new Vector3(src.showPosition.x, src.showPosition.y, moved.localPosition.z);
-            moved.localScale = Vector3.one;
-            // Below the middle of the screen, a little lower than Peanut's blink bar so both can show.
-            var canvas = srcGo.transform.parent ? srcGo.transform.parent.GetComponentInParent<Canvas>() : null;
-            var cr = canvas ? canvas.rootCanvas.transform as RectTransform : null;
-            if (cr)
-            {
-                Transform row = ui.fill.rectTransform.parent ? ui.fill.rectTransform.parent : ui.fill.rectTransform;
-                Vector3 want = cr.TransformPoint(new Vector3(cr.rect.center.x, cr.rect.center.y - cr.rect.height * 0.2f, 0f));
-                Vector3 delta = want - row.position;
-                moved.position += new Vector3(delta.x, delta.y, 0f);
-            }
-            ui.showPosition = moved.localPosition;
-            ui.hidePosition = hideOffset;
-            ui.fill.rectTransform.localScale = Vector3.one;
-            if (eyes == null) { eyes = MakeEyes(); zee = MakeZ(); }
-            foreach (var eye in new[] { ui.left, ui.right })
-            {
-                if (!eye) continue;
-                eye.texture = eyes[eyes.Length - 1];
-                eye.uvRect = new Rect(0f, 0f, 1f, 1f);
-            }
-            go.SetActive(true);
-            bar = ui;
-        }
-
-        public override void Update()
-        {
-            base.Update();
-            var me = PlayerAvatar.instance;
-            bool show = Drowsy.Active && me && !me.isDisabled && !me.deadSet;
-            if (show) Show(); else Hide();
-            bool asleep = Drowsy.Asleep;
-            float amount = asleep ? 1f - Drowsy.sleepLeft / Mathf.Max(1f, Plugin.RingSleepSeconds.Value) : 1f - Drowsy.drowsy;
-            if (fill) fill.rectTransform.localScale = new Vector3(Mathf.Clamp01(amount), 1f, 1f);
-            var c = asleep ? new Color(0.55f, 0.7f, 1f, 0.85f) : new Color(0.9f, 1f, 0.92f, 0.75f);
-            if (fill) fill.color = c;
-            // Many frames, so the eyes close a little at a time over the whole drowsy spell.
-            int f = asleep ? -2 : Mathf.Clamp(Mathf.RoundToInt((1f - Drowsy.Lids()) * (eyes.Length - 1)), 0, eyes.Length - 1);
-            if (f == -2 && left) { float bob = Mathf.Sin(Time.time * 2f) * 3f; left.rectTransform.localPosition = new Vector3(left.rectTransform.localPosition.x, bob, 0f); }
-            foreach (var eye in new[] { left, right })
-            {
-                if (!eye) continue;
-                eye.color = c;
-                if (f != frame) eye.texture = f == -2 ? zee : eyes[f];
-            }
-            frame = f;
-            if (asleep != wasAsleep && !asleep && left) left.rectTransform.localPosition = new Vector3(left.rectTransform.localPosition.x, 0f, 0f);
-            wasAsleep = asleep;
-        }
-
-        public override void OnDestroy()
-        {
-            base.OnDestroy();
-            if (bar == this) bar = null;
-        }
-
-        /// <summary>Little pixel eyes, from shut (frame 0) to wide open (the last), in many small steps.</summary>
-        static Texture2D[] MakeEyes()
-        {
-            const int W = 16, H = 16, Frames = 12;
-            var frames = new Texture2D[Frames];
-            var clear = new Color(1f, 1f, 1f, 0f);
-            for (int f = 0; f < Frames; f++)
-            {
-                float open = f / (float)(Frames - 1);
-                var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-                var px = new Color[W * H];
-                for (int i = 0; i < px.Length; i++) px[i] = clear;
-                float cy = (H - 1) * 0.5f;
-                for (int x = 0; x < W; x++)
-                {
-                    float u = (x + 0.5f) / W;
-                    float half = open * 5.5f * Mathf.Sin(u * Mathf.PI);
-                    // The upper lid comes down; the lower one hardly moves.
-                    int top = Mathf.RoundToInt(cy - 1.5f * Mathf.Sin(u * Mathf.PI) + half * 1.4f), bottom = Mathf.RoundToInt(cy - 1.5f * Mathf.Sin(u * Mathf.PI));
-                    for (int y = bottom; y <= Mathf.Max(top, bottom); y++)
-                    {
-                        bool edge = y == top || y == bottom || x == 0 || x == W - 1;
-                        float dx = x - (W - 1) * 0.5f, dy = y - cy;
-                        bool pupil = open > 0.15f && dx * dx + dy * dy <= 2.6f * 2.6f && y <= top;
-                        if (edge || pupil) px[y * W + x] = Color.white;
-                    }
-                }
-                t.SetPixels(px); t.Apply();
-                frames[f] = t;
-            }
-            return frames;
-        }
-
-        static Texture2D MakeZ()
-        {
-            const int W = 16, H = 16;
-            var t = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-            var px = new Color[W * H];
-            var clear = new Color(1f, 1f, 1f, 0f);
-            for (int i = 0; i < px.Length; i++) px[i] = clear;
-            void Z(int x0, int y0, int s)
-            {
-                for (int i = 0; i < s; i++) { px[(y0 + s - 1) * W + x0 + i] = Color.white; px[y0 * W + x0 + i] = Color.white; px[(y0 + i) * W + x0 + i] = Color.white; }
-            }
-            Z(2, 2, 7); Z(10, 9, 4);
-            t.SetPixels(px); t.Apply();
-            return t;
         }
     }
 }

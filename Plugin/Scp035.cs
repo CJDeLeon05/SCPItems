@@ -146,7 +146,7 @@ namespace SCPItems
             float limit = Plugin.MaskHoldSeconds.Value;
             if (limit <= 0f || (heldFor += Time.deltaTime) < limit) return;
             heldBy = null; heldFor = 0f;
-            if (!holder.isDisabled && holder.photonView && Healthy(holder)) Send(nameof(WearRPC), holder.photonView.ViewID);
+            if (!holder.isDisabled && holder.photonView && Healthy(holder) && !Scp714.Wearing(holder)) Send(nameof(WearRPC), holder.photonView.ViewID);
         }
 
         /// <summary>This game: does its player see the mask (on screen, near enough, nothing in the way)? Tell the host, once.</summary>
@@ -179,7 +179,7 @@ namespace SCPItems
             foreach (var id in seenBy)
             {
                 var p = SemiFunc.PlayerAvatarGetFromPhotonID(id);
-                if (p && !p.isDisabled && p.gameObject.activeInHierarchy && p.photonView && Healthy(p)) pick.Add(p);
+                if (p && !p.isDisabled && p.gameObject.activeInHierarchy && p.photonView && Healthy(p) && !Scp714.Wearing(p)) pick.Add(p);   // SCP-714 carriers can't be taken
             }
             if (pick.Count == 0) { chooseIn = 2f; return; }                        // nobody fit to take: wait
             Send(nameof(WearRPC), pick[Random.Range(0, pick.Count)].photonView.ViewID);

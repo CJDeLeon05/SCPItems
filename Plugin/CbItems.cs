@@ -59,7 +59,7 @@ namespace SCPItems
             if (!IsHost) return;
             PlayerAvatar holder = null;
             foreach (var g in physGrabObject.playerGrabbing) if (g && g.playerAvatar) { holder = g.playerAvatar; break; }
-            if (!holder || holder.isDisabled || !holder.playerHealth) { drainIn = Plugin.ScoreDrainSeconds.Value; return; }
+            if (!holder || holder.isDisabled || !holder.playerHealth || Scp714.Wearing(holder)) { drainIn = Plugin.ScoreDrainSeconds.Value; return; }   // SCP-714 carriers don't bleed
             if ((drainIn -= Time.deltaTime) > 0f) return;
             drainIn = Plugin.ScoreDrainSeconds.Value;
             holder.playerHealth.HurtOther(1, holder.transform.position, false);
