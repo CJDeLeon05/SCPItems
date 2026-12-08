@@ -97,7 +97,7 @@ namespace SCPItems
         {
             var go = Build.Loot("Valuable SCP-148", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
                 Plugin.AlloyValueMin.Value, Plugin.AlloyValueMax.Value, boxGrow: 1.0f);
-            Build.Feel(go, "Medium+", "Strong++", "Metal Hollow Small");   // a heavy little lump
+            Build.Feel(go, "Medium+", "Strong+", "Metal Hollow Small");    // a heavy little lump (Strong+ is the toughest preset)
             go.AddComponent<Scp148>();
             Build.RegisterLoot(go, Plugin.AlloyInLevels.Value);
         }
