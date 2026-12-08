@@ -36,7 +36,7 @@ namespace SCPItems
             sting = SlAssets.LoadSound("scp106_sting");
             var go = Build.Loot("Valuable SCP-019", Build.BigLoot, Parts, ValuableVolume.Type.Big,
                 Plugin.PotValueMin.Value, Plugin.PotValueMax.Value, boxGrow: 1.0f);
-            Build.Feel(go, "Heavy", "Weak++", "Ceramic Big");           // a big clay pot
+            Build.Feel(go, "Medium", "Weak++", "Ceramic Big");          // a clay pot, about the size of the game's medium ones
             Build.Matte(go, 0.25f);   // glazed clay
             go.AddComponent<Scp019>();
             Build.RegisterLoot(go, Plugin.PotInLevels.Value);
