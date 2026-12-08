@@ -4,6 +4,7 @@
     - SCP-1162 takes more blood each time you reach in with nothing: 25, then 40, 55 and so on (new setting EmptyHandDamageRise).
     - SCP-268 no longer says "needs charging" while its battery still shows a bar: any bar left is a wear, and other players' bars now match the host's.
     - SCP-662 works when a player who isn't hosting rings it: Mr. Deeds now goes by where the ringer is actually looking.
+    - SCP-1576 plays in the shop too (it was silent there).
     - SCP-662 is one per run: the shop stocks at most one, and once it's been bought it won't be stocked again that run.
 - **0.9.11**
     - SCP-035 is sized to the face it's on: it was coming out far too small on a Semibot.

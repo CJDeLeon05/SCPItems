@@ -45,7 +45,7 @@ namespace SCPItems
 
         void OnEnable() => live.Add(this);
 
-        static bool Playing => SemiFunc.RunIsLevel();
+        static bool Playing => SemiFunc.RunIsLevel() || SemiFunc.RunIsShop();   // the shop too: it never stops playing (nobody is dead there, so it only crackles)
 
         static Phonograph Nearest(Vector3 from)
         {
