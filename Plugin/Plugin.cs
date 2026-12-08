@@ -11,7 +11,7 @@ namespace SCPItems
     {
         public const string Guid = "bigbootyteam.scpitems";
         public const string Name = "SCPItems";
-        public const string Version = "0.9.12";   // keep in sync with manifest.json
+        public const string Version = "0.9.13";   // keep in sync with manifest.json
 
         internal static ManualLogSource Log;
 
