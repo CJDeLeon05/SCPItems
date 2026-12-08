@@ -74,7 +74,8 @@ namespace SCPItems
         bool IsHost => SemiFunc.IsMasterClientOrSingleplayer();
 
         static float WearCost => 100f / Mathf.Max(1, Plugin.CapWearsPerCharge.Value);
-        bool Charged => !battery || battery.batteryLife >= WearCost - 0.5f;
+        // REPO shows a bar for any charge above zero, so any charge at all is a wear: the bars never lie.
+        bool Charged => !battery || battery.batteryLife > 0.5f;
 
         void Update()
         {
@@ -129,7 +130,8 @@ namespace SCPItems
             {
                 float left = battery.batteryLife - WearCost;
                 // REPO shows a bar for any charge above zero: don't leave a rounding crumb behind.
-                battery.batteryLife = left < WearCost * 0.5f ? 0f : left;
+                // SetBatteryLife also tells the other players, so their bars and "needs charging" match the host.
+                battery.SetBatteryLife(left < WearCost * 0.5f ? 0 : Mathf.Max(1, Mathf.RoundToInt(left)));
             }
             talkTime = 0f;
             int id = player.photonView.ViewID;
