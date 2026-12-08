@@ -646,7 +646,6 @@ namespace SCPItems
         internal const string PrefabName = "Item SCP 714";
         internal static readonly string[] Parts = { "scp714" };
         static readonly List<Scp714> rings = new List<Scp714>();   // every game
-        static GameObject runner;
 
         ItemEquippable equippable;
         PhysGrabObject physGrabObject;
@@ -655,17 +654,24 @@ namespace SCPItems
         {
             var go = Build.ShopItem(PrefabName, "SCP-714", "A jade ring. Keep it on you and a lot of strange things can't touch you. It makes you terribly tired, though.",
                 SemiFunc.itemType.tool, Plugin.RingPriceMin.Value, Plugin.RingPriceMax.Value, Parts, scale: 2.5f);
+            var impact = go.GetComponent<PhysGrabObjectImpactDetector>();
+            if (impact) { impact.destroyDisable = true; impact.indestructibleBreakEffects = false; }   // a jade ring doesn't break
             go.AddComponent<Scp714>();
             Build.Register(go, "SCP-714");
-            if (!runner) { runner = new GameObject("SCPItems SCP-714"); DontDestroyOnLoad(runner); runner.AddComponent<Tired>(); }
         }
+
+        ItemToggle toggle;
 
         void Awake()
         {
             equippable = GetComponent<ItemEquippable>();
             physGrabObject = GetComponent<PhysGrabObject>();
+            toggle = GetComponent<ItemToggle>();
             rings.Add(this);
         }
+
+        // Nothing to use: no [E] prompt and no toggling (the base health pack's toggle stays only for the inventory's sake).
+        void Update() { if (toggle && !toggle.disabled) toggle.disabled = true; }
 
         void OnDestroy() => rings.Remove(this);
 
@@ -685,13 +691,17 @@ namespace SCPItems
             return false;
         }
 
-        /// <summary>Your own game: carrying the ring, your sprint bar only fills to a share of its length.</summary>
-        class Tired : MonoBehaviour
+        /// <summary>Your own game: carrying the ring, your sprint bar only fills to a share of its length. Right after the
+        /// game's own sprint drain (FixedUpdate) and refill (Update), so it never shows more.</summary>
+        [HarmonyPatch(typeof(PlayerController))]
+        internal static class TiredPatch
         {
-            void LateUpdate()
+            [HarmonyPatch("Update")][HarmonyPostfix] static void AfterUpdate(PlayerController __instance) => Cap(__instance);
+            [HarmonyPatch("FixedUpdate")][HarmonyPostfix] static void AfterFixed(PlayerController __instance) => Cap(__instance);
+
+            static void Cap(PlayerController pc)
             {
-                var pc = PlayerController.instance;
-                if (!pc || rings.Count == 0 || !Wearing(pc.playerAvatarScript)) return;
+                if (rings.Count == 0 || !pc || !Wearing(pc.playerAvatarScript)) return;
                 float cap = pc.EnergyStart * Plugin.RingStaminaShare.Value;
                 if (pc.EnergyCurrent > cap) pc.EnergyCurrent = cap;
             }

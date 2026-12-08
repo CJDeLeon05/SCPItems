@@ -106,7 +106,6 @@ namespace SCPItems
         internal static ConfigEntry<int> RingPriceMin, RingPriceMax;
         internal static ConfigEntry<bool> ToiletInLevels;
         internal static ConfigEntry<int> ToiletValueMin, ToiletValueMax;
-        internal static ConfigEntry<float> ToiletRange, ToiletCooldown;
         internal static ConfigEntry<int> BellPriceMin, BellPriceMax, BellRings;
         internal static ConfigEntry<float> BellRange, BellSpeed;
         internal static ConfigEntry<bool> CatInLevels;
@@ -369,6 +368,7 @@ namespace SCPItems
             harmony.PatchAll(typeof(Jailbird.SwingPatch));
             harmony.PatchAll(typeof(Scp294.ChatPatch));
             harmony.PatchAll(typeof(Scp714.PeeperPatch));
+            harmony.PatchAll(typeof(Scp714.TiredPatch));
             Scp714.PatchSlender(harmony);
 
             try { CapBuilder.BuildAndRegister(); }
@@ -491,8 +491,6 @@ namespace SCPItems
             ToiletInLevels = Config.Bind("SCP-789-J", "SpawnsInLevels", true, "SCP-789-J appears in levels as loot. Takes effect after a restart.");
             ToiletValueMin = Config.Bind("SCP-789-J", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             ToiletValueMax = Config.Bind("SCP-789-J", "ValueMax", 5000, "Highest value, in dollars. Takes effect after a restart.");
-            ToiletRange = Config.Bind("SCP-789-J", "Range", 2.5f, new ConfigDescription("How close you get before it speaks, in metres.", new AcceptableValueRange<float>(0.5f, 10f)));
-            ToiletCooldown = Config.Bind("SCP-789-J", "Cooldown", 40f, new ConfigDescription("Seconds before it will speak again.", new AcceptableValueRange<float>(8f, 600f)));
             BellPriceMin = Config.Bind("SCP-662", "PriceMin", 6000, "Lowest shop price, in dollars. Takes effect after a restart.");
             BellPriceMax = Config.Bind("SCP-662", "PriceMax", 9000, "Highest shop price, in dollars. Takes effect after a restart.");
             BellRings = Config.Bind("SCP-662", "RingsPerCharge", 6, new ConfigDescription("Rings per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));

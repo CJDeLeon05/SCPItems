@@ -122,5 +122,5 @@ CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/):
 - SCP-513: GFX/items/513.x and 513.jpg (tools/convert_x.py; the strap loop on top is added by tools/add_513_handle.py).
   Its ring is cut from "Cowbell.ogg" by Freddythehat (commons.wikimedia.org/wiki/File:Cowbell.ogg), public domain.
 - SCP-789-J: the toilet cut out of the WC room GFX/map/room2toilets_opt.rmesh with its texture GFX/map/metal.jpg
-  (tools/convert_789.py), and the voice SFX/SCP/Joke/789J.ogg.
+  (tools/convert_789.py), and the voice SFX/SCP/Joke/789J.ogg (made 16 dB louder).
 Sounds made mono 24 kHz.
