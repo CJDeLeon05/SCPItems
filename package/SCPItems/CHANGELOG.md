@@ -1,5 +1,5 @@
 - **0.9.11**
-    - Jailbird: a charge now carries you forward for most of a second, steered by where you look, and stops when the hit lands (it was a short shove).
+    - Jailbird: a charge now carries you forward for most of a second, the same distance in levels as in the shop (it barely moved you in levels), steered by where you look, and stops when the hit lands.
     - SCP-148 is as tough as it was meant to be: it was breaking as easily as a vase.
     - SCP-178: while you wear the glasses, a line at the bottom of the screen shows how long they have left, like SCP-268's.
     - SCP-529 lies down properly now when she's been still a few seconds, and stays down a while unless you walk off.

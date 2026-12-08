@@ -366,6 +366,7 @@ namespace SCPItems
             harmony.PatchAll(typeof(Scp1853.GunPatch));
             harmony.PatchAll(typeof(DisruptorSounds.ChargePatch));
             harmony.PatchAll(typeof(Jailbird.SwingPatch));
+            harmony.PatchAll(typeof(Jailbird.LungePatch));
             harmony.PatchAll(typeof(Scp294.ChatPatch));
             harmony.PatchAll(typeof(Scp714.PeeperPatch));
             harmony.PatchAll(typeof(Scp714.TiredPatch));

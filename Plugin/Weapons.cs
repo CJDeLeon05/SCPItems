@@ -688,18 +688,39 @@ namespace SCPItems
 
         bool hitLanded;
 
-        /// <summary>The holder's own game: a sustained charge run, steered by where you look, kept going a little at a
-        /// time so it ends the moment the hit lands, you let go or you're knocked over.</summary>
+        /// <summary>The holder's own game: a sustained charge run, steered by where you look. It ends the moment the hit
+        /// lands, you let go or you're knocked over.</summary>
         void Lunge()
         {
-            if (lungeLeft <= 0f) return;
+            if (lungeLeft <= 0f) { if (running == this) running = null; return; }
             lungeLeft -= Time.deltaTime;
             var pc = PlayerController.instance;
             var me = pc ? pc.playerAvatarScript : null;
-            if (!pc || !me || me.isDisabled || me.isTumbling || !pgo || !pgo.grabbedLocal) { lungeLeft = 0f; return; }
+            if (!pc || !me || me.isDisabled || me.isTumbling || !pgo || !pgo.grabbedLocal) { lungeLeft = 0f; running = null; return; }
             Vector3 dir = (Camera.main ? Camera.main.transform : me.transform).forward; dir.y = 0f;
-            if (dir.sqrMagnitude < 0.01f) return;
-            pc.MoveForce(dir.normalized, Plugin.JailbirdLunge.Value, Mathf.Min(0.1f, lungeLeft));
+            if (dir.sqrMagnitude > 0.01f) runDir = dir.normalized;
+            running = this;
+        }
+
+        static Jailbird running;   // the local player's charge in progress
+        static Vector3 runDir;
+
+        /// <summary>
+        /// The game's movement pulls your velocity back toward walking speed every physics step, so a push of its own
+        /// (MoveForce) goes a different distance depending on what else is going on (far in the shop, barely at all in
+        /// levels). So the charge sets the velocity itself, after the game's movement has run.
+        /// </summary>
+        [HarmonyPatch(typeof(PlayerController), "FixedUpdate")]
+        internal static class LungePatch
+        {
+            [HarmonyPostfix]
+            static void After(PlayerController __instance)
+            {
+                if (!running || running.lungeLeft <= 0f || __instance != PlayerController.instance || !__instance.rb || __instance.rb.isKinematic) return;
+                var rb = __instance.rb;
+                Vector3 v = runDir * Plugin.JailbirdLunge.Value;
+                rb.linearVelocity = new Vector3(v.x, Mathf.Min(rb.linearVelocity.y, 2f), v.z);
+            }
         }
 
         void HitEnemy()
