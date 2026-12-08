@@ -1,4 +1,5 @@
 - **0.9.11**
+    - The shop stocks at most one SCP-294 cup, and only when your team doesn't already have one.
     - Jailbird: a charge now carries you forward for most of a second, the same distance in levels as in the shop (it barely moved you in levels), steered by where you look, and stops when the hit lands.
     - SCP-148 is as tough as it was meant to be: it was breaking as easily as a vase.
     - SCP-178: while you wear the glasses, a line at the bottom of the screen shows how long they have left, like SCP-268's.

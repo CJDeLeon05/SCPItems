@@ -577,6 +577,11 @@ namespace SCPItems
             gulp = SlAssets.LoadSound("scp207_use");
             var go = Build.ShopItem(PrefabName, "SCP-294 Cup", "A paper cup. Fill it at SCP-294: say what you'd like near the machine, then stand the cup on its tray.",
                 SemiFunc.itemType.healthPack, Plugin.CupPriceMin.Value, Plugin.CupPriceMax.Value, Parts, scale: CupScale);
+            // One in the shop at most, and none while the team already owns one: the shop stocks an item up to this
+            // number less how many are owned.
+            var item = go.GetComponent<ItemAttributes>().item;
+            item.maxAmountInShop = 1;
+            item.maxAmount = Mathf.Max(item.maxAmount, 1);
             go.AddComponent<Cup294>();
             Build.Register(go, "SCP-294 cup");
         }
