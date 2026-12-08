@@ -1,5 +1,3 @@
-- **0.9.11**
-    - SCP-019 is lighter (Medium instead of Heavy): one player can carry it.
 - **0.9.10**
     - SCP-513 rings only when you press [E] or drop or throw it hard, not on its own while carried or lying around.
     - SCP-035's loud whisper is gone; the quiet one stays.
