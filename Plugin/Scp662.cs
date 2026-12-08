@@ -25,6 +25,12 @@ namespace SCPItems
             var go = Build.ShopItem(PrefabName, "SCP-662", "A butler's hand bell. Ring it and Mr. Deeds will carry the nearest small or medium piece of loot to the extraction point.",
                 SemiFunc.itemType.healthPack, Plugin.BellPriceMin.Value, Plugin.BellPriceMax.Value, Parts, scale: 1.4f);
             BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.4f, "SCP-662", bars: Mathf.Clamp(Plugin.BellRings.Value, 1, 10), chargeable: true);
+            // One per run: never more than one in the shop, and once it's been bought the shop doesn't stock it again.
+            var item = go.GetComponent<ItemAttributes>().item;
+            item.maxAmountInShop = 1;
+            item.maxAmount = Mathf.Max(item.maxAmount, 1);
+            item.maxPurchase = true;
+            item.maxPurchaseAmount = 1;
             go.AddComponent<Scp662>();
             Build.Register(go, "SCP-662");
         }
