@@ -53,8 +53,9 @@ namespace SCPItems
                 if (pgo.impactDetector && pgo.impactDetector.inCart) continue;   // already on its way out in a cart
                 if (Vector3.Distance(v.transform.position, to) < 3f) continue;   // already there
                 float d = Vector3.Distance(v.transform.position, player.transform.position);
-                if (d < bestD && InSight(player, pgo)) { bestD = d; best = pgo; }
+                if (d < bestD && InSight(player, pgo, physGrabObject)) { bestD = d; best = pgo; }
             }
+            Plugin.Log.LogInfo($"SCP-662: rung by {player.playerName} ({(player.isLocal ? "host" : Time.time - viewTime < 1f && viewPlayer == player.photonView.ViewID ? "client, view sent" : "client, no view")}): {(best ? best.name : "nothing in sight")}");
             if (!best)
             {
                 Tell(player, "Mr. Deeds: I see nothing in sight I could carry, sir.");
@@ -70,21 +71,48 @@ namespace SCPItems
             return true;
         }
 
-        /// <summary>Can the ringer see this piece of loot? It has to be in front of them, with no wall, door or anything else in between.</summary>
-        static bool InSight(PlayerAvatar player, PhysGrabObject loot)
+        // The holder's own camera, sent to the host while they hold the bell: the host's copy of another player's
+        // body doesn't face quite where they look, and its eye height lags, so it judged clients unable to see anything.
+        int viewPlayer; Vector3 viewFrom, viewLook; float viewTime = -99f, viewSend;
+
+        protected override void Update()
         {
-            Vector3 from = player.PlayerVisionTarget && player.PlayerVisionTarget.VisionTransform
+            base.Update();
+            var me = PlayerAvatar.instance;
+            if (!SemiFunc.IsMultiplayer() || IsHost || !me || !me.localCamera || !physGrabObject || !physGrabObject.grabbedLocal) return;
+            if ((viewSend -= Time.deltaTime) > 0f) return;
+            viewSend = 0.1f;
+            var cam = me.localCamera.transform;
+            photonView.RPC(nameof(ViewRPC), RpcTarget.MasterClient, me.photonView.ViewID, cam.position, cam.forward);
+        }
+
+        [PunRPC]
+        public void ViewRPC(int playerViewID, Vector3 from, Vector3 look, PhotonMessageInfo info = default)
+        {
+            if (!IsHost) return;
+            var p = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
+            if (!p || p.photonView.Owner != info.Sender) return;   // only your own view
+            if (Vector3.Distance(from, p.transform.position) > 4f) return;
+            viewPlayer = playerViewID; viewFrom = from; viewLook = look; viewTime = Time.time;
+        }
+
+        /// <summary>Can the ringer see this piece of loot? It has to be in front of them, with no wall, door or anything else in between.</summary>
+        bool InSight(PlayerAvatar player, PhysGrabObject loot, PhysGrabObject bell)
+        {
+            bool sent = !player.isLocal && viewPlayer == player.photonView.ViewID && Time.time - viewTime < 1f;
+            Vector3 from = sent ? viewFrom : player.isLocal && player.localCamera ? player.localCamera.transform.position
+                : player.PlayerVisionTarget && player.PlayerVisionTarget.VisionTransform
                 ? player.PlayerVisionTarget.VisionTransform.position : player.transform.position + Vector3.up * 1.4f;
             Vector3 to = loot.midPoint;
-            // In front of them: the ringer's own camera on their game, the way their body faces on everyone else's
-            // (it turns with the camera). Within 70 degrees either side, flat.
-            Vector3 look = player.isLocal && player.localCamera ? player.localCamera.transform.forward : player.transform.forward;
+            // In front of them: where their camera looks (their own game's, sent over), else the way their body faces.
+            // Within 70 degrees either side, flat.
+            Vector3 look = sent ? viewLook : player.isLocal && player.localCamera ? player.localCamera.transform.forward : player.transform.forward;
             Vector3 flatLook = look, flatTo = to - from; flatLook.y = 0f; flatTo.y = 0f;
             if (flatTo.sqrMagnitude > 0.25f && flatLook.sqrMagnitude > 0.0001f && Vector3.Angle(flatLook, flatTo) > 70f) return false;
             foreach (var h in Physics.RaycastAll(from, to - from, Vector3.Distance(from, to), SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
             {
                 var hp = h.collider.GetComponentInParent<PhysGrabObject>();
-                if (hp == loot) continue;
+                if (hp == loot || (bell && hp == bell)) continue;
                 if (h.collider.GetComponentInParent<PlayerAvatar>() || h.collider.GetComponentInParent<PlayerController>() || h.collider.GetComponentInParent<PlayerTumble>()) continue;
                 if (hp && hp.playerGrabbing.Exists(g => g && g.playerAvatar == player)) continue;   // what you're holding up
                 return false;
