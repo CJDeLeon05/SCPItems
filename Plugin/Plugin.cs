@@ -104,6 +104,9 @@ namespace SCPItems
         internal static ConfigEntry<float> Machine294Chance, CoffeeOrderRange;
         internal static ConfigEntry<int> CoffeeValueMin, CoffeeValueMax, CoffeeNitrogenDamage, CoffeeAcidDamage, CupPriceMin, CupPriceMax;
         internal static ConfigEntry<int> RingPriceMin, RingPriceMax;
+        internal static ConfigEntry<bool> ToiletInLevels;
+        internal static ConfigEntry<int> ToiletValueMin, ToiletValueMax;
+        internal static ConfigEntry<float> ToiletRange, ToiletCooldown;
         internal static ConfigEntry<int> BellPriceMin, BellPriceMax, BellRings;
         internal static ConfigEntry<float> BellRange, BellSpeed;
         internal static ConfigEntry<bool> CatInLevels;
@@ -406,6 +409,7 @@ namespace SCPItems
             Try("SCP-294", Scp294.BuildAndRegister);
             Try("SCP-294 cup", Cup294.BuildAndRegister);
             Try("SCP-714", Scp714.BuildAndRegister);
+            Try("SCP-789-J", Scp789J.BuildAndRegister);
             Try("SCP-662", Scp662.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
@@ -484,6 +488,11 @@ namespace SCPItems
             RingPriceMin = Config.Bind("SCP-714", "PriceMin", 3000, "Lowest shop price, in dollars. Takes effect after a restart.");
             RingPriceMax = Config.Bind("SCP-714", "PriceMax", 5000, "Highest shop price, in dollars. Takes effect after a restart.");
             RingStaminaShare = Config.Bind("SCP-714", "StaminaShare", 0.25f, new ConfigDescription("How full your sprint bar can get while you carry the ring (0.25 = a quarter).", new AcceptableValueRange<float>(0.05f, 1f)));
+            ToiletInLevels = Config.Bind("SCP-789-J", "SpawnsInLevels", true, "SCP-789-J appears in levels as loot. Takes effect after a restart.");
+            ToiletValueMin = Config.Bind("SCP-789-J", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
+            ToiletValueMax = Config.Bind("SCP-789-J", "ValueMax", 5000, "Highest value, in dollars. Takes effect after a restart.");
+            ToiletRange = Config.Bind("SCP-789-J", "Range", 2.5f, new ConfigDescription("How close you get before it speaks, in metres.", new AcceptableValueRange<float>(0.5f, 10f)));
+            ToiletCooldown = Config.Bind("SCP-789-J", "Cooldown", 40f, new ConfigDescription("Seconds before it will speak again.", new AcceptableValueRange<float>(8f, 600f)));
             BellPriceMin = Config.Bind("SCP-662", "PriceMin", 6000, "Lowest shop price, in dollars. Takes effect after a restart.");
             BellPriceMax = Config.Bind("SCP-662", "PriceMax", 9000, "Highest shop price, in dollars. Takes effect after a restart.");
             BellRings = Config.Bind("SCP-662", "RingsPerCharge", 6, new ConfigDescription("Rings per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));

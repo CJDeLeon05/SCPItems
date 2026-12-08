@@ -111,7 +111,7 @@ contributors, licensed under CC BY-SA 3.0 (http://creativecommons.org/licenses/b
 Changed: converted with tools/convert_066.py, rescaled to 0.32 m, textures reduced; sounds made mono 24 kHz and the
 Beethoven cut to its first 12 seconds with a fade.
 
-## SCP-012, SCP-035, SCP-148 and SCP-513 (CC BY-SA 3.0, credit required)
+## SCP-012, SCP-035, SCP-148, SCP-513 and SCP-789-J (CC BY-SA 3.0, credit required)
 From SCP: Containment Breach (https://github.com/Regalis11/scpcb) by Regalis and its contributors, licensed under
 CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/):
 - SCP-012: the score textures GFX/map/scp-012_0..3.jpg (the written sheet cut out of each) and the voice SFX/SCP/012/Speech1-7.
@@ -121,4 +121,6 @@ CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/):
 - SCP-148: GFX/items/scp148.x (tools/convert_x.py), with a plain metal texture made for it.
 - SCP-513: GFX/items/513.x and 513.jpg (tools/convert_x.py; the strap loop on top is added by tools/add_513_handle.py).
   Its ring is cut from "Cowbell.ogg" by Freddythehat (commons.wikimedia.org/wiki/File:Cowbell.ogg), public domain.
+- SCP-789-J: the toilet cut out of the WC room GFX/map/room2toilets_opt.rmesh with its texture GFX/map/metal.jpg
+  (tools/convert_789.py), and the voice SFX/SCP/Joke/789J.ogg.
 Sounds made mono 24 kHz.
