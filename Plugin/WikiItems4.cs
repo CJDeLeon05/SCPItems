@@ -182,80 +182,120 @@ namespace SCPItems
         }
 
         // ---- Floppy jelly (every game, looks only: the grab box stays rigid) ----
-        MeshFilter jellyFilter;
+        // Three invisible bones up its middle (base, belly, top), each on a soft spring. The game's skinning bends the
+        // model with them (off the main thread), so it wobbles for next to nothing: it used to reshape every point
+        // of the model by hand each frame.
+        Transform meshT;
+        readonly Transform[] bones = new Transform[3];
+        readonly Vector3[] rest = new Vector3[3], bd = new Vector3[3], bv = new Vector3[3];
+        SkinnedMeshRenderer skin;
         Mesh jellyMesh;
-        Vector3[] baseVerts, verts;
-        Vector3 lastPos, lastVel, d1, v1, d2, v2;   // two springs: a slow slosh and a quicker ripple
-        float size, minY;
+        Vector3 lastPos, lastVel;
+        float size, height, phase;
         bool jellyReady;
 
         void SetupJelly()
         {
             jellyReady = true;
             if (!model) return;
-            jellyFilter = model.GetComponentInChildren<MeshFilter>();
-            if (!jellyFilter || !jellyFilter.sharedMesh) return;
-            jellyMesh = Instantiate(jellyFilter.sharedMesh);
-            jellyMesh.MarkDynamic();
-            jellyFilter.sharedMesh = jellyMesh;
-            baseVerts = jellyMesh.vertices;
-            verts = (Vector3[])baseVerts.Clone();
-            var b = jellyMesh.bounds;
+            var filter = model.GetComponentInChildren<MeshFilter>();
+            var mr = filter ? filter.GetComponent<MeshRenderer>() : null;
+            if (!filter || !filter.sharedMesh || !mr) return;
+            meshT = filter.transform;
+            var src = filter.sharedMesh;
+            var b = src.bounds;
             size = Mathf.Max(0.05f, b.size.magnitude * 0.5f);
-            minY = b.min.y;
-            b.Expand(size);
-            jellyMesh.bounds = b;
+            height = Mathf.Max(0.02f, b.size.y);
+
+            // Bones at the bottom, middle and top of the blob.
+            for (int i = 0; i < 3; i++)
+            {
+                rest[i] = new Vector3(b.center.x, b.min.y + height * 0.5f * i, b.center.z);
+                var bone = new GameObject("Jelly Bone " + i).transform;
+                bone.SetParent(meshT, false);
+                bone.localPosition = rest[i];
+                bones[i] = bone;
+            }
+
+            // Each point follows the bones by its height: the bottom with the base, the top with the top bone.
+            jellyMesh = Instantiate(src);
+            var verts = src.vertices;
+            var weights = new BoneWeight[verts.Length];
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float h = Mathf.Clamp01((verts[i].y - b.min.y) / height) * 2f;   // 0 base .. 1 belly .. 2 top
+                var w = new BoneWeight();
+                if (h <= 1f) { w.boneIndex0 = 0; w.weight0 = 1f - Mathf.SmoothStep(0f, 1f, h); w.boneIndex1 = 1; w.weight1 = 1f - w.weight0; }
+                else { w.boneIndex0 = 1; w.weight0 = 1f - Mathf.SmoothStep(0f, 1f, h - 1f); w.boneIndex1 = 2; w.weight1 = 1f - w.weight0; }
+                weights[i] = w;
+            }
+            jellyMesh.boneWeights = weights;
+            jellyMesh.bindposes = new[] { Matrix4x4.Translate(-rest[0]), Matrix4x4.Translate(-rest[1]), Matrix4x4.Translate(-rest[2]) };
+
+            var go = new GameObject("Jelly Skin");
+            go.layer = meshT.gameObject.layer;
+            go.transform.SetParent(meshT, false);
+            skin = go.AddComponent<SkinnedMeshRenderer>();
+            skin.sharedMesh = jellyMesh;
+            skin.sharedMaterials = mr.sharedMaterials;
+            skin.shadowCastingMode = mr.shadowCastingMode;
+            skin.receiveShadows = mr.receiveShadows;
+            skin.bones = bones;
+            skin.rootBone = bones[0];
+            var lb = new Bounds(b.center - rest[0], b.size);   // in the base bone's space, with room to wobble
+            lb.Expand(size);
+            skin.localBounds = lb;
+            mr.enabled = false;   // the skinned copy draws it now
+            phase = Random.value * 10f;
             lastPos = transform.position;
         }
 
         void Jiggle()
         {
             if (!jellyReady) SetupJelly();
-            if (!jellyMesh) return;
+            if (!skin) return;
             float dt = Mathf.Clamp(Time.deltaTime, 0.001f, 0.05f);
-            var t = jellyFilter.transform;
 
             // How the blob is being moved (from its position, so it works on every game, not just the host's).
             Vector3 vel = (transform.position - lastPos) / dt;
-            Vector3 acc = Vector3.ClampMagnitude((vel - lastVel) / dt, 60f);
+            Vector3 acc = Vector3.ClampMagnitude((vel - lastVel) / dt, 80f);
             lastPos = transform.position; lastVel = vel;
-            Vector3 accL = t.InverseTransformVector(acc), gravL = t.InverseTransformVector(Physics.gravity);
+            Vector3 accL = meshT.InverseTransformVector(acc), gravL = meshT.InverseTransformVector(Physics.gravity);
 
             bool held = physGrabObject && physGrabObject.playerGrabbing.Count > 0;
-            // Held: soft and saggy. Resting: firmer, settling on its base.
-            float k = held ? 55f : 140f, damp = held ? 3.5f : 6f;
-            Vector3 force = -accL * 0.16f + (held ? gravL * 0.35f : Vector3.zero);
-            if (wobble > 0.5f) { v1 += Random.onUnitSphere * 0.4f * wobble; wobble = 0.45f; }   // a giggle or hop shakes it
-            wobble = Mathf.MoveTowards(wobble, 0f, dt);
-            v1 += (force - k * d1 - damp * v1) * dt; d1 += v1 * dt;
-            v2 += (force - k * 2.4f * d2 - damp * 1.3f * v2) * dt; d2 += v2 * dt;
-            d1 = Vector3.ClampMagnitude(d1, size * 0.45f); d2 = Vector3.ClampMagnitude(d2, size * 0.3f);
-
-            // Each bit of jelly moves more the further it is from what holds it (the grab point, or the floor).
-            Vector3 anchor = new Vector3(0f, minY, 0f);
+            // What holds it still: the grab point while held, the floor (its base) otherwise.
+            Vector3 anchor = rest[0];
             if (held)
                 foreach (var g in physGrabObject.playerGrabbing)
-                    if (g && g.physGrabPoint) { anchor = t.InverseTransformPoint(g.physGrabPoint.position); break; }
-            float inv = 1f / (size * 1.6f);
-            // A squash that keeps the volume roughly the same: stretch along the slosh, thin across it.
-            float stretch = Mathf.Clamp(d1.magnitude / size, 0f, 0.5f);
-            Vector3 axis = stretch > 0.001f ? d1.normalized : Vector3.up;
-            for (int i = 0; i < baseVerts.Length; i++)
+                    if (g && g.physGrabPoint) { anchor = meshT.InverseTransformPoint(g.physGrabPoint.position); break; }
+
+            // Soft: it lags, overshoots and sloshes. Held, it sags under its own weight.
+            float k = held ? 28f : 45f, damp = held ? 2.2f : 2.8f;
+            if (wobble > 0.5f) { var kick = Random.onUnitSphere * 1.2f * wobble * size; bv[1] += kick; bv[2] += kick * 1.6f; wobble = 0.45f; }   // a giggle or hop shakes it
+            wobble = Mathf.MoveTowards(wobble, 0f, dt);
+            phase += dt;
+
+            for (int i = 0; i < 3; i++)
             {
-                Vector3 p = baseVerts[i];
-                float w = Mathf.Clamp01((p - anchor).magnitude * inv);
-                float w2 = w * w;
-                Vector3 off = d1 * w + (d2 - d1) * (w2 * 0.6f);
-                Vector3 rel = p - anchor;
-                Vector3 across = rel - axis * Vector3.Dot(rel, axis);
-                off -= across * (stretch * 0.25f * w);
-                verts[i] = p + off;
+                // The further a bone is from what holds it, the more it moves.
+                float free = Mathf.Clamp01(Vector3.Distance(rest[i], anchor) / height);
+                if (free < 0.02f) { bd[i] = Vector3.zero; bv[i] = Vector3.zero; bones[i].localPosition = rest[i]; continue; }
+                Vector3 force = (-accL * 0.22f + (held ? gravL * 0.3f : Vector3.zero)) * free;
+                float kk = k * (i == 2 ? 0.8f : 1f);
+                bv[i] += (force - kk * bd[i] - damp * bv[i]) * dt;
+                bd[i] = Vector3.ClampMagnitude(bd[i] + bv[i] * dt, size * 0.5f * free);
+                // At rest it never quite stops: a slow, lazy wobble.
+                Vector3 idle = held ? Vector3.zero : new Vector3(Mathf.Sin(phase * 1.7f) * 0.012f, Mathf.Sin(phase * 2.3f) * 0.03f, Mathf.Cos(phase * 1.3f) * 0.012f) * height * free;
+                bones[i].localPosition = rest[i] + bd[i] + idle;
             }
-            jellyMesh.vertices = verts;
-            jellyMesh.RecalculateNormals();
+
+            // Squash and stretch: when the top sinks, the belly bulges out (and thins when it stretches).
+            float squash = Mathf.Clamp((rest[2].y - bones[2].localPosition.y) / height, -0.4f, 0.4f);
+            float wide = 1f + squash * 0.9f;
+            bones[1].localScale = new Vector3(wide, 1f, wide);
         }
 
-        void OnDestroy() { if (jellyMesh) Destroy(jellyMesh); }   // its own wobbling copy of the mesh
+        void OnDestroy() { if (jellyMesh) Destroy(jellyMesh); }   // its own skinned copy of the mesh
     }
 
     /// <summary>

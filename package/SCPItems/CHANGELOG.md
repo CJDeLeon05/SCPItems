@@ -1,4 +1,5 @@
 - **0.9.11**
+    - SCP-999 is properly wobbly now: softer, it sloshes and sags when carried, squashes when it lands, and wobbles gently at rest. It also costs far less to draw (it was the most expensive thing any of our mods did each frame).
     - SCP-268's battery shows one bar per wear, so the bars match how many wears you have left (it showed more bars than it had).
 - **0.9.10**
     - SCP-513 rings only when you press [E] or drop or throw it hard, not on its own while carried or lying around.
