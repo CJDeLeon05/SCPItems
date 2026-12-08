@@ -252,6 +252,15 @@ namespace SCPItems
             seats.Clear();
         }
 
+        /// <summary>Seated candies touch nothing at all (only the grab ray still finds them). Pinned in place, they shoved
+        /// the cart about from inside it and it couldn't be pushed up stairs.</summary>
+        static void Touch(PhysGrabObject candy, bool on)
+        {
+            if (!candy) return;
+            foreach (var c in candy.GetComponentsInChildren<Collider>(true))
+                if (c) c.excludeLayers = on ? (LayerMask)0 : (LayerMask)~0;
+        }
+
         /// <summary>While seated, a candy and the bowl ignore each other (they overlap by design).</summary>
         void IgnoreBowl(PhysGrabObject candy, bool ignore)
         {
@@ -266,6 +275,7 @@ namespace SCPItems
         {
             if (!candy) return;
             IgnoreBowl(candy, false);
+            Touch(candy, true);
             if (candy.rb) { candy.rb.isKinematic = false; candy.rb.detectCollisions = true; }
         }
 
@@ -287,6 +297,7 @@ namespace SCPItems
                 if (pgo)
                 {
                     IgnoreBowl(pgo, true);
+                    Touch(pgo, false);
                     seats.Add(new Seat { candy = pgo, pos = pos, rot = rot });
                 }
                 yield return new WaitForSeconds(0.05f);
