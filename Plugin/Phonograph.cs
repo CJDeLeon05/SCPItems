@@ -64,8 +64,8 @@ namespace SCPItems
             if (!Playing) { if (crackle) Stop(); return; }
             if (!crackle)
             {
-                crackle = SlAssets.Loop(loop, transform, 0.2f, 10f);
-                SlAssets.Play(crank, transform.position, transform, 0.6f);
+                crackle = SlAssets.Loop(loop, transform, 0.14f, 10f);
+                SlAssets.Play(crank, transform.position, transform, 0.42f);
             }
 
             var me = PlayerController.instance ? PlayerController.instance.playerAvatarScript : null;
@@ -96,7 +96,7 @@ namespace SCPItems
             };
             f.high.cutoffFrequency = 900f; f.high.highpassResonanceQ = 1.6f;   // thin, boxy
             f.dist.distortionLevel = 0.55f;                                     // worn record
-            f.echo.delay = 45f; f.echo.decayRatio = 0.3f; f.echo.wetMix = 0.35f; f.echo.dryMix = 1f;   // the horn
+            f.echo.delay = 45f; f.echo.decayRatio = 0.3f; f.echo.wetMix = 0.245f; f.echo.dryMix = 0.7f;   // the horn (its mix also sets how loud the dead come through)
             f.high.enabled = f.dist.enabled = f.echo.enabled = true;
             return f;
         }
@@ -130,7 +130,7 @@ namespace SCPItems
             Unroute();
             if (crackle) Destroy(crackle.gameObject);
             crackle = null;
-            if (Playing && isActiveAndEnabled) SlAssets.Play(off, transform.position, null, 0.8f);   // not parented: this may be mid-disable
+            if (Playing && isActiveAndEnabled) SlAssets.Play(off, transform.position, null, 0.56f);   // not parented: this may be mid-disable
         }
 
         void OnDisable() { live.Remove(this); if (crackle) Stop(); else Unroute(); }

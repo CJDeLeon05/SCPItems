@@ -1,6 +1,7 @@
 - **0.9.11**
     - SCP-035 is sized to the face it's on: it was coming out far too small on a Semibot.
     - The shop stocks at most one SCP-294 cup, and only when your team doesn't already have one.
+    - SCP-1576 is 30% quieter: its crackle, crank and switch-off, and the dead coming through its horn.
     - SCP-662 is one per run: the shop stocks at most one, and once it's been bought it won't be stocked again that run.
     - Jailbird: a charge now carries you forward for most of a second, the same distance in levels as in the shop (it barely moved you in levels), steered by where you look, and stops when the hit lands.
     - SCP-148 is as tough as it was meant to be: it was breaking as easily as a vase.
