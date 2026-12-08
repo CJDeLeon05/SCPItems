@@ -18,6 +18,7 @@ namespace SCPItems
         // Host
         Vector3[] path; int next; float think, repath, still, meowIn = 20f;
         Vector3 goal; bool walking;
+        float standFor, restLeft;   // how long she has stood still; while restLeft runs she lies down and stays put
         // Every game
         Transform legL, legR, model;
         Vector3 lastPos, modelHome; float gait, speedSeen, idle, lie;
@@ -100,7 +101,7 @@ namespace SCPItems
             var rb = physGrabObject.rb;
             float dt = Time.fixedDeltaTime;
             // Picked up, thrown, or riding in a cart: she's just loot.
-            if (physGrabObject.playerGrabbing.Count > 0) { still = 0f; walking = false; Report("held"); return; }
+            if (physGrabObject.playerGrabbing.Count > 0) { still = 0f; walking = false; standFor = 0f; restLeft = 0f; Report("held"); return; }
             if (rb.isKinematic) { still = 0f; walking = false; Report("kinematic (game has her frozen)"); return; }
             if (InCart) { still = 0f; walking = false; Report("in a cart"); return; }
             still = rb.linearVelocity.magnitude < 0.6f || walking ? still + dt : 0f;
@@ -127,7 +128,12 @@ namespace SCPItems
             else
             {
                 if ((think -= dt) <= 0f) Decide();
-                Report(walking ? "walking" : "standing");
+                // Stood still a few seconds: she lies down for a good while (Decide leaves her be unless you wander off).
+                standFor = walking ? 0f : standFor + dt;
+                if (walking) restLeft = 0f;
+                else if (restLeft > 0f) restLeft -= dt;
+                else if (standFor > 3f) { restLeft = Random.Range(20f, 45f); standFor = -999f; }
+                Report(walking ? "walking" : restLeft > 0f ? "lying down" : "standing");
             }
             Vector3 move = Vector3.zero;
             if (walking && path != null)
@@ -163,6 +169,7 @@ namespace SCPItems
         void Decide()
         {
             think = Random.Range(2f, 5f);
+            bool resting = restLeft > 0f;
             PlayerAvatar near = null; float best = Plugin.CatFollowRange.Value;
             foreach (var p in SemiFunc.PlayerGetList())
             {
@@ -170,6 +177,7 @@ namespace SCPItems
                 float d = Vector3.Distance(p.transform.position, transform.position);
                 if (d < best) { best = d; near = p; }
             }
+            if (resting && (!near || best < 4f)) { walking = false; return; }   // lying down: only up if you've walked off
             if (near && best > 2f)
             {
                 Vector3 off = (transform.position - near.transform.position); off.y = 0f;
@@ -203,8 +211,9 @@ namespace SCPItems
         void Animate()
         {
             float dt = Mathf.Max(Time.deltaTime, 0.001f);
-            Vector3 d = transform.position - lastPos; d.y = 0f;
-            lastPos = transform.position;
+            Vector3 at = physGrabObject ? physGrabObject.centerPoint : transform.position;
+            Vector3 d = at - lastPos; d.y = 0f;
+            lastPos = at;
             bool held = physGrabObject && physGrabObject.playerGrabbing.Count > 0;
             speedSeen = Mathf.Lerp(speedSeen, held ? 0f : Mathf.Min(d.magnitude / dt, 3f), dt * 8f);
             gait += dt * speedSeen * 14f;
@@ -214,8 +223,8 @@ namespace SCPItems
             // Still for a while (on her feet, not held): she settles down like a sphinx, front legs stretched out ahead,
             // chest on the floor. Any movement and she's up again.
             bool upright = Vector3.Angle(transform.up, Vector3.up) < 20f;
-            idle = !held && upright && speedSeen < 0.05f ? idle + dt : 0f;
-            lie = idle > 5f ? Mathf.MoveTowards(lie, 1f, dt * 0.8f) : Mathf.MoveTowards(lie, 0f, dt * 4f);
+            idle = !held && upright && speedSeen < 0.15f ? idle + dt : 0f;
+            lie = idle > 3f ? Mathf.MoveTowards(lie, 1f, dt * 0.8f) : Mathf.MoveTowards(lie, 0f, dt * 4f);
             float ease = lie * lie * (3f - 2f * lie);
             float fold = -80f * ease;
             if (legL) legL.localRotation = Quaternion.Euler(Mathf.Sin(gait) * swing + dangle + fold, 0f, 0f);

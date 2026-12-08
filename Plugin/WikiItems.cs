@@ -276,6 +276,7 @@ namespace SCPItems
         PlayerAvatar wearer;          // everyone
         GameObject worn;              // the pair on the wearer's face, for everyone else to see
         float nextMark, readyIn;
+        float wornUntil;              // this game's wearer: when they come off (for the on-screen timer)
         float until, readyAt;         // host
         readonly Dictionary<Renderer, Material[]> marked = new Dictionary<Renderer, Material[]>();
         readonly List<Collider> hiddenCols = new List<Collider>();
@@ -363,7 +364,7 @@ namespace SCPItems
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
             wearer = player;
-            if (player.isLocal) { Release(player); on = true; }
+            if (player.isLocal) { Release(player); on = true; wornUntil = Time.time + Plugin.GlassesSeconds.Value; }
             Show(false);
             if (!player.isLocal) PutOn(player);
             SlAssets.Play(CapModel.SoundOn, player.transform.position, player.transform, player.isLocal ? 0.8f : 1f);
@@ -378,6 +379,20 @@ namespace SCPItems
             Unmark();
             if (worn) Destroy(worn);
             Show(true);
+        }
+
+        /// <summary>The wearer's own view, like SCP-268's: a thin line at the bottom of the screen for the time left,
+        /// flickering in the last few seconds.</summary>
+        void DrawTimer()
+        {
+            float total = Mathf.Max(0.01f, Plugin.GlassesSeconds.Value), left = Mathf.Max(0f, wornUntil - Time.time);
+            float alpha = 0.6f;
+            if (left < 3f) alpha *= 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Time.time * 6f));   // running out
+            float w = Screen.width * 0.18f * Mathf.Clamp01(left / total), h = Mathf.Max(2f, Screen.height * 0.004f);
+            var old = GUI.color;
+            GUI.color = new Color(0.95f, 0.9f, 0.9f, alpha);
+            GUI.DrawTexture(new Rect((Screen.width - w) * 0.5f, Screen.height * 0.93f, w, h), Texture2D.whiteTexture);
+            GUI.color = old;
         }
 
         void Show(bool show)
@@ -517,11 +532,12 @@ namespace SCPItems
             Anaglyph.Set(on);
         }
 
-        // Without the see-through shader: red brackets around each monster on screen.
+        // The time-left line; and without the see-through shader, red brackets around each monster on screen.
         void OnGUI()
         {
             if (Build.MenuOpen) return;   // the game's menus (pause, settings, chat pop-ups) draw over the top of everything
             if (!on || Event.current.type != EventType.Repaint) return;
+            DrawTimer();
             if (seeThrough) return;
             var cam = Camera.main;
             if (!cam) return;

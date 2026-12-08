@@ -1,4 +1,6 @@
 - **0.9.11**
+    - SCP-178: while you wear the glasses, a line at the bottom of the screen shows how long they have left, like SCP-268's.
+    - SCP-529 lies down properly now when she's been still a few seconds, and stays down a while unless you walk off.
     - New: SCP-789-J (the Butt Ghost), found in levels. Model and voice from SCP: Containment Breach.
     - SCP-714 is a shop item now and works from your inventory: no putting it on, no falling asleep. Carrying it shields you from a handful of anomalies, but your sprint bar only fills a quarter of the way.
     - SCP-513-1 has its own body now (Containment Breach's model) instead of looking like a copy of you.
