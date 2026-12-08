@@ -73,7 +73,8 @@ namespace SCPItems
             model.AddComponent<MeshFilter>().sharedMesh = CapModel.Mesh;
             model.AddComponent<MeshRenderer>().sharedMaterial = mat;
 
-            BatteryGraft.Add(cap, b.size.y * k, "SCP-268");
+            // One bar per wear, so the bars show how many wears are left (the duck's own bar count didn't match).
+            BatteryGraft.Add(cap, b.size.y * k, "SCP-268", bars: Mathf.Clamp(Plugin.CapWearsPerCharge.Value, 1, 20));
             cap.AddComponent<CapItem>();
 
             var item = Object.Instantiate(baseItem);

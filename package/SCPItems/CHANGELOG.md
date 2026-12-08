@@ -1,3 +1,5 @@
+- **0.9.11**
+    - SCP-268's battery shows one bar per wear, so the bars match how many wears you have left (it showed more bars than it had).
 - **0.9.10**
     - SCP-513 rings only when you press [E] or drop or throw it hard, not on its own while carried or lying around.
     - SCP-035's loud whisper is gone; the quiet one stays.
