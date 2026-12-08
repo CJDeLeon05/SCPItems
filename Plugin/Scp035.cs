@@ -302,14 +302,15 @@ namespace SCPItems
             Vector3 fwd = Flat(body.forward);
             // The head's bounds, seen along the way the body faces: its height, and how far forward its face is.
             float minY = float.MaxValue, maxY = float.MinValue, front = float.MinValue; Vector3 sum = Vector3.zero; int n = 0;
+            // World bounds: a skinned head's mesh bounds leave out its bones' scale, which made the mask far too small.
             foreach (var r in meshes)
             {
-                Mesh m = r is SkinnedMeshRenderer sk ? sk.sharedMesh : r.GetComponent<MeshFilter>()?.sharedMesh;
-                if (!m) continue;
-                var b = m.bounds;
+                if (!r.enabled || !r.gameObject.activeInHierarchy) continue;
+                var b = r.bounds;
+                if (b.size.sqrMagnitude < 1e-6f) continue;
                 for (int i = 0; i < 8; i++)
                 {
-                    var c = r.transform.TransformPoint(new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z));
+                    var c = new Vector3(i % 2 == 0 ? b.min.x : b.max.x, (i / 2) % 2 == 0 ? b.min.y : b.max.y, i / 4 == 0 ? b.min.z : b.max.z);
                     minY = Mathf.Min(minY, c.y); maxY = Mathf.Max(maxY, c.y); front = Mathf.Max(front, Vector3.Dot(c, fwd)); sum += c; n++;
                 }
             }
@@ -321,8 +322,9 @@ namespace SCPItems
                 centre = mid + fwd * (front - Vector3.Dot(mid, fwd) + 0.01f);
                 centre.y = (minY + maxY) / 2f;
             }
-            else { headH = 0.3f; centre = anchor.position + fwd * 0.15f; }
-            if (headH < 0.1f || headH > 0.8f) headH = 0.3f;
+            else { headH = 0.45f; centre = anchor.position + fwd * 0.25f; }
+            if (headH < 0.15f || headH > 1.2f) { Plugin.Log.LogDebug($"SCP-035: measured head height {headH:0.00} m looks wrong; using 0.45."); headH = 0.45f; }
+            Plugin.Log.LogDebug($"SCP-035: {p.name}'s head is {headH:0.00} m tall; the mask is {headH * Plugin.MaskFit.Value:0.00} m.");
 
             face = new GameObject("SCP-035 (worn)");
             face.AddComponent<MeshFilter>().sharedMesh = mesh;
