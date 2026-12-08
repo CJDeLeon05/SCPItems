@@ -635,6 +635,7 @@ namespace SCPItems
         internal static readonly Vector3 PlaceHalf = new Vector3(0.45f, 0.48f, 0.18f) * K;   // just over its own size, so its back sits close to the wall
         static AudioClip take;
         float inside, scan;
+        int reaches;   // empty-handed reaches into this hole: each one costs more blood than the last
 
         protected override string Hint => Build.UseTag("SCP-1162");
 
@@ -663,7 +664,9 @@ namespace SCPItems
         protected override void HostWork(PlayerAvatar p)
         {
             if (!SemiFunc.RunIsLevel() || !p.playerHealth) return;
-            p.playerHealth.HurtOther(Plugin.HoleBloodPrice.Value, p.transform.position, false);
+            int price = Plugin.HoleBloodPrice.Value + reaches * Plugin.HoleBloodRise.Value;
+            reaches++;
+            p.playerHealth.HurtOther(price, p.transform.position, false);
             Say("SCP-1162 takes its price in blood.");
             GiveItem();
         }

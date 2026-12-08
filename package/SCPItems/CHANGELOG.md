@@ -1,6 +1,7 @@
 - **0.9.12**
     - SCP-330's bowl no longer jerks the cart about while it's in it (you couldn't push the cart up stairs): the candies sitting in the bowl don't bump into anything until you take one.
     - SCP-1576 is 30% quieter: its crackle, crank and switch-off, and the dead coming through its horn.
+    - SCP-1162 takes more blood each time you reach in with nothing: 25, then 40, 55 and so on (new setting EmptyHandDamageRise).
     - SCP-662 is one per run: the shop stocks at most one, and once it's been bought it won't be stocked again that run.
 - **0.9.11**
     - SCP-035 is sized to the face it's on: it was coming out far too small on a Semibot.

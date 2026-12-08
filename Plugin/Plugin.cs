@@ -85,7 +85,7 @@ namespace SCPItems
         internal static ConfigEntry<int> LocketValueMin, LocketValueMax, LocketHeal, LocketHurt;
         internal static ConfigEntry<float> LocketSafeSeconds;
         internal static ConfigEntry<float> Machine914Chance, Machine1162Chance, MachineVeryFineRisk;
-        internal static ConfigEntry<int> MachineValueMin, MachineValueMax, HoleBloodPrice;
+        internal static ConfigEntry<int> MachineValueMin, MachineValueMax, HoleBloodPrice, HoleBloodRise;
 
         // SCP-019, SCP-504, A7, COM-45
         internal static ConfigEntry<bool> PotInLevels, TomatoInLevels;
@@ -285,7 +285,8 @@ namespace SCPItems
             MachineValueMin = Config.Bind("SCP-914", "ValueMin", 6000, "Lowest value of SCP-914 itself, in dollars (SCP-1162 is worth half). Takes effect after a restart.");
             MachineValueMax = Config.Bind("SCP-914", "ValueMax", 10000, "Highest value of SCP-914 itself, in dollars (SCP-1162 is worth half). Takes effect after a restart.");
             Machine1162Chance = Config.Bind("SCP-1162", "ChancePerLevel", 0.25f, new ConfigDescription("Chance a level has SCP-1162 (an extra, not from the loot table).", new AcceptableValueRange<float>(0f, 1f)));
-            HoleBloodPrice = Config.Bind("SCP-1162", "EmptyHandDamage", 25, "Damage for reaching in with nothing.");
+            HoleBloodPrice = Config.Bind("SCP-1162", "EmptyHandDamage", 25, "Damage for the first reach in with nothing.");
+            HoleBloodRise = Config.Bind("SCP-1162", "EmptyHandDamageRise", 15, "Extra damage for every reach in with nothing after the first (the same hole, this level). With the defaults: 25, 40, 55...");
 
             Ai079InLevels = Config.Bind("SCP-079", "SpawnsInLevels", true, "Both SCP-079s (the small one, and the large one on its old computer) appear in levels as loot. Takes effect after a restart.");
             Ai079ValueMin = Config.Bind("SCP-079", "ValueMin", 3000, "Lowest value of the small one, in dollars (the large one is worth double). Takes effect after a restart.");
