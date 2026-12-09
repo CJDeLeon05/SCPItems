@@ -120,6 +120,8 @@ namespace SCPItems
         internal static ConfigEntry<float> ClockDelay, ClockRingSeconds;
         internal static ConfigEntry<int> SoakerPriceMin, SoakerPriceMax, SoakerShots, SoakerDamage;
         internal static ConfigEntry<float> SoakerSeconds, SoakerRange;
+        internal static ConfigEntry<int> SlotValueMin, SlotValueMax, SlotMaxCopies;
+        internal static ConfigEntry<float> SlotChance, SlotWinChance;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -431,6 +433,7 @@ namespace SCPItems
             Try("SCP-3788", Scp3788.BuildAndRegister);
             Try("SCP-677", Scp677.BuildAndRegister);
             Try("SCP-1068", Scp1068.BuildAndRegister);
+            Try("SCP-142", Scp142.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-513", Scp513.BuildAndRegister);
@@ -547,6 +550,11 @@ namespace SCPItems
             SoakerSeconds = Config.Bind("SCP-3788", "BlastSeconds", 1.5f, "How long each blast sprays.");
             SoakerRange = Config.Bind("SCP-3788", "Range", 10f, "How far (m) the jet reaches.");
             SoakerDamage = Config.Bind("SCP-3788", "DamagePerSecond", 40, "Damage per second to a monster in the jet.");
+            SlotChance = Config.Bind("SCP-142", "ChancePerLevel", 0.25f, new ConfigDescription("Chance a level has SCP-142 (an extra, not from the loot table).", new AcceptableValueRange<float>(0f, 1f)));
+            SlotValueMin = Config.Bind("SCP-142", "ValueMin", 3000, "Lowest value of the machine itself, in dollars. Takes effect after a restart.");
+            SlotValueMax = Config.Bind("SCP-142", "ValueMax", 6000, "Highest value of the machine itself, in dollars. Takes effect after a restart.");
+            SlotWinChance = Config.Bind("SCP-142", "WinChance", 0.3f, new ConfigDescription("Chance a bet wins.", new AcceptableValueRange<float>(0f, 1f)));
+            SlotMaxCopies = Config.Bind("SCP-142", "MaxCopies", 6, new ConfigDescription("Most copies a win pays out (the jackpot). Most wins pay 2 or 3.", new AcceptableValueRange<int>(2, 30)));
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");

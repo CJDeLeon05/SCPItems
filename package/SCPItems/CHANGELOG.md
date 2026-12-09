@@ -4,6 +4,7 @@
     - New in the shop: SCP-3788, the Titanic Super Soaker.
     - New loot: SCP-677, the Unpredictable Pogo Stick. You can ride it.
     - New loot: SCP-1068, the Harmless Nuke.
+    - New in some levels: SCP-142, the one-armed bandit.
     - SCP-529 tucks her front paws under her chest when she lies down, instead of holding them out in front.
     - About a third of the download size (66 MB down to about 21): textures, sounds and models are stored compressed. They should look and sound the same.
 - **0.9.13**

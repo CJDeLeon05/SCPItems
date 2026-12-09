@@ -846,8 +846,46 @@ def soaker3788(out):
     box(p, (0.062, 0.02, 0.2), "print", yellow, T((0, 0.13, 0.04)), r=0.006)                               # stripe
     p.save(out, "scp3788")
 
+SLOT_REEL_Y, SLOT_REEL_Z, SLOT_REELS_X = 1.05, 0.1, (-0.11, 0.0, 0.11)
+SLOT_LEVER = (0.245, 0.98, 0.02)
+
+def slot142(out):
+    """SCP-142: a 1940s 'Black Beauty' slot machine on a stand, front along +z. Parts: cabinet, three reels (each spun
+    about its own x axis through (x, SLOT_REEL_Y, SLOT_REEL_Z)) and the lever (pivots about x at SLOT_LEVER)."""
+    black, chrome, red, wood, cream = (25, 25, 28), (190, 190, 185), (170, 30, 25), (90, 55, 30), (235, 228, 210)
+    p = Prop(1024)
+    box(p, (0.5, 0.7, 0.45), "wood", wood, T((0, 0.35, 0)), r=0.02)                                       # stand
+    box(p, (0.46, 0.62, 0.4), "enamel", black, T((0, 1.01, 0)), r=0.03)                                   # cabinet
+    box(p, (0.36, 0.13, 0.01), "glass", (180, 200, 210), T((0, SLOT_REEL_Y, 0.2)), r=0.003)                # window
+    box(p, (0.4, 0.17, 0.012), "metal", chrome, T((0, SLOT_REEL_Y, 0.196)), r=0.006)                       # window frame
+    box(p, (0.3, 0.14, 0.012), "metal", chrome, T((0, 1.24, 0.196)), r=0.006)                              # top badge
+    box(p, (0.22, 0.05, 0.012), "enamel", red, T((0, 1.24, 0.203)), r=0.004)
+    box(p, (0.32, 0.06, 0.14), "metal", chrome, T((0, 0.78, 0.24)), r=0.01)                                # payout tray
+    box(p, (0.28, 0.02, 0.11), "void", black, T((0, 0.805, 0.25)), r=0.004)
+    for sx in (-1, 1):
+        box(p, (0.02, 0.36, 0.42), "metal", chrome, T((sx * 0.235, 1.02, 0)), r=0.008)                    # side trim
+    box(p, (0.24, 0.02, 0.2), "metal", chrome, T((0, 1.33, -0.02)), r=0.006)                               # hopper on top: a tray
+    for sx in (-1, 1):
+        box(p, (0.012, 0.04, 0.2), "metal", chrome, T((sx * 0.114, 1.35, -0.02)), r=0.004)
+    box(p, (0.24, 0.04, 0.012), "metal", chrome, T((0, 1.35, -0.114)), r=0.004)
+    box(p, (0.24, 0.04, 0.012), "metal", chrome, T((0, 1.35, 0.074)), r=0.004)
+    cyl(p, 0.03, 0.03, 0.03, "metal", chrome, T((0.23, SLOT_LEVER[1], SLOT_LEVER[2]), rot=(0, 0, -90)), seg=20)   # lever hub
+    p.save(out, "scp142_body")
+    syms = [(200, 30, 30), (230, 190, 40), (20, 20, 20), (240, 230, 60), (120, 40, 140), (40, 160, 60)]   # cherry, bell, bar, lemon, plum, 7
+    for i, x in enumerate(SLOT_REELS_X):
+        q = Prop(256)
+        cyl(q, 0.065, 0.065, 0.085, "print", cream, T((x + 0.0425, SLOT_REEL_Y, SLOT_REEL_Z), rot=(0, 0, 90)), seg=36)
+        for k, col in enumerate(syms):
+            a = k * 2 * np.pi / 6
+            box(q, (0.05, 0.035, 0.006), "enamel", col, T((x, SLOT_REEL_Y + np.sin(a) * 0.066, SLOT_REEL_Z + np.cos(a) * 0.066), rot=(-np.degrees(a), 0, 0)), r=0.004)
+        q.save(out, "scp142_reel%d" % i)
+    r = Prop(256)
+    cyl(r, 0.012, 0.012, 0.3, "metal", chrome, T((SLOT_LEVER[0], SLOT_LEVER[1], SLOT_LEVER[2])), seg=16)
+    sphere(r, 0.035, "enamel", red, T((SLOT_LEVER[0], SLOT_LEVER[1] + 0.31, SLOT_LEVER[2])), seg=24, rings=12)
+    r.save(out, "scp142_lever")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
