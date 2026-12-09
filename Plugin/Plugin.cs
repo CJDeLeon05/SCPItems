@@ -129,6 +129,9 @@ namespace SCPItems
         internal static ConfigEntry<bool> CakeInLevels;
         internal static ConfigEntry<int> CakeValueMin, CakeValueMax, CakeBatch, CakeMax;
         internal static ConfigEntry<float> CakeMinutes;
+        internal static ConfigEntry<bool> JackInLevels;
+        internal static ConfigEntry<int> JackValueMin, JackValueMax, JackHeal;
+        internal static ConfigEntry<float> JackRollSeconds, JackPopChance, JackLowHealth, JackHeard;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -444,6 +447,7 @@ namespace SCPItems
             Try("SCP-261", Scp261.BuildAndRegister);
             Try("SCP-485", Scp485.BuildAndRegister);
             Try("SCP-871", Scp871.BuildAndRegister);
+            Try("SCP-448", Scp448.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-513", Scp513.BuildAndRegister);
@@ -579,6 +583,14 @@ namespace SCPItems
             CakeMinutes = Config.Bind("SCP-871", "MinutesBetween", 3f, "Minutes between each time it makes more of itself.");
             CakeBatch = Config.Bind("SCP-871", "MaxPerBatch", 4, new ConfigDescription("Most copies it makes at once (1 to this, at random).", new AcceptableValueRange<int>(1, 20)));
             CakeMax = Config.Bind("SCP-871", "MaxCopies", 30, new ConfigDescription("Most copies there can be in a level at once.", new AcceptableValueRange<int>(0, 200)));
+            JackInLevels = Config.Bind("SCP-448", "SpawnsInLevels", true, "Whether SCP-448 can turn up as loot. Takes effect after a restart.");
+            JackValueMin = Config.Bind("SCP-448", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
+            JackValueMax = Config.Bind("SCP-448", "ValueMax", 3500, "Highest value, in dollars. Takes effect after a restart.");
+            JackRollSeconds = Config.Bind("SCP-448", "SecondsBetweenRolls", 3f, "While it's held, how often it may pop.");
+            JackPopChance = Config.Bind("SCP-448", "PopChance", 0.2f, new ConfigDescription("Chance it pops on each roll.", new AcceptableValueRange<float>(0f, 1f)));
+            JackLowHealth = Config.Bind("SCP-448", "LowHealth", 0.4f, new ConfigDescription("At or under this share of health, it's always the scary one (at full health, always the happy one; between, either).", new AcceptableValueRange<float>(0f, 1f)));
+            JackHeal = Config.Bind("SCP-448", "HappyHeal", 10, "Health the happy one gives everyone nearby.");
+            JackHeard = Config.Bind("SCP-448", "ScreamHeard", 25f, "How far (m) monsters hear the scary one's scream.");
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");

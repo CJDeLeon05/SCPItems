@@ -936,8 +936,60 @@ def cake871(out):
     sphere(p, 0.016, "plastic", (210, 30, 40), T((0, 0.088, 0), scale=(1, 1.2, 1)), seg=14, rings=8)  # strawberry
     p.save(out, "scp871")
 
+JACK_HEAD_Y, JACK_LID, JACK_CRANK = 0.065, (0, 0.15, -0.075), (0.078, 0.075, 0)
+
+def jack448(out):
+    """SCP-448: a tin jack-in-the-box, front along +z. Parts: box, lid (hinged about x at JACK_LID), crank (turns about x
+    at JACK_CRANK), spring (y 0.01..0.11, stretched in game), and two heads (happy and scary), each centred at
+    (0, JACK_HEAD_Y, 0) folded inside the box."""
+    red, yellow, blue, white, dark = (200, 40, 40), (245, 200, 40), (40, 80, 180), (245, 240, 230), (20, 18, 20)
+    p = Prop(512)
+    box(p, (0.15, 0.15, 0.15), "paint", red, T((0, 0.075, 0)), r=0.006)
+    for sx in (-1, 1):
+        box(p, (0.004, 0.11, 0.11), "print", yellow, T((sx * 0.0755, 0.075, 0)), r=0.004)
+        box(p, (0.11, 0.11, 0.004), "print", blue, T((0, 0.075, sx * 0.0755)), r=0.004)
+    p.save(out, "scp448_box")
+    p = Prop(256)
+    box(p, (0.156, 0.008, 0.156), "paint", red, T((0, 0.154, 0)), r=0.003)
+    sphere(p, 0.008, "metal", yellow, T((0, 0.154, 0.08)), seg=10, rings=6)
+    p.save(out, "scp448_lid")
+    p = Prop(256)
+    cx, cy, cz = JACK_CRANK
+    cyl(p, 0.005, 0.005, 0.02, "metal", (190, 190, 190), T((cx + 0.02, cy, cz), rot=(0, 0, 90)), seg=10)
+    box(p, (0.006, 0.05, 0.01), "metal", (190, 190, 190), T((cx + 0.022, cy + 0.022, cz)), r=0.002)
+    cyl(p, 0.007, 0.007, 0.02, "wood", yellow, T((cx + 0.025, cy + 0.045, cz), rot=(0, 0, -90)), seg=12)
+    p.save(out, "scp448_crank")
+    p = Prop(256)
+    for i in range(7):
+        torus(p, 0.025, 0.003, "metal", (200, 200, 200), T((0, 0.015 + i * 0.015, 0)), seg=20, side=6)
+    p.save(out, "scp448_spring")
+    hy = JACK_HEAD_Y
+    p = Prop(256)    # happy
+    sphere(p, 0.045, "paint", white, T((0, hy, 0)), seg=24, rings=14)
+    sphere(p, 0.011, "paint", red, T((0, hy, 0.045)), seg=12, rings=8)                       # nose
+    for sx in (-1, 1):
+        sphere(p, 0.008, "paint", blue, T((sx * 0.017, hy + 0.015, 0.04)), seg=10, rings=6)   # eyes
+        sphere(p, 0.01, "paint", (240, 140, 150), T((sx * 0.028, hy - 0.008, 0.033)), seg=10, rings=6)  # cheeks
+    for k in range(7):
+        a = np.radians(-50 + k * 100 / 6)
+        box(p, (0.008, 0.004, 0.004), "paint", red, T((np.sin(a) * 0.024, hy - 0.018 - np.cos(a) * 0.006 + 0.006, 0.039 + 0.003 * np.cos(a)), rot=(0, 0, np.degrees(a))), r=0.0015)  # smile
+    cyl(p, 0.04, 0.0, 0.06, "paint", yellow, T((0, hy + 0.035, 0), rot=(0, 0, 12)), seg=16)    # hat
+    sphere(p, 0.009, "paint", red, T((-0.012, hy + 0.094, 0)), seg=10, rings=6)
+    p.save(out, "scp448_happy")
+    p = Prop(256)    # scary
+    sphere(p, 0.047, "paint", (200, 196, 185), T((0, hy, 0), scale=(0.95, 1.1, 1)), seg=24, rings=14)
+    for sx in (-1, 1):
+        sphere(p, 0.012, "void", dark, T((sx * 0.018, hy + 0.016, 0.036), scale=(1, 1.3, 0.6)), seg=12, rings=8)   # sockets
+        sphere(p, 0.003, "paint", (255, 30, 20), T((sx * 0.018, hy + 0.014, 0.043)), seg=8, rings=5)                # pupils
+    box(p, (0.05, 0.022, 0.012), "void", dark, T((0, hy - 0.02, 0.039)), r=0.004)                                  # mouth
+    for k in range(6):
+        for row, yy in ((1, -0.01), (-1, -0.03)):
+            box(p, (0.004, 0.008, 0.004), "paint", white, T((-0.02 + k * 0.008, hy + yy + row * -0.003, 0.045), rot=(0, 0, 0)), r=0.001)  # teeth
+    cyl(p, 0.04, 0.0, 0.06, "paint", (60, 30, 50), T((0, hy + 0.035, 0), rot=(0, 0, -18)), seg=16)                 # tattered hat
+    p.save(out, "scp448_scary")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261, scp485=pen485, scp871=cake871)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261, scp485=pen485, scp871=cake871, scp448=jack448)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
