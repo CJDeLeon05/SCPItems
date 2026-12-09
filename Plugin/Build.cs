@@ -243,7 +243,7 @@ namespace SCPItems
 
         /// <summary>The new loot, for the testing spawner.</summary>
         internal static readonly List<PrefabRef> TestLoot = new List<PrefabRef>();
-        static readonly string[] MachineNames = { "SCP-914", "SCP-294", "SCP-1162", "SCP-142" };
+        static readonly string[] MachineNames = { "SCP-914", "SCP-294", "SCP-1162", "SCP-142", "SCP-261" };
         static class Machines { internal static bool Contains(string n) { foreach (var m in MachineNames) if (n.Contains(m)) return true; return false; } }
 
         internal static readonly string[] SmallLoot = { "Valuables/02 Small/Valuable Wizard Love Potion", "Valuables/02 Small/Valuable Museum Car" };

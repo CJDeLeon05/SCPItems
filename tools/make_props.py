@@ -884,8 +884,41 @@ def slot142(out):
     sphere(r, 0.035, "enamel", red, T((SLOT_LEVER[0], SLOT_LEVER[1] + 0.31, SLOT_LEVER[2])), seg=24, rings=12)
     r.save(out, "scp142_lever")
 
+def vend261(out):
+    """SCP-261: a Japanese-style vending machine, front along +z, 0.8 wide, 1.8 tall. Drop slot at the bottom front."""
+    p = Prop(1024); white, blue, dark, glass, red = (225, 228, 232), (40, 90, 170), (30, 32, 36), (160, 190, 210), (200, 40, 40)
+    box(p, (0.8, 1.8, 0.6), "enamel", white, T((0, 0.9, 0)), r=0.02)                                    # body
+    box(p, (0.62, 0.95, 0.02), "glass", glass, T((-0.04, 1.2, 0.3)), r=0.005)                              # display window
+    cols = [(220, 60, 50), (60, 150, 220), (240, 190, 40), (90, 180, 80), (240, 240, 240), (150, 80, 160)]
+    for row in range(3):
+        for i in range(6):
+            cyl(p, 0.03, 0.03, 0.12, "print", cols[(i + row) % 6], T((-0.29 + i * 0.1, 0.83 + row * 0.3, 0.25)), seg=14)   # cans on show
+            box(p, (0.04, 0.02, 0.012), "plastic", red, T((-0.29 + i * 0.1, 0.8 + row * 0.3, 0.312)), r=0.003)            # buttons
+    box(p, (0.12, 0.5, 0.02), "metal", (170, 170, 175), T((0.33, 1.1, 0.305)), r=0.006)                    # coin panel
+    box(p, (0.04, 0.08, 0.012), "void", dark, T((0.33, 1.2, 0.318)), r=0.003)                               # coin slot
+    box(p, (0.8, 0.22, 0.03), "enamel", blue, T((0, 1.68, 0.3)), r=0.01)                                   # header
+    box(p, (0.5, 0.06, 0.01), "print", white, T((0, 1.68, 0.318)), r=0.003)
+    box(p, (0.5, 0.16, 0.04), "plastic", dark, T((-0.04, 0.3, 0.3)), r=0.01)                               # drop flap
+    box(p, (0.8, 0.08, 0.6), "metal", dark, T((0, 0.04, 0)), r=0.01)                                       # base
+    p.save(out, "scp261")
+
+def snacks261(out):
+    """SCP-261's snacks: a can of soda, a bag of crisps, an onigiri."""
+    p = Prop(256)
+    cyl(p, 0.033, 0.033, 0.12, "metal", (220, 70, 60), T(), seg=24, bevel=0.004)
+    box(p, (0.068, 0.04, 0.069), "print", (250, 240, 220), T((0, 0.06, 0)), r=0.03)
+    p.save(out, "scp261_soda")
+    p = Prop(256)
+    box(p, (0.16, 0.22, 0.06), "plastic", (240, 190, 40), T((0, 0.11, 0)), r=0.025)
+    box(p, (0.1, 0.06, 0.062), "print", (200, 50, 40), T((0, 0.12, 0)), r=0.01)
+    p.save(out, "scp261_crisps")
+    p = Prop(256)
+    sphere(p, 0.055, "plastic", (245, 245, 240), T((0, 0.05, 0), scale=(1, 0.95, 0.55)), seg=20, rings=10)
+    box(p, (0.07, 0.05, 0.065), "print", (25, 40, 30), T((0, 0.022, 0)), r=0.006)
+    p.save(out, "scp261_onigiri")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

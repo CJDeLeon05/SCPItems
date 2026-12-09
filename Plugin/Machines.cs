@@ -744,6 +744,7 @@ namespace SCPItems
             if (Scp1162.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.Machine1162Chance.Value)) TryPlaceAgainstWall(Scp1162.Prefab, Scp1162.PlaceHalf, "SCP-1162");
             if (Scp294.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.Machine294Chance.Value)) TryPlaceAgainstWall(Scp294.Prefab, new Vector3(0.58f, 1.12f, 0.53f), "SCP-294");
             if (Scp142.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.SlotChance.Value)) TryPlaceAgainstWall(Scp142.Prefab, Scp142.PlaceHalf, "SCP-142");
+            if (Scp261.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.VendChance.Value)) TryPlaceAgainstWall(Scp261.Prefab, Scp261.PlaceHalf, "SCP-261");
         }
 
         /// <summary>
