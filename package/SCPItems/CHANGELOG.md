@@ -4,6 +4,7 @@
     - New in the shop: SCP-3788, the Titanic Super Soaker.
     - New loot: SCP-677, the Unpredictable Pogo Stick. You can ride it.
     - New loot: SCP-1068, the Harmless Nuke.
+    - New loot: SCP-485, the Death Pen.
     - New in some levels: SCP-142, the one-armed bandit.
     - New in some levels: SCP-261, the pan-dimensional vending machine.
     - SCP-529 tucks her front paws under her chest when she lies down, instead of holding them out in front.

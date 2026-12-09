@@ -917,8 +917,18 @@ def snacks261(out):
     box(p, (0.07, 0.05, 0.065), "print", (25, 40, 30), T((0, 0.022, 0)), r=0.006)
     p.save(out, "scp261_onigiri")
 
+def pen485(out):
+    """SCP-485: a black ballpoint click pen, standing on its end, button at the top."""
+    p = Prop(256); black, chrome = (22, 22, 26), (200, 200, 200)
+    cyl(p, 0.0055, 0.0055, 0.11, "plastic", black, T((0, 0.012, 0)), seg=16, bevel=0.001)
+    cyl(p, 0.002, 0.0055, 0.012, "metal", chrome, T((0, 0, 0)), seg=16)                 # tip cone
+    cyl(p, 0.0058, 0.0058, 0.012, "metal", chrome, T((0, 0.1, 0)), seg=16)               # band
+    cyl(p, 0.0035, 0.0035, 0.012, "metal", chrome, T((0, 0.122, 0)), seg=12)             # button
+    box(p, (0.003, 0.05, 0.004), "metal", chrome, T((0, 0.085, 0.0065)), r=0.001)        # clip
+    p.save(out, "scp485")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261, scp485=pen485)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

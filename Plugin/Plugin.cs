@@ -124,6 +124,8 @@ namespace SCPItems
         internal static ConfigEntry<float> SlotChance, SlotWinChance;
         internal static ConfigEntry<int> VendValueMin, VendValueMax, VendPrice, SnackHeal;
         internal static ConfigEntry<float> VendChance;
+        internal static ConfigEntry<bool> PenInLevels;
+        internal static ConfigEntry<int> PenValueMin, PenValueMax;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -437,6 +439,7 @@ namespace SCPItems
             Try("SCP-1068", Scp1068.BuildAndRegister);
             Try("SCP-142", Scp142.BuildAndRegister);
             Try("SCP-261", Scp261.BuildAndRegister);
+            Try("SCP-485", Scp485.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-513", Scp513.BuildAndRegister);
@@ -563,6 +566,9 @@ namespace SCPItems
             VendValueMax = Config.Bind("SCP-261", "ValueMax", 6000, "Highest value of the machine itself, in dollars. Takes effect after a restart.");
             VendPrice = Config.Bind("SCP-261", "PriceK", 1, new ConfigDescription("What a snack costs, in thousands of dollars of the team's money.", new AcceptableValueRange<int>(0, 20)));
             SnackHeal = Config.Bind("SCP-261", "SnackHeal", 20, "About how much health a snack gives back.");
+            PenInLevels = Config.Bind("SCP-485", "SpawnsInLevels", true, "Whether SCP-485 can turn up as loot. Takes effect after a restart.");
+            PenValueMin = Config.Bind("SCP-485", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
+            PenValueMax = Config.Bind("SCP-485", "ValueMax", 4000, "Highest value, in dollars. Takes effect after a restart.");
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");
