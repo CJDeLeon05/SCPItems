@@ -220,13 +220,13 @@ namespace SCPItems
             float swing = Mathf.Clamp01(speedSeen * 1.2f) * 35f;
             // Held: legs dangle a little.
             float dangle = held ? Mathf.Sin(Time.time * 2.3f) * 8f + 10f : 0f;
-            // Still for a while (on her feet, not held): she settles down like a sphinx, front legs stretched out ahead,
-            // chest on the floor. Any movement and she's up again.
+            // Still for a while (on her feet, not held): she settles down like a loafing cat, front paws tucked back
+            // under her chest (out of sight), chest on the floor. Any movement and she's up again.
             bool upright = Vector3.Angle(transform.up, Vector3.up) < 20f;
             idle = !held && upright && speedSeen < 0.15f ? idle + dt : 0f;
             lie = idle > 3f ? Mathf.MoveTowards(lie, 1f, dt * 0.8f) : Mathf.MoveTowards(lie, 0f, dt * 4f);
             float ease = lie * lie * (3f - 2f * lie);
-            float fold = -80f * ease;
+            float fold = 95f * ease;   // positive swings the paw back, under her
             if (legL) legL.localRotation = Quaternion.Euler(Mathf.Sin(gait) * swing + dangle + fold, 0f, 0f);
             if (legR) legR.localRotation = Quaternion.Euler(-Mathf.Sin(gait) * swing + dangle * 0.8f + fold * 0.95f, 0f, 0f);
             if (model) model.localPosition = modelHome + Vector3.down * (LieDrop * ease);
