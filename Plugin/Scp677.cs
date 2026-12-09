@@ -18,10 +18,11 @@ namespace SCPItems
         static Scp677 riding;          // the stick the local player is on
         float getOffCooldown;
         // The rider's game: the lean (a horizontal vector: tan of the angle, toward where it leans), and the landing.
-        Vector3 lean; float squash = -1f, landVy, leanSent;
+        Vector3 lean, leanVel; float squash = -1f, squashTime = 0.14f, landVy, leanSent; bool thrown;
+        float strength = -1f;   // this stick's own springiness (host rolls it; riders are told it), 0.5 to 2
         // Every game: the lean as last sent (the host tilts the stick by it) and how far the spring is pressed.
         Vector3 shownLean; float shownSquash;
-        const float Peg = 0.3f, SquashTime = 0.14f, MaxLean = 0.78f;   // footpegs 0.3 m up the stick; thrown off past ~38 degrees
+        const float Peg = 0.3f, SquashTime = 0.14f, MaxLean = 0.84f;   // footpegs 0.3 m up the stick; thrown off past ~38 degrees
         Collider[] cols;
 
         protected override string Hint => Build.UseTag("SCP-677");
@@ -45,38 +46,59 @@ namespace SCPItems
         protected override void HostWork(PlayerAvatar p)
         {
             if (rider || !physGrabObject) return;
-            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RideRPC), RpcTarget.All, p.photonView.ViewID);
-            else RideRPC(p.photonView.ViewID);
+            if (strength < 0f)
+            {
+                // Every stick is different: mostly ordinary, some soft, some terrifyingly stiff.
+                float r = Random.value;
+                strength = r < 0.2f ? Random.Range(0.5f, 0.8f) : r < 0.75f ? Random.Range(0.8f, 1.3f) : r < 0.95f ? Random.Range(1.3f, 1.7f) : Random.Range(1.7f, 2.2f);
+            }
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RideRPC), RpcTarget.All, p.photonView.ViewID, strength);
+            else RideRPC(p.photonView.ViewID, strength);
         }
 
         [PunRPC]
-        public void RideRPC(int viewID, PhotonMessageInfo info = default)
+        public void RideRPC(int viewID, float spring, PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
+            if (spring > 0f) strength = spring;
             rider = viewID == 0 ? null : SemiFunc.PlayerAvatarGetFromPhotonID(viewID);
             Ghost(rider);
             if (rider && rider.isLocal)
             {
-                riding = this; getOffCooldown = 0.6f; lean = Vector3.zero; squash = -1f;
+                riding = this; getOffCooldown = 0.6f; lean = leanVel = Vector3.zero; squash = -1f; thrown = false;
+                string feel = strength < 0.8f ? "soft and bouncy" : strength < 1.3f ? "about right" : strength < 1.7f ? "stiff. Very stiff" : "like a loaded catapult";
+                if (ItemInfoUI.instance) { UseItem.Showing = "SCP-677 feels " + feel + "."; UseItem.ShowingUntil = Time.time + 2.5f; ItemInfoUI.instance.ItemInfoText(null, UseItem.Showing); }
                 if (rider.physGrabber) rider.physGrabber.ReleaseObject(photonView.ViewID, 0.5f);
             }
             else if (riding == this) riding = null;
         }
 
         [PunRPC]
-        public void GetOffRPC(PhotonMessageInfo info = default)
+        public void GetOffRPC(bool wasThrown, Vector3 vel, PhotonMessageInfo info = default)
         {
             if (!IsHost || !rider) return;
             if (SemiFunc.IsMultiplayer() && rider.photonView.Owner != info.Sender) return;   // only the rider can get off
-            HostGetOff();
+            HostGetOff(wasThrown, vel);
         }
 
-        void HostGetOff()
+        void HostGetOff(bool wasThrown = false, Vector3 vel = default)
         {
             Vector3 at = rider ? rider.transform.position + rider.transform.forward * 0.5f + Vector3.up * 0.1f : transform.position;
-            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RideRPC), RpcTarget.All, 0);
-            else RideRPC(0);
-            if (physGrabObject) physGrabObject.Teleport(at, Quaternion.identity);
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RideRPC), RpcTarget.All, 0, 0f);
+            else RideRPC(0, 0f);
+            if (!physGrabObject) return;
+            if (wasThrown) StartCoroutine(Flop(vel));   // it goes flying where it was, the way a dropped pogo stick does
+            else physGrabObject.Teleport(at, Quaternion.identity);
+        }
+
+        /// <summary>Host: once it's a loose object again, it keeps the rider's speed and cartwheels away.</summary>
+        System.Collections.IEnumerator Flop(Vector3 vel)
+        {
+            var rb = physGrabObject.rb;
+            for (float t = 0f; t < 0.5f && rb && rb.isKinematic; t += Time.fixedDeltaTime) yield return new WaitForFixedUpdate();
+            if (!rb || rb.isKinematic) yield break;
+            rb.linearVelocity = vel + Random.insideUnitSphere * 2f + Vector3.up * 2f;
+            rb.angularVelocity = Random.onUnitSphere * Random.Range(6f, 12f);
         }
 
         /// <summary>While ridden it doesn't bump into anything (it would shove the rider about), but can still be seen.</summary>
@@ -98,7 +120,7 @@ namespace SCPItems
             if ((leanSent -= Time.deltaTime) <= 0f)
             {
                 leanSent = 0.07f;
-                float sq = squash >= 0f ? Mathf.Sin(squash / SquashTime * Mathf.PI) : 0f;
+                float sq = squash >= 0f ? Mathf.Sin(Mathf.Clamp01(squash / squashTime) * Mathf.PI) : 0f;
                 if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(LeanRPC), RpcTarget.Others, lean, sq);
                 shownLean = lean; shownSquash = sq;
             }
@@ -107,8 +129,10 @@ namespace SCPItems
             if (fell || (getOffCooldown <= 0f && pc && SemiFunc.InputDown(InputKey.Interact)))
             {
                 getOffCooldown = 1f;
-                if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(GetOffRPC), RpcTarget.MasterClient);
-                else GetOffRPC();
+                Vector3 vel = pc && pc.rb ? pc.rb.linearVelocity : Vector3.zero;
+                bool wasThrown = thrown || fell;
+                if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(GetOffRPC), RpcTarget.MasterClient, wasThrown, vel);
+                else GetOffRPC(wasThrown, vel);
                 riding = null;
             }
         }
@@ -146,7 +170,8 @@ namespace SCPItems
         static float BounceSpeed(bool jump)
         {
             float r = Random.value, mult = Plugin.PogoBounce.Value * (jump ? 1.6f : 1f);
-            float h = r < 0.6f ? Random.Range(0.35f, 0.9f) : r < 0.88f ? Random.Range(0.9f, 2f) : r < 0.98f ? Random.Range(2f, 4.5f) : Random.Range(4.5f, 9f);
+            float h = r < 0.45f ? Random.Range(0.4f, 1.2f) : r < 0.75f ? Random.Range(1.2f, 3f) : r < 0.92f ? Random.Range(3f, 7f)
+                    : r < 0.985f ? Random.Range(7f, 14f) : Random.Range(14f, 25f);
             return Mathf.Sqrt(2f * 20f * h * mult);   // the game's gravity is 20
         }
 
@@ -185,8 +210,14 @@ namespace SCPItems
             Vector3 fwd = cam.forward; fwd.y = 0f; fwd.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, fwd);
             Vector3 input = fwd * SemiFunc.InputMovementY() + right * SemiFunc.InputMovementX();
-            if (input.sqrMagnitude > 0.01f) lean += Vector3.ClampMagnitude(input, 1f) * 0.85f * dt;
-            else lean = Vector3.MoveTowards(lean, Vector3.zero, 0.12f * dt);
+            // The stick is an upside-down pendulum: it wants to fall over, faster while its tip is on the floor, and you
+            // keep it up by leaning against it. WASD pushes the lean; it swings on by itself and only slowly settles.
+            float tip = squash >= 0f ? 3.2f : 1.3f;
+            leanVel += Vector3.ClampMagnitude(input, 1f) * 2.4f * dt;
+            leanVel += lean * tip * dt;
+            if (input.sqrMagnitude < 0.01f) leanVel -= lean * 0.5f * dt;
+            leanVel -= leanVel * 1.1f * dt;
+            lean += leanVel * dt;
             if (lean.magnitude > MaxLean) { ThrowOff(); return; }
             Vector3 axis = (Vector3.up + lean).normalized;
 
@@ -199,7 +230,11 @@ namespace SCPItems
                         SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore) && hit.distance - 0.3f <= Peg)
                 {
                     squash = 0f; landVy = v.y;
-                    lean += lean * 0.12f + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * 0.04f;   // every landing knocks it about a little
+                    squashTime = Mathf.Clamp(0.1f + 0.012f * -landVy, 0.1f, 0.32f);   // harder landings press the spring longer
+                    // Every landing knocks it, and you, about: harder ones far more.
+                    float jolt = (0.25f + 0.035f * -landVy) * Mathf.Sqrt(Mathf.Max(0.5f, strength));
+                    leanVel += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * jolt;
+                    v += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * jolt * 2f;
                     if (GameDirector.instance) GameDirector.instance.CameraImpact.ShakeDistance(Mathf.Clamp(-landVy * 0.25f, 0.5f, 4f), 1f, 6f, pc.transform.position, 0.1f);
                     if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(BoingRPC), RpcTarget.All, 0f);
                     else BoingRPC(0f);
@@ -209,12 +244,12 @@ namespace SCPItems
             {
                 // Pressing the spring: you sink and slow, then it throws you off along the stick.
                 squash += dt;
-                float k = squash / SquashTime;
+                float k = squash / squashTime;
                 v = new Vector3(v.x * 0.7f, Mathf.Lerp(landVy, 0f, k) + 20f * dt, v.z * 0.7f);   // cancel the game's pull while pressed
                 if (k >= 1f)
                 {
                     squash = -1f;
-                    float up = BounceSpeed(SemiFunc.InputHold(InputKey.Jump));
+                    float up = BounceSpeed(SemiFunc.InputHold(InputKey.Jump)) * Mathf.Sqrt(Mathf.Max(0.3f, strength));
                     v = axis * up;
                     cc.GroundedDisableTimer = 0.15f;
                     if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(BoingRPC), RpcTarget.All, up);
@@ -227,14 +262,14 @@ namespace SCPItems
         void ThrowOff()
         {
             var me = rider;
-            squash = -1f;
+            squash = -1f; thrown = true;
             if (me && me.tumble)
             {
                 me.tumble.TumbleRequest(true, false);
                 me.tumble.TumbleOverrideTime(1.5f);
-                me.tumble.TumbleForce(lean.normalized * 5f + Vector3.up * 2f);
+                me.tumble.TumbleForce(lean.normalized * (6f + leanVel.magnitude * 4f) + Vector3.up * 3f);
             }
-            lean = Vector3.zero;
+            lean = leanVel = Vector3.zero;
         }
 
         [PunRPC]

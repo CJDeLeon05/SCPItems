@@ -49,7 +49,8 @@ namespace SCPItems
         {
             if (!pump) { pump = Pump(); spray = SlAssets.LoadSound("scp3788_spray"); }   // a real water gun (CC0, G.M_Isaac on Freesound)
             SlAssets.Play(pump, transform.position, transform, 0.7f, 10f);
-            var src = SlAssets.Loop(spray, transform, 0.75f, 18f);
+            var src = SlAssets.Loop(spray, transform, 0.4f, 14f);
+            src.pitch = 1.12f;   // a little lighter and higher than the recording
             Destroy(src.gameObject, Plugin.SoakerSeconds.Value + 0.1f);
             shooter = player; sprayLeft = Plugin.SoakerSeconds.Value;
             if (!jet)

@@ -14,6 +14,8 @@ namespace SCPItems
     internal class Scp142 : HeldLoot
     {
         internal static PrefabRef Prefab;
+        /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
+        internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-142");
         internal static readonly string[] Parts = { "scp142_body", "scp142_reel0", "scp142_reel1", "scp142_reel2", "scp142_lever" };
         internal static readonly Vector3 PlaceHalf = new Vector3(0.27f, 0.69f, 0.28f);
         // Where things are in the model (tools/make_props.py slot142), before it is centred.

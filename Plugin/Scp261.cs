@@ -11,6 +11,8 @@ namespace SCPItems
     internal class Scp261 : HeldLoot
     {
         internal static PrefabRef Prefab;
+        /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
+        internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-261");
         internal static readonly string[] Parts = { "scp261" };
         internal static readonly Vector3 PlaceHalf = new Vector3(0.42f, 0.92f, 0.35f);
         static readonly Vector3 Flap = new Vector3(-0.04f, 0.3f, 0.45f);   // in front of the drop flap (model space, before centring)

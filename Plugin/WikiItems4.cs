@@ -305,6 +305,8 @@ namespace SCPItems
     internal class Scp294 : HeldLoot
     {
         internal static PrefabRef Prefab;
+        /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
+        internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, new Vector3(0.58f, 1.12f, 0.53f), "SCP-294");
         internal static readonly string[] Parts = { "scp294" };
         static readonly List<Scp294> live = new List<Scp294>();
         static AudioClip pour, beep;

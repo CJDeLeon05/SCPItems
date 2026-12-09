@@ -215,6 +215,8 @@ namespace SCPItems
     internal class Scp914 : HeldLoot
     {
         internal static PrefabRef Prefab;
+        /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
+        internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-914");
         // SL's own SCP-914 (cut from its room, see tools/pack_914.py): about 2.5 m wide, 0.8 m tall and 0.95 m deep,
         // so it sits on an extraction point and goes through a door sideways. Facing +z, intake on the +x side like SL's.
         internal static readonly string[] Parts = { "scp914_12", "scp914_10", "scp914_11", "scp914_14", "scp914_15", "scp914_2", "scp914_knob", "scp914_button" };
@@ -629,6 +631,8 @@ namespace SCPItems
     internal class Scp1162 : HeldLoot
     {
         internal static PrefabRef Prefab;
+        /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
+        internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-1162");
         internal static readonly string[] Parts = { "scp1162" };
         const float K = 1.35f;                                            // the model is scaled up by this
         static readonly Vector3 Hole = new Vector3(0f, 0.38f, 0f) * K;
@@ -745,6 +749,32 @@ namespace SCPItems
             if (Scp294.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.Machine294Chance.Value)) TryPlaceAgainstWall(Scp294.Prefab, new Vector3(0.58f, 1.12f, 0.53f), "SCP-294");
             if (Scp142.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.SlotChance.Value)) TryPlaceAgainstWall(Scp142.Prefab, Scp142.PlaceHalf, "SCP-142");
             if (Scp261.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.VendChance.Value)) TryPlaceAgainstWall(Scp261.Prefab, Scp261.PlaceHalf, "SCP-261");
+        }
+
+        /// <summary>Host, for the test kit: against the wall the camera faces (within 8 m), else on the floor in front.</summary>
+        internal static string PlaceForTest(PrefabRef prefab, Vector3 half, string label)
+        {
+            if (prefab == null) return label + " isn't registered";
+            if (!SemiFunc.IsMasterClientOrSingleplayer()) return "Only the host can place " + label;
+            var me = PlayerAvatar.instance;
+            if (!me) return "Join a level first";
+            Physics.SyncTransforms();
+            var cam = Camera.main ? Camera.main.transform : me.transform;
+            int walls = LayerMask.GetMask("Default");
+            Vector3 f = cam.forward; f.y = 0f; if (f.sqrMagnitude < 1e-4f) f = me.transform.forward; f.Normalize();
+            Vector3 origin = me.transform.position + Vector3.up * 0.6f;
+            Vector3 at; Quaternion rot;
+            if (Physics.Raycast(origin, f, out var hit, 8f, walls, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.normal.y) < 0.3f)
+            {
+                Vector3 n = hit.normal; n.y = 0f; n.Normalize();
+                rot = Quaternion.LookRotation(n);
+                at = hit.point + n * (half.z + 0.05f);
+            }
+            else { rot = Quaternion.LookRotation(-f); at = me.transform.position + f * (1.2f + half.z); }
+            if (!Physics.Raycast(new Vector3(at.x, me.transform.position.y + 1f, at.z), Vector3.down, out var floor, 3f, walls, QueryTriggerInteraction.Ignore))
+                return "No floor there for " + label;
+            Build.Spawn(prefab, floor.point + Vector3.up * 0.03f, rot);
+            return $"Placed {label} {Vector3.Distance(floor.point, me.transform.position):0.0} m away";
         }
 
         /// <summary>
