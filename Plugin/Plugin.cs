@@ -116,6 +116,8 @@ namespace SCPItems
         internal static ConfigEntry<bool> NukeInLevels;
         internal static ConfigEntry<int> NukeValueMin, NukeValueMax;
         internal static ConfigEntry<float> NukeFuse, NukeRadius, NukeStun, NukeDark, NukeHeard;
+        internal static ConfigEntry<int> ClockPriceMin, ClockPriceMax, ClockUses, ClockAlarms;
+        internal static ConfigEntry<float> ClockDelay, ClockRingSeconds;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -423,6 +425,7 @@ namespace SCPItems
             Try("SCP-789-J", Scp789J.BuildAndRegister);
             Try("SCP-662", Scp662.BuildAndRegister);
             Try("SCP-403", Scp403.BuildAndRegister);
+            Try("SCP-768", Scp768.BuildAndRegister);
             Try("SCP-677", Scp677.BuildAndRegister);
             Try("SCP-1068", Scp1068.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
@@ -529,6 +532,12 @@ namespace SCPItems
             NukeStun = Config.Bind("SCP-1068", "StunSeconds", 4f, "How long monsters that see the flash are stunned.");
             NukeDark = Config.Bind("SCP-1068", "LightsOutSeconds", 30f, "How long the lights stay out after the pulse.");
             NukeHeard = Config.Bind("SCP-1068", "HeardRange", 60f, "How far (m) monsters hear the bang and come to look.");
+            ClockPriceMin = Config.Bind("SCP-768", "PriceMin", 3000, "Lowest shop price, in dollars. Takes effect after a restart.");
+            ClockPriceMax = Config.Bind("SCP-768", "PriceMax", 5000, "Highest shop price, in dollars. Takes effect after a restart.");
+            ClockUses = Config.Bind("SCP-768", "UsesPerCharge", 3, new ConfigDescription("How many times a full charge sets it (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
+            ClockDelay = Config.Bind("SCP-768", "DelaySeconds", 10f, "How long after you set it before it goes off.");
+            ClockRingSeconds = Config.Bind("SCP-768", "RingSeconds", 15f, "How long all the alarms ring (and keep calling monsters to them).");
+            ClockAlarms = Config.Bind("SCP-768", "Alarms", 8, new ConfigDescription("How many alarms go off around the level, besides the clock itself.", new AcceptableValueRange<int>(0, 30)));
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");

@@ -813,8 +813,27 @@ def rocket1068(out):
     cyl(p, 0.0025, 0.0025, 0.09, "pages", fuse, T((0.02, 0.02, 0.0), rot=(0, 0, -65)), seg=8)                # fuse, out of the nozzle
     p.save(out, "scp1068")
 
+def clock768(out):
+    """SCP-768: a little travel alarm clock: case with a round face, hands, two bells and a hammer on top, little feet."""
+    p = Prop(512); case, face, black, brass = (40, 42, 48), (235, 232, 220), (20, 20, 22), (200, 160, 70)
+    box(p, (0.09, 0.09, 0.04), "plastic", case, T((0, 0.057, 0)), r=0.012)                             # case
+    cyl(p, 0.036, 0.036, 0.003, "print", face, T((0, 0.057, 0.0185), rot=(90, 0, 0)), seg=32)           # face
+    torus(p, 0.037, 0.003, "metal", brass, T((0, 0.057, 0.02), rot=(90, 0, 0)), seg=32, side=8)        # bezel
+    for i in range(12):
+        a = i * np.pi / 6
+        box(p, (0.002, 0.006, 0.001), "void", black, T((np.sin(a) * 0.03, 0.057 + np.cos(a) * 0.03, 0.0225), rot=(0, 0, -i * 30)), r=0.0005)
+    box(p, (0.002, 0.02, 0.001), "void", black, T((0.004, 0.064, 0.0235), rot=(0, 0, -25)), r=0.0005)      # hands
+    box(p, (0.0015, 0.027, 0.001), "void", black, T((-0.009, 0.066, 0.024), rot=(0, 0, 40)), r=0.0005)
+    for sx in (-1, 1):
+        sphere(p, 0.02, "metal", brass, T((sx * 0.03, 0.108, 0), scale=(1, 0.7, 1)), seg=24, rings=10)   # bells
+        cyl(p, 0.003, 0.003, 0.012, "metal", brass, T((sx * 0.03, 0.096, 0)), seg=8)
+        cyl(p, 0.006, 0.006, 0.012, "plastic", black, T((sx * 0.033, 0.0, 0.0)), seg=12)                # feet
+    cyl(p, 0.0025, 0.0025, 0.035, "metal", brass, T((0, 0.1, 0)), seg=8)                                  # hammer
+    sphere(p, 0.005, "metal", brass, T((0, 0.135, 0)), seg=12, rings=8)
+    p.save(out, "scp768")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

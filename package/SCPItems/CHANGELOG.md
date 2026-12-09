@@ -1,5 +1,6 @@
 - **0.9.14**
     - New in the shop: SCP-403, the Escalating Lighter.
+    - New in the shop: SCP-768, the Long-Range Alarm Clock.
     - New loot: SCP-677, the Unpredictable Pogo Stick. You can ride it.
     - New loot: SCP-1068, the Harmless Nuke.
     - SCP-529 tucks her front paws under her chest when she lies down, instead of holding them out in front.
