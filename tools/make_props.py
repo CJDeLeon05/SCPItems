@@ -799,8 +799,22 @@ def pogo677(out):
     box(p, (0.05, 0.004, 0.012), "pages", (230, 225, 210), T((0, 0.8, 0.0195)), r=0.001)                   # the engraved plate
     p.save(out, "scp677")
 
+def rocket1068(out):
+    """SCP-1068: a metre-long white plastic model ICBM: body tube, nose cone, four fins, engine nozzle and a fuse."""
+    p = Prop(512); white, grey, dark, fuse = (235, 235, 230), (170, 170, 165), (50, 50, 52), (150, 110, 60)
+    cyl(p, 0.028, 0.03, 0.04, "metal", dark, T((0, 0.0, 0)), seg=20, bevel=0.003)                       # nozzle
+    cyl(p, 0.045, 0.045, 0.62, "plastic", white, T((0, 0.04, 0)), seg=28, bevel=0.003)                   # first stage
+    cyl(p, 0.046, 0.046, 0.012, "plastic", grey, T((0, 0.34, 0)), seg=28)                                 # stage ring
+    cyl(p, 0.04, 0.04, 0.2, "plastic", white, T((0, 0.66, 0)), seg=28)                                    # second stage
+    cyl(p, 0.04, 0.004, 0.2, "plastic", white, T((0, 0.86, 0)), seg=28)                                   # nose cone
+    for a in (0, 90, 180, 270):
+        box(p, (0.004, 0.11, 0.07), "plastic", grey, T((0, 0.1, 0), rot=(0, a, 0)) @ T((0, 0, 0.075)), r=0.002)   # fins
+    box(p, (0.02, 0.36, 0.003), "print", (60, 60, 60), T((0, 0.45, 0.045)), r=0.001)                     # 'ATOM BUSTER' strip
+    cyl(p, 0.0025, 0.0025, 0.09, "pages", fuse, T((0.02, 0.02, 0.0), rot=(0, 0, -65)), seg=8)                # fuse, out of the nozzle
+    p.save(out, "scp1068")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

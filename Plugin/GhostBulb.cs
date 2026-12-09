@@ -42,15 +42,15 @@ namespace SCPItems
             SlAssets.Play(lights, at, null, 1f, 30f);
             GameDirector.instance.CameraImpact.ShakeDistance(4f, 2f, 10f, at, 0.2f);
             Blackouts.Begin(at, Plugin.BulbRadius.Value, Plugin.BulbSeconds.Value);
-            if (IsHost) HostConfuse(at);
+            if (IsHost) HostConfuse(at, Plugin.BulbRadius.Value);
         }
 
         /// <summary>Monsters near the bulb drop whoever they had seen, and stop to get their bearings.</summary>
-        static void HostConfuse(Vector3 at)
+        internal static void HostConfuse(Vector3 at, float radius)
         {
             var dir = EnemyDirector.instance;
             if (!dir || dir.enemiesSpawned == null) return;
-            float r2 = Plugin.BulbRadius.Value * Plugin.BulbRadius.Value;
+            float r2 = radius * radius;
             foreach (var parent in dir.enemiesSpawned)
             {
                 var e = parent ? parent.Enemy : null;

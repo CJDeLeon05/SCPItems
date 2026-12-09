@@ -113,6 +113,9 @@ namespace SCPItems
         internal static ConfigEntry<bool> PogoInLevels;
         internal static ConfigEntry<int> PogoValueMin, PogoValueMax;
         internal static ConfigEntry<float> PogoBounce;
+        internal static ConfigEntry<bool> NukeInLevels;
+        internal static ConfigEntry<int> NukeValueMin, NukeValueMax;
+        internal static ConfigEntry<float> NukeFuse, NukeRadius, NukeStun, NukeDark, NukeHeard;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -421,6 +424,7 @@ namespace SCPItems
             Try("SCP-662", Scp662.BuildAndRegister);
             Try("SCP-403", Scp403.BuildAndRegister);
             Try("SCP-677", Scp677.BuildAndRegister);
+            Try("SCP-1068", Scp1068.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-513", Scp513.BuildAndRegister);
@@ -517,6 +521,14 @@ namespace SCPItems
             PogoValueMin = Config.Bind("SCP-677", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
             PogoValueMax = Config.Bind("SCP-677", "ValueMax", 4000, "Highest value, in dollars. Takes effect after a restart.");
             PogoBounce = Config.Bind("SCP-677", "BounceMultiplier", 1f, new ConfigDescription("Multiplies how high its bounces go.", new AcceptableValueRange<float>(0.1f, 3f)));
+            NukeInLevels = Config.Bind("SCP-1068", "SpawnsInLevels", true, "SCP-1068 appears in levels as loot. Takes effect after a restart.");
+            NukeValueMin = Config.Bind("SCP-1068", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
+            NukeValueMax = Config.Bind("SCP-1068", "ValueMax", 5000, "Highest value, in dollars. Takes effect after a restart.");
+            NukeFuse = Config.Bind("SCP-1068", "FuseSeconds", 4f, "How long the fuse burns before it takes off.");
+            NukeRadius = Config.Bind("SCP-1068", "FlashRange", 15f, "How far (m) the flash dazzles monsters (they lose whoever they were after, and are stunned if they can see it). The lights go out half as far again.");
+            NukeStun = Config.Bind("SCP-1068", "StunSeconds", 4f, "How long monsters that see the flash are stunned.");
+            NukeDark = Config.Bind("SCP-1068", "LightsOutSeconds", 30f, "How long the lights stay out after the pulse.");
+            NukeHeard = Config.Bind("SCP-1068", "HeardRange", 60f, "How far (m) monsters hear the bang and come to look.");
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");
