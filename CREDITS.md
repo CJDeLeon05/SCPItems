@@ -6,6 +6,13 @@ SCP-529's model is based on "3d modelling my cat: Fripouille"
 by guillaume bolis (https://sketchfab.com/guillaume.bolis.neko), licensed under CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: recoloured, cut in half, legs split off, new eyes, rescaled.
 
+## SCP-768 model (CC BY 4.0, credit required)
+SCP-768's model is based on "Bell Alarm Clock"
+(https://sketchfab.com/3d-models/bell-alarm-clock-523c6bfc0d794ba9b4da4cbfcaa182c2)
+by stanislau.see (https://sketchfab.com/stanislau.see), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: converted with tools/convert_simple.py (y:0.15, 512 px textures),
+turned to face +z, and the glass over the dial removed.
+
 ## Also needed (CC BY-SA 3.0)
 Content from SCP: Secret Laboratory assets and the SCP Wiki is CC BY-SA 3.0.
 

@@ -52,7 +52,7 @@ namespace SCPItems
             if (Time.time < burningUntil) return false;
             heat = Mathf.Max(0f, heat - (Time.time - heatAt) / Mathf.Max(1f, Plugin.LighterCool.Value));
             heatAt = Time.time;
-            int level = Mathf.FloorToInt(heat) + 1;
+            int level = Mathf.RoundToInt(heat) + 1;   // rounded: a flick within half a cooling spell of the last goes one size up
             heat = level;
             if (level > MaxLevel)
             {
