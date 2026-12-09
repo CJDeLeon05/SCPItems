@@ -927,8 +927,17 @@ def pen485(out):
     box(p, (0.003, 0.05, 0.004), "metal", chrome, T((0, 0.085, 0.0065)), r=0.001)        # clip
     p.save(out, "scp485")
 
+def cake871(out):
+    """SCP-871: a small round sponge cake with white icing and a strawberry, on a plate."""
+    p = Prop(256)
+    cyl(p, 0.1, 0.085, 0.012, "enamel", (240, 240, 236), T(), seg=36, bevel=0.003)                 # plate
+    cyl(p, 0.065, 0.065, 0.06, "print", (225, 180, 110), T((0, 0.012, 0)), seg=32, bevel=0.004)    # sponge
+    cyl(p, 0.067, 0.067, 0.012, "plastic", (250, 248, 240), T((0, 0.068, 0)), seg=32, bevel=0.005) # icing
+    sphere(p, 0.016, "plastic", (210, 30, 40), T((0, 0.088, 0), scale=(1, 1.2, 1)), seg=14, rings=8)  # strawberry
+    p.save(out, "scp871")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261, scp485=pen485)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261, scp485=pen485, scp871=cake871)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

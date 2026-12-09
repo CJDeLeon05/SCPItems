@@ -126,6 +126,9 @@ namespace SCPItems
         internal static ConfigEntry<float> VendChance;
         internal static ConfigEntry<bool> PenInLevels;
         internal static ConfigEntry<int> PenValueMin, PenValueMax;
+        internal static ConfigEntry<bool> CakeInLevels;
+        internal static ConfigEntry<int> CakeValueMin, CakeValueMax, CakeBatch, CakeMax;
+        internal static ConfigEntry<float> CakeMinutes;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -440,6 +443,7 @@ namespace SCPItems
             Try("SCP-142", Scp142.BuildAndRegister);
             Try("SCP-261", Scp261.BuildAndRegister);
             Try("SCP-485", Scp485.BuildAndRegister);
+            Try("SCP-871", Scp871.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-513", Scp513.BuildAndRegister);
@@ -569,6 +573,12 @@ namespace SCPItems
             PenInLevels = Config.Bind("SCP-485", "SpawnsInLevels", true, "Whether SCP-485 can turn up as loot. Takes effect after a restart.");
             PenValueMin = Config.Bind("SCP-485", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");
             PenValueMax = Config.Bind("SCP-485", "ValueMax", 4000, "Highest value, in dollars. Takes effect after a restart.");
+            CakeInLevels = Config.Bind("SCP-871", "SpawnsInLevels", true, "Whether SCP-871 can turn up as loot. Takes effect after a restart.");
+            CakeValueMin = Config.Bind("SCP-871", "ValueMin", 1000, "Lowest value of the first cake, in dollars (copies are worth $1). Takes effect after a restart.");
+            CakeValueMax = Config.Bind("SCP-871", "ValueMax", 2500, "Highest value of the first cake, in dollars. Takes effect after a restart.");
+            CakeMinutes = Config.Bind("SCP-871", "MinutesBetween", 3f, "Minutes between each time it makes more of itself.");
+            CakeBatch = Config.Bind("SCP-871", "MaxPerBatch", 4, new ConfigDescription("Most copies it makes at once (1 to this, at random).", new AcceptableValueRange<int>(1, 20)));
+            CakeMax = Config.Bind("SCP-871", "MaxCopies", 30, new ConfigDescription("Most copies there can be in a level at once.", new AcceptableValueRange<int>(0, 200)));
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");
