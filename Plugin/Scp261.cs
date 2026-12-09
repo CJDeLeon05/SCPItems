@@ -12,7 +12,7 @@ namespace SCPItems
     {
         internal static PrefabRef Prefab;
         internal static readonly string[] Parts = { "scp261" };
-        internal static readonly Vector3 PlaceHalf = new Vector3(0.42f, 0.92f, 0.33f);
+        internal static readonly Vector3 PlaceHalf = new Vector3(0.42f, 0.92f, 0.35f);
         static readonly Vector3 Flap = new Vector3(-0.04f, 0.3f, 0.45f);   // in front of the drop flap (model space, before centring)
         static AudioClip coin, thunk;
         static readonly Item[] snacks = new Item[3];

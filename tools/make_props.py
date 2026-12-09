@@ -290,7 +290,9 @@ class Prop:
             d *= 0.95
         raise RuntimeError("atlas too small")
 
-    def save(self, out, name):
+    def save(self, out, name, keep=False):
+        """keep: leave the vertices where they were built (parts of one model that must line up); otherwise the
+        mesh is centred on x and z with its base at y 0."""
         S = self.atlas; pad = 3 if S >= 512 else 2
         rects, d = self.pack(pad)
         alb = np.zeros((S, S, 3)); hgt = np.zeros((S, S)); bump = np.zeros((S, S))
@@ -320,7 +322,7 @@ class Prop:
         u = (R[:, 0] + np.clip(UV[:, 0], 0, 1) * R[:, 2]) / S
         v = 1 - (R[:, 1] + (1 - np.clip(UV[:, 1], 0, 1)) * R[:, 3]) / S
         lo, hi = V.min(0), V.max(0)
-        V = V - np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+        if not keep: V = V - np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
         with open(f"{out}/{name}.mesh", "wb") as fh:
             fh.write(struct.pack("<ii", len(V), len(I)))
             for a in (V, N, np.c_[u, v]): fh.write(a.astype("<f4").tobytes())
@@ -846,7 +848,7 @@ def soaker3788(out):
     box(p, (0.062, 0.02, 0.2), "print", yellow, T((0, 0.13, 0.04)), r=0.006)                               # stripe
     p.save(out, "scp3788")
 
-SLOT_REEL_Y, SLOT_REEL_Z, SLOT_REELS_X = 1.05, 0.1, (-0.11, 0.0, 0.11)
+SLOT_REEL_Y, SLOT_REEL_Z, SLOT_REELS_X = 1.05, 0.15, (-0.11, 0.0, 0.11)
 SLOT_LEVER = (0.245, 0.98, 0.02)
 
 def slot142(out):
@@ -856,8 +858,10 @@ def slot142(out):
     p = Prop(1024)
     box(p, (0.5, 0.7, 0.45), "wood", wood, T((0, 0.35, 0)), r=0.02)                                       # stand
     box(p, (0.46, 0.62, 0.4), "enamel", black, T((0, 1.01, 0)), r=0.03)                                   # cabinet
-    box(p, (0.36, 0.13, 0.01), "glass", (180, 200, 210), T((0, SLOT_REEL_Y, 0.2)), r=0.003)                # window
-    box(p, (0.4, 0.17, 0.012), "metal", chrome, T((0, SLOT_REEL_Y, 0.196)), r=0.006)                       # window frame
+    for dy in (-1, 1):                                                                                     # window frame: bars round the reels
+        box(p, (0.4, 0.02, 0.03), "metal", chrome, T((0, SLOT_REEL_Y + dy * 0.075, 0.205)), r=0.006)
+    for dx in (-0.19, -0.055, 0.055, 0.19):
+        box(p, (0.02, 0.17, 0.03), "metal", chrome, T((dx, SLOT_REEL_Y, 0.205)), r=0.006)
     box(p, (0.3, 0.14, 0.012), "metal", chrome, T((0, 1.24, 0.196)), r=0.006)                              # top badge
     box(p, (0.22, 0.05, 0.012), "enamel", red, T((0, 1.24, 0.203)), r=0.004)
     box(p, (0.32, 0.06, 0.14), "metal", chrome, T((0, 0.78, 0.24)), r=0.01)                                # payout tray
@@ -870,7 +874,7 @@ def slot142(out):
     box(p, (0.24, 0.04, 0.012), "metal", chrome, T((0, 1.35, -0.114)), r=0.004)
     box(p, (0.24, 0.04, 0.012), "metal", chrome, T((0, 1.35, 0.074)), r=0.004)
     cyl(p, 0.03, 0.03, 0.03, "metal", chrome, T((0.23, SLOT_LEVER[1], SLOT_LEVER[2]), rot=(0, 0, -90)), seg=20)   # lever hub
-    p.save(out, "scp142_body")
+    p.save(out, "scp142_body", keep=True)
     syms = [(200, 30, 30), (230, 190, 40), (20, 20, 20), (240, 230, 60), (120, 40, 140), (40, 160, 60)]   # cherry, bell, bar, lemon, plum, 7
     for i, x in enumerate(SLOT_REELS_X):
         q = Prop(256)
@@ -878,22 +882,24 @@ def slot142(out):
         for k, col in enumerate(syms):
             a = k * 2 * np.pi / 6
             box(q, (0.05, 0.035, 0.006), "enamel", col, T((x, SLOT_REEL_Y + np.sin(a) * 0.066, SLOT_REEL_Z + np.cos(a) * 0.066), rot=(-np.degrees(a), 0, 0)), r=0.004)
-        q.save(out, "scp142_reel%d" % i)
+        q.save(out, "scp142_reel%d" % i, keep=True)
     r = Prop(256)
     cyl(r, 0.012, 0.012, 0.3, "metal", chrome, T((SLOT_LEVER[0], SLOT_LEVER[1], SLOT_LEVER[2])), seg=16)
     sphere(r, 0.035, "enamel", red, T((SLOT_LEVER[0], SLOT_LEVER[1] + 0.31, SLOT_LEVER[2])), seg=24, rings=12)
-    r.save(out, "scp142_lever")
+    r.save(out, "scp142_lever", keep=True)
 
 def vend261(out):
     """SCP-261: a Japanese-style vending machine, front along +z, 0.8 wide, 1.8 tall. Drop slot at the bottom front."""
     p = Prop(1024); white, blue, dark, glass, red = (225, 228, 232), (40, 90, 170), (30, 32, 36), (160, 190, 210), (200, 40, 40)
     box(p, (0.8, 1.8, 0.6), "enamel", white, T((0, 0.9, 0)), r=0.02)                                    # body
-    box(p, (0.62, 0.95, 0.02), "glass", glass, T((-0.04, 1.2, 0.3)), r=0.005)                              # display window
+    box(p, (0.62, 0.95, 0.02), "void", dark, T((-0.04, 1.2, 0.3)), r=0.005)                                # display, cans on show in front
     cols = [(220, 60, 50), (60, 150, 220), (240, 190, 40), (90, 180, 80), (240, 240, 240), (150, 80, 160)]
     for row in range(3):
         for i in range(6):
-            cyl(p, 0.03, 0.03, 0.12, "print", cols[(i + row) % 6], T((-0.29 + i * 0.1, 0.83 + row * 0.3, 0.25)), seg=14)   # cans on show
-            box(p, (0.04, 0.02, 0.012), "plastic", red, T((-0.29 + i * 0.1, 0.8 + row * 0.3, 0.312)), r=0.003)            # buttons
+            cyl(p, 0.03, 0.03, 0.12, "print", cols[(i + row) % 6], T((-0.29 + i * 0.1, 0.83 + row * 0.3, 0.33)), seg=14)   # cans on show
+            box(p, (0.04, 0.02, 0.012), "plastic", red, T((-0.29 + i * 0.1, 0.8 + row * 0.3, 0.37)), r=0.003)             # buttons, on a ledge
+    for row in range(3):
+        box(p, (0.62, 0.012, 0.08), "metal", (170, 170, 175), T((-0.04, 0.825 + row * 0.3, 0.34)), r=0.003)   # shelves
     box(p, (0.12, 0.5, 0.02), "metal", (170, 170, 175), T((0.33, 1.1, 0.305)), r=0.006)                    # coin panel
     box(p, (0.04, 0.08, 0.012), "void", dark, T((0.33, 1.2, 0.318)), r=0.003)                               # coin slot
     box(p, (0.8, 0.22, 0.03), "enamel", blue, T((0, 1.68, 0.3)), r=0.01)                                   # header
@@ -948,21 +954,21 @@ def jack448(out):
     for sx in (-1, 1):
         box(p, (0.004, 0.11, 0.11), "print", yellow, T((sx * 0.0755, 0.075, 0)), r=0.004)
         box(p, (0.11, 0.11, 0.004), "print", blue, T((0, 0.075, sx * 0.0755)), r=0.004)
-    p.save(out, "scp448_box")
+    p.save(out, "scp448_box", keep=True)
     p = Prop(256)
     box(p, (0.156, 0.008, 0.156), "paint", red, T((0, 0.154, 0)), r=0.003)
     sphere(p, 0.008, "metal", yellow, T((0, 0.154, 0.08)), seg=10, rings=6)
-    p.save(out, "scp448_lid")
+    p.save(out, "scp448_lid", keep=True)
     p = Prop(256)
     cx, cy, cz = JACK_CRANK
     cyl(p, 0.005, 0.005, 0.02, "metal", (190, 190, 190), T((cx + 0.02, cy, cz), rot=(0, 0, 90)), seg=10)
     box(p, (0.006, 0.05, 0.01), "metal", (190, 190, 190), T((cx + 0.022, cy + 0.022, cz)), r=0.002)
     cyl(p, 0.007, 0.007, 0.02, "wood", yellow, T((cx + 0.025, cy + 0.045, cz), rot=(0, 0, -90)), seg=12)
-    p.save(out, "scp448_crank")
+    p.save(out, "scp448_crank", keep=True)
     p = Prop(256)
     for i in range(7):
         torus(p, 0.025, 0.003, "metal", (200, 200, 200), T((0, 0.015 + i * 0.015, 0)), seg=20, side=6)
-    p.save(out, "scp448_spring")
+    p.save(out, "scp448_spring", keep=True)
     hy = JACK_HEAD_Y
     p = Prop(256)    # happy
     sphere(p, 0.045, "paint", white, T((0, hy, 0)), seg=24, rings=14)
@@ -975,7 +981,7 @@ def jack448(out):
         box(p, (0.008, 0.004, 0.004), "paint", red, T((np.sin(a) * 0.024, hy - 0.018 - np.cos(a) * 0.006 + 0.006, 0.039 + 0.003 * np.cos(a)), rot=(0, 0, np.degrees(a))), r=0.0015)  # smile
     cyl(p, 0.04, 0.0, 0.06, "paint", yellow, T((0, hy + 0.035, 0), rot=(0, 0, 12)), seg=16)    # hat
     sphere(p, 0.009, "paint", red, T((-0.012, hy + 0.094, 0)), seg=10, rings=6)
-    p.save(out, "scp448_happy")
+    p.save(out, "scp448_happy", keep=True)
     p = Prop(256)    # scary
     sphere(p, 0.047, "paint", (200, 196, 185), T((0, hy, 0), scale=(0.95, 1.1, 1)), seg=24, rings=14)
     for sx in (-1, 1):
@@ -986,7 +992,7 @@ def jack448(out):
         for row, yy in ((1, -0.01), (-1, -0.03)):
             box(p, (0.004, 0.008, 0.004), "paint", white, T((-0.02 + k * 0.008, hy + yy + row * -0.003, 0.045), rot=(0, 0, 0)), r=0.001)  # teeth
     cyl(p, 0.04, 0.0, 0.06, "paint", (60, 30, 50), T((0, hy + 0.035, 0), rot=(0, 0, -18)), seg=16)                 # tattered hat
-    p.save(out, "scp448_scary")
+    p.save(out, "scp448_scary", keep=True)
 
 ALL = dict(
            scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261, scp485=pen485, scp871=cake871, scp448=jack448)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py

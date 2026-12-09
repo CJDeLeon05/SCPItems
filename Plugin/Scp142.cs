@@ -18,7 +18,7 @@ namespace SCPItems
         internal static readonly Vector3 PlaceHalf = new Vector3(0.27f, 0.69f, 0.28f);
         // Where things are in the model (tools/make_props.py slot142), before it is centred.
         static readonly float[] ReelX = { -0.11f, 0f, 0.11f };
-        const float ReelY = 1.05f, ReelZ = 0.1f;
+        const float ReelY = 1.05f, ReelZ = 0.15f;
         static readonly Vector3 LeverAt = new Vector3(0.245f, 0.98f, 0.02f);
         static readonly Vector3 Hopper = new Vector3(0f, 1.43f, -0.02f), HopperHalf = new Vector3(0.12f, 0.08f, 0.1f);   // just above the tray
         static readonly Vector3 Payout = new Vector3(0f, 0.86f, 0.3f);
