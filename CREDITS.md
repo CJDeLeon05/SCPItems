@@ -124,3 +124,12 @@ CC BY-SA 3.0 (http://creativecommons.org/licenses/by-sa/3.0/):
 - SCP-789-J: the toilet cut out of the WC room GFX/map/room2toilets_opt.rmesh with its texture GFX/map/metal.jpg
   (tools/convert_789.py), and the voice SFX/SCP/Joke/789J.ogg (made 16 dB louder).
 Sounds made mono 24 kHz.
+
+## Freesound recordings (CC0)
+All CC0 (creativecommons.org/publicdomain/zero/1.0), cut, looped where they loop, made mono 24 kHz:
+- SCP-768's ring: "Twin Bell Alarm Clock Continuous Ringing" by cryptidcat (freesound.org/people/cryptidcat/sounds/743963/).
+- SCP-768's tick: "Clock Ticks (Loopable!)" by se2001 (freesound.org/people/se2001/sounds/511967/).
+- SCP-3788's spray: "Electric Water Gun Shooting (Full)" by G.M_Isaac (freesound.org/people/G.M_Isaac/sounds/864441/).
+- SCP-403's flick: "FIREIgn_Zippo Strike Close_MC.wav" by magnuscarlssen (freesound.org/people/magnuscarlssen/sounds/700894/).
+- SCP-403's flame: "fire-whoosh.wav" by hnhnh (freesound.org/people/hnhnh/sounds/244926/).
+- SCP-1068's launch: "Bottle_Rocket_3.wav" by Duesenbert (freesound.org/people/Duesenbert/sounds/404434/).

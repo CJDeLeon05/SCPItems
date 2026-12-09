@@ -47,7 +47,7 @@ namespace SCPItems
 
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
-            if (!pump) { pump = Pump(); spray = Spray(); }
+            if (!pump) { pump = Pump(); spray = SlAssets.LoadSound("scp3788_spray"); }   // a real water gun (CC0, G.M_Isaac on Freesound)
             SlAssets.Play(pump, transform.position, transform, 0.7f, 10f);
             var src = SlAssets.Loop(spray, transform, 0.75f, 18f);
             Destroy(src.gameObject, Plugin.SoakerSeconds.Value + 0.1f);

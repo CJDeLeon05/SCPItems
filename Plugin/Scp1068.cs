@@ -134,9 +134,9 @@ namespace SCPItems
         public void LaunchRPC(PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            if (!launch) { launch = Launch(); motor = Motor(); }
+            if (!launch) { launch = SlAssets.LoadSound("scp1068_launch"); motor = Motor(); }   // a real bottle rocket (CC0, Duesenbert on Freesound)
             SlAssets.Play(launch, transform.position, transform, 0.9f, 25f);
-            roar = SlAssets.Loop(motor, transform, 0.8f, 25f);
+            roar = SlAssets.Loop(motor, transform, 0.45f, 25f);
             if (sparks) SlFx.Set(sparks, false);
             burnLeft = Burn;
             // The exhaust, out of the tail (the rocket's -y).

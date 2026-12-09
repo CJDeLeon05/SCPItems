@@ -17,7 +17,7 @@ namespace SCPItems
         static readonly float[] Reach = { 0f, 3f, 4.5f, 6f, 7.5f, 9.5f };                  // metres, by level
         static readonly float[] BurnSeconds = { 0f, 0.8f, 1f, 1.25f, 1.5f, 1.9f };
         static readonly int[] EnemyDps = { 0, 45, 75, 110, 150, 220 };                      // damage per second in the flame
-        static AudioClip flick;
+        static AudioClip flick, whoosh;
         static readonly AudioClip[] roar = new AudioClip[MaxLevel + 1];
 
         float heat, heatAt;   // host: how worked up it is (a level a flick, cooling by CoolSeconds a level)
@@ -116,7 +116,7 @@ namespace SCPItems
 
         protected override void OnUsed(PlayerAvatar player, int level, bool gone)
         {
-            if (!flick) flick = Flick();
+            if (!flick) { flick = SlAssets.LoadSound("scp403_flick"); whoosh = SlAssets.LoadSound("scp403_whoosh"); }   // a real Zippo and a real fire whoosh (CC0, magnuscarlssen and hnhnh on Freesound)
             SlAssets.Play(flick, transform.position, transform, 0.7f, 10f);
             if (level > MaxLevel)
             {
@@ -130,9 +130,18 @@ namespace SCPItems
                 }
                 return;
             }
-            if (!roar[level]) roar[level] = Roar(level);
-            SlAssets.Play(roar[level], transform.position, transform, 0.45f + 0.11f * level, 10f + 3f * level);
+            // The whoosh, deeper and louder the bigger the flame, cut off as the flame dies.
+            var src = SlAssets.Loop(whoosh, transform, 0.5f + 0.1f * level, 10f + 3f * level);
+            src.loop = false; src.pitch = 1.2f - 0.1f * level;
+            StartCoroutine(FadeOut(src, BurnSeconds[level]));
             StartCoroutine(Flame(player, level));
+        }
+
+        static IEnumerator FadeOut(AudioSource src, float after)
+        {
+            yield return new WaitForSeconds(after);
+            for (float v = src ? src.volume : 0f; src && v > 0f; v -= Time.deltaTime * 2.5f) { src.volume = v; yield return null; }
+            if (src) Destroy(src.gameObject);
         }
 
         /// <summary>Every game: the jet of flame, following where the holder looks, for as long as it burns.</summary>

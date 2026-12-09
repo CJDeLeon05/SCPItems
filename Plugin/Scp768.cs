@@ -42,7 +42,7 @@ namespace SCPItems
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
             ringsAt = Time.time + Plugin.ClockDelay.Value;
-            if (!tick) tick = Tick();
+            if (!tick) tick = SlAssets.LoadSound("scp768_tick");   // a real clock (CC0, se2001 on Freesound)
             var src = SlAssets.Loop(tick, transform, 0.45f, 6f);
             Destroy(src.gameObject, Plugin.ClockDelay.Value);
         }
@@ -105,17 +105,18 @@ namespace SCPItems
             if (!SemiFunc.MasterOnlyRPC(info)) return;
             ringsAt = -1f;
             float secs = Plugin.ClockRingSeconds.Value;
-            if (!bell) bell = Bell();
+            if (!bell) bell = SlAssets.LoadSound("scp768_ring");   // a real twin-bell alarm clock (CC0, cryptidcat on Freesound)
             var own = SlAssets.Loop(bell, transform, 0.9f, 25f);
             Destroy(own.gameObject, secs);
             for (int i = 0; i + 2 < flat.Length; i += 3)
             {
                 var at = new Vector3(flat[i], flat[i + 1], flat[i + 2]);
                 int kind = i / 3 % alarms.Length;
-                if (!alarms[kind]) alarms[kind] = Alarm(kind);
+                if (!alarms[kind]) alarms[kind] = kind == 0 ? bell : Alarm(kind);
                 var go = new GameObject("SCP-768 Alarm"); go.transform.position = at;
                 var src = SlAssets.Loop(alarms[kind], go.transform, 0.8f, 30f);
                 src.time = Random.Range(0f, alarms[kind].length * 0.9f);   // not all in step
+                if (kind == 0) src.pitch = Random.Range(0.7f, 0.85f);      // bigger, deeper bells than the clock's
                 Destroy(go, secs + Random.Range(-1.5f, 1.5f));
             }
             var me = PlayerController.instance;
