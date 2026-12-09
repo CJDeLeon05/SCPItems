@@ -13,10 +13,13 @@ namespace SCPItems
     internal class Scp1068 : HeldLoot
     {
         internal static readonly string[] Parts = { "scp1068" };
-        static AudioClip hiss, launch, bang;
+        static AudioClip hiss, launch, bang, motor;
         bool lit, flying, done;
-        float flightLeft;
-        ParticleSystem sparks;
+        float flightTime, burnLeft = -1f;   // flightTime: host; burnLeft: every game, motor time left
+        ParticleSystem sparks, fire, core, smoke;
+        Light glow;
+        AudioSource roar;
+        const float Burn = 1.6f, Thrust = 38f;
 
         protected override string Hint => lit ? "SCP-1068: the fuse is lit!" : Build.UseTag("SCP-1068");
         protected override bool Usable => !lit;
@@ -67,11 +70,8 @@ namespace SCPItems
                 if (g && g.playerAvatar) g.playerAvatar.physGrabber.OverrideGrabRelease(photonView.ViewID, 1f);
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(LaunchRPC), RpcTarget.All);
             else LaunchRPC();
-            flying = true; flightLeft = 1.4f;
-            physGrabObject.OverrideIndestructible(3f);
-            var rb = physGrabObject.rb;
-            rb.angularVelocity = Vector3.zero;
-            rb.rotation = Quaternion.FromToRotation(transform.up, Vector3.up) * rb.rotation;   // stood up straight for take-off
+            flying = true; flightTime = 0f;
+            physGrabObject.OverrideIndestructible(4f);
         }
 
         void FixedUpdate()
@@ -79,13 +79,22 @@ namespace SCPItems
             if (!flying || !IsHost || !physGrabObject || done) return;
             var rb = physGrabObject.rb;
             physGrabObject.OverrideIndestructible(0.5f);
-            rb.AddForce(transform.up * 60f, ForceMode.Acceleration);   // the motor
-            rb.linearVelocity = Vector3.ClampMagnitude(rb.linearVelocity, 30f);
-            flightLeft -= Time.fixedDeltaTime;
-            // Goes off at the top of its flight, or when it hits the ceiling.
-            bool hit = Physics.Raycast(rb.position, rb.linearVelocity.normalized, 0.6f + rb.linearVelocity.magnitude * Time.fixedDeltaTime,
-                LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore) && flightLeft < 1.3f;
-            if (flightLeft <= 0f || hit) Detonate();
+            flightTime += Time.fixedDeltaTime;
+            Vector3 v = rb.linearVelocity;
+            if (flightTime < Burn)
+            {
+                // The motor pushes along the rocket, whichever way it's pointing: laid on its side, it goes sideways.
+                rb.AddForce(transform.up * Thrust, ForceMode.Acceleration);
+                rb.AddTorque(Random.insideUnitSphere * 0.6f, ForceMode.Acceleration);   // a model rocket's wobble
+            }
+            // The fins turn its nose into the wind once it's moving.
+            if (v.magnitude > 3f) rb.AddTorque(Vector3.Cross(transform.up, v.normalized) * 14f - rb.angularVelocity * 2f, ForceMode.Acceleration);
+            rb.linearVelocity = Vector3.ClampMagnitude(rb.linearVelocity, 28f);
+            // Goes off once it stops climbing after the motor burns out, when it hits something, or after 3.5 s whatever happens.
+            bool hit = flightTime > 0.25f && v.sqrMagnitude > 1f && Physics.Raycast(rb.position, v.normalized, 0.5f + v.magnitude * Time.fixedDeltaTime,
+                LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore);
+            bool apex = flightTime > Burn && v.y < 0.5f;
+            if (hit || apex || flightTime > 3.5f) Detonate();
         }
 
         void Detonate()
@@ -125,15 +134,48 @@ namespace SCPItems
         public void LaunchRPC(PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            if (!launch) launch = Launch();
+            if (!launch) { launch = Launch(); motor = Motor(); }
             SlAssets.Play(launch, transform.position, transform, 0.9f, 25f);
-            if (sparks)
+            roar = SlAssets.Loop(motor, transform, 0.8f, 25f);
+            if (sparks) SlFx.Set(sparks, false);
+            burnLeft = Burn;
+            // The exhaust, out of the tail (the rocket's -y).
+            var tail = new GameObject("SCP-1068 Exhaust").transform;
+            tail.SetParent(transform, false);
+            tail.localPosition = new Vector3(0f, 0.02f, 0f); tail.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            fire = SlFx.Make(tail, "SCP-1068 Exhaust", new SlFx.Spec
             {
-                var main = sparks.main; main.startSpeed = new ParticleSystem.MinMaxCurve(3f, 6f);
-                var em = sparks.emission; em.rateOverTime = 220f;
-                sparks.transform.localPosition = Vector3.zero; sparks.transform.localRotation = Quaternion.Euler(180f, 0f, 0f);
-            }
+                tex = "fx_glow", lifeMin = 0.12f, lifeMax = 0.25f, speedMin = 4f, speedMax = 7f, sizeMin = 0.14f, sizeMax = 0.28f,
+                colorA = new Color(1f, 0.45f, 0.08f), colorB = new Color(1f, 0.75f, 0.3f), rate = 180f, loop = true, world = true, radius = 0.02f, angle = 8f, grow = true,
+            });
+            core = SlFx.Make(tail, "SCP-1068 Exhaust Core", new SlFx.Spec
+            {
+                tex = "fx_glow", lifeMin = 0.06f, lifeMax = 0.12f, speedMin = 2f, speedMax = 4f, sizeMin = 0.08f, sizeMax = 0.14f,
+                colorA = new Color(1f, 0.95f, 0.75f), rate = 120f, loop = true, world = true, radius = 0.01f, angle = 4f, shrink = true,
+            });
+            smoke = SlFx.Make(tail, "SCP-1068 Smoke", new SlFx.Spec
+            {
+                tex = "fx_glow", lifeMin = 0.9f, lifeMax = 1.6f, speedMin = 0.5f, speedMax = 1.5f, sizeMin = 0.25f, sizeMax = 0.5f,
+                colorA = new Color(0.35f, 0.33f, 0.3f, 0.6f), colorB = new Color(0.25f, 0.24f, 0.22f, 0.5f), rate = 70f, loop = true, world = true, radius = 0.03f, angle = 15f, grow = true, gravity = -0.03f,
+            });
+            glow = SlFx.Glow(tail, new Color(1f, 0.55f, 0.2f), 6f);
+            glow.intensity = 3f;
         }
+
+        protected override void Update()
+        {
+            base.Update();
+            if (burnLeft < 0f) return;
+            burnLeft -= Time.deltaTime;
+            if (glow) glow.intensity = burnLeft > 0f ? 2.5f + Random.value : 0f;
+            if (burnLeft > 0f) return;
+            burnLeft = -1f;
+            SlFx.Set(fire, false); SlFx.Set(core, false);   // the smoke trails off a moment longer
+            StartCoroutine(StopSmoke());
+            if (roar) Destroy(roar.gameObject, 0.1f);
+        }
+
+        IEnumerator StopSmoke() { yield return new WaitForSeconds(0.3f); SlFx.Set(smoke, false); }
 
         [PunRPC]
         public void BoomRPC(Vector3 at, PhotonMessageInfo info = default)
@@ -183,6 +225,9 @@ namespace SCPItems
 
         /// <summary>The motor catching and roaring away.</summary>
         static AudioClip Launch() => Noise("SCP-1068 launch", 1.6f, (t, x) => x * 7f * Mathf.Min(1f, t / 0.05f) * Mathf.Exp(-t * 1.2f), 0.18f, 1069);
+
+        /// <summary>The motor burning (loops).</summary>
+        static AudioClip Motor() => Noise("SCP-1068 motor", 1f, (t, x) => x * 6f * (0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 23f * t)), 0.25f, 1071);
 
         /// <summary>The atom bomb: a crack, then a long, deep rumble.</summary>
         static AudioClip Bang() => Noise("SCP-1068 bang", 5f, (t, x) => x * 14f * (t < 0.08f ? 2f : 1f) * Mathf.Exp(-t * 0.8f)

@@ -396,6 +396,8 @@ namespace SCPItems
             harmony.PatchAll(typeof(Scp714.PeeperPatch));
             harmony.PatchAll(typeof(Scp714.TiredPatch));
             harmony.PatchAll(typeof(Scp677.BouncePatch));
+            harmony.PatchAll(typeof(Scp677.NoWalkPatch));
+            harmony.PatchAll(typeof(Com45Burst.Patch));
             Scp714.PatchSlender(harmony);
 
             try { CapBuilder.BuildAndRegister(); }
@@ -478,9 +480,9 @@ namespace SCPItems
             HidDamageMult = Config.Bind("Micro H.I.D.", "DamageMultiplier", 2.5f, "Beam damage as a multiple of the photon blaster's. Takes effect after a restart.");
             A7DamageMult = Config.Bind("A7", "DamageMultiplier", 1.5f, "Bullet damage to monsters as a multiple of the handgun's. Only from SCP-914 (put a handgun in on Fine). Takes effect after a restart.");
             A7CooldownMult = Config.Bind("A7", "FireDelayMultiplier", 0.45f, "Time between shots as a multiple of the handgun's (lower = faster). Takes effect after a restart.");
-            Com45DamageMult = Config.Bind("COM-45", "DamageMultiplier", 1.3f, "Pellet damage to monsters as a multiple of the shotgun's. Only from SCP-914 (put a shotgun in on Fine). Takes effect after a restart.");
+            Com45DamageMult = Config.Bind("COM-45", "DamageMultiplier", 1.3f, "Damage to monsters, as a multiple of the shotgun's (a whole three-round burst does about what one shotgun blast does). Only from SCP-914 (put a shotgun in on Fine). Takes effect after a restart.");
             A7PlayerDamageMult = Config.Bind("A7", "PlayerDamageMultiplier", 1f, "Bullet damage to players as a multiple of the handgun's. Takes effect after a restart.");
-            Com45PlayerDamageMult = Config.Bind("COM-45", "PlayerDamageMultiplier", 1f, "Pellet damage to players as a multiple of the shotgun's. Takes effect after a restart.");
+            Com45PlayerDamageMult = Config.Bind("COM-45", "PlayerDamageMultiplier", 1f, "Damage to players, as a multiple of the shotgun's (per burst, as above). Takes effect after a restart.");
 
             PotInLevels = Config.Bind("SCP-019", "SpawnsInLevels", true, "SCP-019 appears in levels as loot. Takes effect after a restart.");
             PotValueMin = Config.Bind("SCP-019", "ValueMin", 8000, "Lowest value, in dollars. Takes effect after a restart.");
@@ -538,7 +540,7 @@ namespace SCPItems
             LighterPriceMax = Config.Bind("SCP-403", "PriceMax", 5000, "Highest shop price, in dollars. Takes effect after a restart.");
             LighterFlicks = Config.Bind("SCP-403", "FlicksPerCharge", 10, new ConfigDescription("Flicks per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
             LighterCool = Config.Bind("SCP-403", "CoolSeconds", 10f, "How long (seconds) it takes to cool down by one flame size when left alone.");
-            LighterDamage = Config.Bind("SCP-403", "DamageMultiplier", 1f, "Multiplies the flame's damage (6, 18, 40, 70 and 120 to monsters by size; other players take about a third).");
+            LighterDamage = Config.Bind("SCP-403", "DamageMultiplier", 1f, "Multiplies the flame's damage (45, 75, 110, 150 and 220 a second to monsters, by size; other players take about a third).");
             LighterBlastDamage = Config.Bind("SCP-403", "BlastDamage", 60, "Damage to players when it goes off in your hand (monsters take the game's grenade damage).");
             PogoInLevels = Config.Bind("SCP-677", "SpawnsInLevels", true, "SCP-677 appears in levels as loot. Takes effect after a restart.");
             PogoValueMin = Config.Bind("SCP-677", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");

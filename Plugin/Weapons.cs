@@ -313,7 +313,7 @@ namespace SCPItems
             const string basePath = "Items/Item Gun Shotgun";
             var info = BaseInfo(basePath, 1.5f, 30000, 45000);
             var go = Shop("Item COM-45", "COM-45",
-                "A three-barrelled pistol, somehow out of SCP-914. Fires like a shotgun.", basePath, info);
+                "A three-barrelled pistol, somehow out of SCP-914. Fires three-round bursts.", basePath, info);
             var gun = go.GetComponent<ItemGun>();
             if (!gun) throw new System.Exception("The shotgun has no ItemGun. The game may have been updated.");
             const float scale = 1.3f;
@@ -327,13 +327,20 @@ namespace SCPItems
             Icon(go, local);
             if (gun.gunMuzzle) gun.gunMuzzle.localPosition = new Vector3(0f, bottom.y + size.y * 0.78f, bottom.z + size.z / 2f + 0.01f);
 
-            gun.shootCooldown *= 0.75f;
-            gun.gunRandomSpread *= 0.85f;
+            // Like SL's: a three-round burst a pull, single bullets instead of the shotgun's pellets. A burst costs what a
+            // shotgun blast did and, all three hitting, does about the same damage.
+            int pellets = Mathf.Max(1, gun.numberOfBullets);
+            gun.numberOfBullets = 1;
+            gun.gunRandomSpread = 1.5f;
+            gun.batteryDrain /= Com45Burst.Shots;
+            gun.gunRecoilForce *= 0.6f;
             SetSound(gun.soundShoot, "com45_fire", 0.8f);
             SetSound(gun.soundShootGlobal, "com45_fire", 0.45f);
             if (gun.soundShoot != null) gun.soundShoot.Pitch = 0.75f;
             if (gun.soundShootGlobal != null) gun.soundShootGlobal.Pitch = 0.75f;
-            CloneBullet(gun, "COM-45 Pellet", Plugin.Com45DamageMult.Value, Plugin.Com45PlayerDamageMult.Value, new Color(0.7f, 0.85f, 1f));
+            float perShot = pellets / (float)Com45Burst.Shots;
+            CloneBullet(gun, "COM-45 Round", Plugin.Com45DamageMult.Value * perShot, Plugin.Com45PlayerDamageMult.Value * perShot, new Color(0.7f, 0.85f, 1f));
+            go.AddComponent<Com45Burst>();
             go.AddComponent<GunEquipSound>().clip = "com45_pump";
             SecretItem(go);
             Build.Register(go, "COM-45");
@@ -819,6 +826,45 @@ namespace SCPItems
             bool held = pgo && pgo.grabbed;
             if (held && !was) SlAssets.Play(SlAssets.LoadSoundCached(clip), transform.position, transform, 0.6f, 10f);
             was = held;
+        }
+    }
+
+    /// <summary>
+    /// COM-45: each pull of the trigger fires a burst of three. The game fires the first shot; the host follows it with
+    /// two more, a moment apart, through the game's own shot (so everyone sees and hears each one).
+    /// </summary>
+    internal class Com45Burst : MonoBehaviour
+    {
+        internal const int Shots = 3;
+        const float Gap = 0.08f;
+        ItemGun gun; PhotonView view; ItemBattery battery;
+        bool following;
+
+        void Awake() { gun = GetComponent<ItemGun>(); view = GetComponent<PhotonView>(); battery = GetComponent<ItemBattery>(); }
+
+        System.Collections.IEnumerator Burst()
+        {
+            for (int i = 1; i < Shots; i++)
+            {
+                yield return new WaitForSeconds(Gap);
+                if (!gun || (battery && battery.batteryLife <= 0f)) yield break;
+                following = true;
+                if (SemiFunc.IsMultiplayer()) view.RPC("ShootRPC", RpcTarget.All);
+                else gun.ShootRPC();
+                following = false;
+            }
+        }
+
+        [HarmonyLib.HarmonyPatch(typeof(ItemGun), nameof(ItemGun.ShootRPC))]
+        internal static class Patch
+        {
+            [HarmonyLib.HarmonyPostfix]
+            static void After(ItemGun __instance)
+            {
+                if (!SemiFunc.IsMasterClientOrSingleplayer()) return;
+                var b = __instance.GetComponent<Com45Burst>();
+                if (b && !b.following) b.StartCoroutine(b.Burst());
+            }
         }
     }
 }

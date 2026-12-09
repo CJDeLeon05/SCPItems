@@ -5,17 +5,23 @@ using UnityEngine;
 namespace SCPItems
 {
     /// <summary>
-    /// SCP-677, the unpredictable pogo stick. Loot. Hold it and press [E] to hop on: every bounce goes to a random
-    /// height, from barely off the floor to way up high. [E] again to hop off (it's in your hands again).
-    /// The host carries the stick under the rider's feet; the rider's own game does the bouncing.
+    /// SCP-677, the unpredictable pogo stick. Loot. Hold it and press [E] to hop on. It bounces on its own; you steer
+    /// by leaning it with WASD, and you go the way it leans. Lean too far and you're thrown off. How high each bounce
+    /// goes is up to the stick: mostly hops, sometimes much more. Hold jump as it lands for a bigger one.
+    /// [E] again to hop off. The rider's own game does the bouncing and sends the lean, so the host can tilt the stick.
     /// </summary>
     internal class Scp677 : HeldLoot
     {
         internal static readonly string[] Parts = { "scp677" };
-        static AudioClip boing;
+        static AudioClip boing, thud;
         PlayerAvatar rider;           // every game
         static Scp677 riding;          // the stick the local player is on
-        float bounceCooldown, getOffCooldown;
+        float getOffCooldown;
+        // The rider's game: the lean (a horizontal vector: tan of the angle, toward where it leans), and the landing.
+        Vector3 lean; float squash = -1f, landVy, leanSent;
+        // Every game: the lean as last sent (the host tilts the stick by it) and how far the spring is pressed.
+        Vector3 shownLean; float shownSquash;
+        const float Peg = 0.3f, SquashTime = 0.14f, MaxLean = 0.78f;   // footpegs 0.3 m up the stick; thrown off past ~38 degrees
         Collider[] cols;
 
         protected override string Hint => Build.UseTag("SCP-677");
@@ -51,7 +57,7 @@ namespace SCPItems
             Ghost(rider);
             if (rider && rider.isLocal)
             {
-                riding = this; bounceCooldown = 0.3f; getOffCooldown = 0.6f;
+                riding = this; getOffCooldown = 0.6f; lean = Vector3.zero; squash = -1f;
                 if (rider.physGrabber) rider.physGrabber.ReleaseObject(photonView.ViewID, 0.5f);
             }
             else if (riding == this) riding = null;
@@ -86,7 +92,16 @@ namespace SCPItems
             base.Update();
             if (riding != this) return;
             if (getOffCooldown > 0f) getOffCooldown -= Time.deltaTime;
-            if (ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "SCP-677 <color=#FFFFFF>[" + SemiFunc.InputDisplayReplaceTags("[interact]") + "]</color> to hop off");
+            if (ItemInfoUI.instance && UseItem.ShowingNow == null)
+                ItemInfoUI.instance.ItemInfoText(null, "SCP-677: lean with WASD, <color=#FFFFFF>[" + SemiFunc.InputDisplayReplaceTags("[interact]") + "]</color> to hop off");
+            // Send the lean so everyone sees the stick tilt.
+            if ((leanSent -= Time.deltaTime) <= 0f)
+            {
+                leanSent = 0.07f;
+                float sq = squash >= 0f ? Mathf.Sin(squash / SquashTime * Mathf.PI) : 0f;
+                if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(LeanRPC), RpcTarget.Others, lean, sq);
+                shownLean = lean; shownSquash = sq;
+            }
             var pc = PlayerController.instance;
             bool fell = !rider || rider.isDisabled || (rider.tumble && rider.isTumbling);
             if (fell || (getOffCooldown <= 0f && pc && SemiFunc.InputDown(InputKey.Interact)))
@@ -106,22 +121,44 @@ namespace SCPItems
             // Under the rider's feet, upright, turned the way they face.
             physGrabObject.OverrideKinematic(0.2f);
             physGrabObject.OverrideIndestructible(0.5f);
+            // Tilted by the rider's lean, the pegs at their feet, the spring pressed in as it lands.
             Vector3 look = rider.transform.forward; look.y = 0f;
-            var rot = Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look : Vector3.forward);
-            physGrabObject.rb.MovePosition(rider.transform.position + Vector3.down * 0.05f + rot * new Vector3(0f, 0f, 0.12f));
+            var yaw = Quaternion.LookRotation(look.sqrMagnitude > 0.01f ? look : Vector3.forward);
+            Vector3 axis = (Vector3.up + shownLean).normalized;
+            var rot = Quaternion.FromToRotation(Vector3.up, axis) * yaw;
+            Vector3 feet = rider.transform.position + yaw * new Vector3(0f, 0f, 0.1f);
+            physGrabObject.rb.MovePosition(feet - axis * (Peg - 0.1f * shownSquash));
             physGrabObject.rb.MoveRotation(rot);
         }
 
         void OnDisable() { if (riding == this) riding = null; }
 
+        [PunRPC]
+        public void LeanRPC(Vector3 l, float sq, PhotonMessageInfo info = default)
+        {
+            if (SemiFunc.IsMultiplayer() && (!rider || rider.photonView.Owner != info.Sender)) return;
+            shownLean = Vector3.ClampMagnitude(new Vector3(l.x, 0f, l.z), 1f); shownSquash = Mathf.Clamp01(sq);
+        }
+
         // ------------------------------------------------------------------ bouncing (the rider's game)
 
-        /// <summary>A random bounce: mostly hops, sometimes big, now and then enormous.</summary>
-        static float BounceSpeed()
+        /// <summary>How fast a bounce leaves the ground: mostly ordinary hops, sometimes big, now and then enormous.</summary>
+        static float BounceSpeed(bool jump)
         {
-            float r = Random.value, mult = Plugin.PogoBounce.Value;
-            float h = r < 0.55f ? Random.Range(0.05f, 0.8f) : r < 0.85f ? Random.Range(0.8f, 2.5f) : r < 0.97f ? Random.Range(2.5f, 6f) : Random.Range(6f, 14f);
-            return Mathf.Sqrt(2f * 9.81f * h * mult) * 1.15f;   // the game's own gravity pulls a bit harder than Earth's
+            float r = Random.value, mult = Plugin.PogoBounce.Value * (jump ? 1.6f : 1f);
+            float h = r < 0.6f ? Random.Range(0.35f, 0.9f) : r < 0.88f ? Random.Range(0.9f, 2f) : r < 0.98f ? Random.Range(2f, 4.5f) : Random.Range(4.5f, 9f);
+            return Mathf.Sqrt(2f * 20f * h * mult);   // the game's gravity is 20
+        }
+
+        /// <summary>The rider can't walk while on the stick: the stick does the moving.</summary>
+        [HarmonyPatch(typeof(PlayerController), "FixedUpdate")]
+        internal static class NoWalkPatch
+        {
+            [HarmonyPrefix]
+            static void Before(PlayerController __instance)
+            {
+                if (riding && __instance == PlayerController.instance) __instance.InputDisable(0.1f);
+            }
         }
 
         [HarmonyPatch(typeof(PlayerController), "FixedUpdate")]
@@ -134,25 +171,93 @@ namespace SCPItems
                 if (!s || __instance != PlayerController.instance || !__instance.rb || __instance.rb.isKinematic) return;
                 var cc = __instance.CollisionController;
                 if (!cc) return;
-                cc.fallDistance = 0f;   // no hard landings while on the stick
-                if (s.bounceCooldown > 0f) { s.bounceCooldown -= Time.fixedDeltaTime; return; }
-                if (!cc.Grounded) return;
-                var rb = __instance.rb;
-                float up = BounceSpeed();
-                rb.linearVelocity = new Vector3(rb.linearVelocity.x, up, rb.linearVelocity.z);
-                cc.GroundedDisableTimer = 0.15f;
-                cc.fallDistance = 0f;
-                s.bounceCooldown = 0.2f;
-                if (SemiFunc.IsMultiplayer()) s.photonView.RPC(nameof(BoingRPC), RpcTarget.All, up);
-                else s.BoingRPC(up);
+                s.Step(__instance, cc, Time.fixedDeltaTime);
             }
+        }
+
+        /// <summary>The rider's game, every physics step: lean, fall, land, spring.</summary>
+        void Step(PlayerController pc, PlayerCollisionController cc, float dt)
+        {
+            var rb = pc.rb;
+            cc.fallDistance = 0f;   // no hard landings while on the stick
+            // Lean with WASD, relative to where you look. Left alone it slowly rights itself; past MaxLean you're off.
+            var cam = Camera.main ? Camera.main.transform : pc.transform;
+            Vector3 fwd = cam.forward; fwd.y = 0f; fwd.Normalize();
+            Vector3 right = Vector3.Cross(Vector3.up, fwd);
+            Vector3 input = fwd * SemiFunc.InputMovementY() + right * SemiFunc.InputMovementX();
+            if (input.sqrMagnitude > 0.01f) lean += Vector3.ClampMagnitude(input, 1f) * 0.85f * dt;
+            else lean = Vector3.MoveTowards(lean, Vector3.zero, 0.12f * dt);
+            if (lean.magnitude > MaxLean) { ThrowOff(); return; }
+            Vector3 axis = (Vector3.up + lean).normalized;
+
+            Vector3 v = rb.linearVelocity;
+            if (cc.Grounded) v.y -= 20f * dt;   // the game only pulls you down while you're off the ground
+            if (squash < 0f)
+            {
+                // In the air: does the tip reach the floor?
+                if (v.y < 0f && Physics.Raycast(pc.transform.position + axis * 0.3f, -axis, out var hit, 0.3f + Peg + 0.05f,
+                        SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore) && hit.distance - 0.3f <= Peg)
+                {
+                    squash = 0f; landVy = v.y;
+                    lean += lean * 0.12f + new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * 0.04f;   // every landing knocks it about a little
+                    if (GameDirector.instance) GameDirector.instance.CameraImpact.ShakeDistance(Mathf.Clamp(-landVy * 0.25f, 0.5f, 4f), 1f, 6f, pc.transform.position, 0.1f);
+                    if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(BoingRPC), RpcTarget.All, 0f);
+                    else BoingRPC(0f);
+                }
+            }
+            if (squash >= 0f)
+            {
+                // Pressing the spring: you sink and slow, then it throws you off along the stick.
+                squash += dt;
+                float k = squash / SquashTime;
+                v = new Vector3(v.x * 0.7f, Mathf.Lerp(landVy, 0f, k) + 20f * dt, v.z * 0.7f);   // cancel the game's pull while pressed
+                if (k >= 1f)
+                {
+                    squash = -1f;
+                    float up = BounceSpeed(SemiFunc.InputHold(InputKey.Jump));
+                    v = axis * up;
+                    cc.GroundedDisableTimer = 0.15f;
+                    if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(BoingRPC), RpcTarget.All, up);
+                    else BoingRPC(up);
+                }
+            }
+            rb.linearVelocity = v;
+        }
+
+        void ThrowOff()
+        {
+            var me = rider;
+            squash = -1f;
+            if (me && me.tumble)
+            {
+                me.tumble.TumbleRequest(true, false);
+                me.tumble.TumbleOverrideTime(1.5f);
+                me.tumble.TumbleForce(lean.normalized * 5f + Vector3.up * 2f);
+            }
+            lean = Vector3.zero;
         }
 
         [PunRPC]
         public void BoingRPC(float speed, PhotonMessageInfo info = default)
         {
-            if (!boing) boing = Boing();
-            SlAssets.Play(boing, transform.position, null, Mathf.Clamp(0.35f + speed * 0.04f, 0.35f, 0.9f), 14f);
+            if (!SemiFunc.MasterOnlyRPC(info) && SemiFunc.IsMultiplayer() && (!rider || rider.photonView.Owner != info.Sender)) return;
+            if (!boing) { boing = Boing(); thud = Thud(); }
+            if (speed <= 0f) SlAssets.Play(thud, transform.position, null, 0.6f, 12f);   // the tip hitting the floor
+            else SlAssets.Play(boing, transform.position, null, Mathf.Clamp(0.4f + speed * 0.04f, 0.4f, 0.9f), 14f);
+        }
+
+        /// <summary>The rubber tip hitting the floor and the spring creaking in.</summary>
+        static AudioClip Thud()
+        {
+            int rate = 24000, n = (int)(rate * 0.18f);
+            var d = new float[n]; var rng = new System.Random(677);
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)rate;
+                d[i] = (Mathf.Sin(2f * Mathf.PI * 95f * t) * 0.8f + ((float)rng.NextDouble() * 2f - 1f) * 0.25f) * Mathf.Exp(-t * 28f)
+                     + Mathf.Sin(2f * Mathf.PI * 900f * t) * 0.08f * Mathf.Exp(-t * 15f);
+            }
+            var c = AudioClip.Create("SCP-677 thud", n, 1, rate, false); c.SetData(d, 0); return c;
         }
 
         /// <summary>A spring: a quick falling twang.</summary>

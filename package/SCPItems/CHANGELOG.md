@@ -9,6 +9,7 @@
     - New loot: SCP-448, the jack-in-the-box.
     - New in some levels: SCP-142, the one-armed bandit.
     - New in some levels: SCP-261, the pan-dimensional vending machine.
+    - COM-45 fires three-round bursts, like SL's, instead of a shotgun blast. A burst costs what a blast did and, all three hitting, does about the same damage.
     - SCP-529 tucks her front paws under her chest when she lies down, instead of holding them out in front.
     - About a third of the download size (66 MB down to about 21): textures, sounds and models are stored compressed. They should look and sound the same.
 - **0.9.13**

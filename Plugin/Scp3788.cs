@@ -14,7 +14,9 @@ namespace SCPItems
         internal static readonly string[] Parts = { "scp3788" };
         const float Scale = 1.2f;
         static AudioClip pump, spray;
-        ParticleSystem jet, mist;
+        ParticleSystem jet, mist, drops, splash;
+        LineRenderer stream;
+        const float JetSpeed = 20f, JetGravity = 0.35f;
         PlayerAvatar shooter; float sprayLeft;
 
         protected override string Label => "SCP-3788";
@@ -54,15 +56,34 @@ namespace SCPItems
             {
                 jet = SlFx.Make(transform, "SCP-3788 Jet", new SlFx.Spec
                 {
-                    tex = "fx_glow", lifeMin = 0.45f, lifeMax = 0.6f, speedMin = 18f, speedMax = 22f, sizeMin = 0.05f, sizeMax = 0.09f,
-                    colorA = new Color(0.75f, 0.9f, 1f, 0.8f), colorB = new Color(0.9f, 1f, 0.85f, 0.6f), rate = 220f, loop = true, world = true,
-                    stretch = true, stretchVel = 0.03f, stretchLen = 1f, radius = 0.01f, angle = 1.5f, gravity = 0.35f,
+                    tex = "fx_glow", lifeMin = 0.45f, lifeMax = 0.55f, speedMin = JetSpeed * 0.95f, speedMax = JetSpeed * 1.05f, sizeMin = 0.1f, sizeMax = 0.16f,
+                    colorA = new Color(0.7f, 0.85f, 1f, 1f), colorB = new Color(0.85f, 0.95f, 1f, 1f), rate = 320f, loop = true, world = true,
+                    stretch = true, stretchVel = 0.02f, stretchLen = 1f, radius = 0.015f, angle = 1.2f, gravity = JetGravity,
+                });
+                drops = SlFx.Make(transform, "SCP-3788 Drops", new SlFx.Spec
+                {
+                    tex = "fx_glow", lifeMin = 0.4f, lifeMax = 0.9f, speedMin = 6f, speedMax = 15f, sizeMin = 0.04f, sizeMax = 0.08f,
+                    colorA = new Color(0.75f, 0.9f, 1f, 1f), rate = 140f, loop = true, world = true, radius = 0.02f, angle = 6f, gravity = 1f,
                 });
                 mist = SlFx.Make(transform, "SCP-3788 Mist", new SlFx.Spec
                 {
-                    tex = "fx_glow", lifeMin = 0.4f, lifeMax = 0.8f, speedMin = 2f, speedMax = 5f, sizeMin = 0.1f, sizeMax = 0.25f,
-                    colorA = new Color(0.85f, 0.95f, 1f, 0.25f), rate = 50f, loop = true, world = true, radius = 0.02f, angle = 14f, grow = true, gravity = 0.05f,
+                    tex = "fx_glow", lifeMin = 0.4f, lifeMax = 0.8f, speedMin = 2f, speedMax = 5f, sizeMin = 0.15f, sizeMax = 0.35f,
+                    colorA = new Color(0.85f, 0.95f, 1f, 0.5f), rate = 60f, loop = true, world = true, radius = 0.02f, angle = 14f, grow = true, gravity = 0.05f,
                 });
+                splash = SlFx.Make(null, "SCP-3788 Splash", new SlFx.Spec
+                {
+                    tex = "fx_glow", lifeMin = 0.35f, lifeMax = 0.7f, speedMin = 1.5f, speedMax = 4.5f, sizeMin = 0.06f, sizeMax = 0.14f,
+                    colorA = new Color(0.75f, 0.9f, 1f, 1f), colorB = new Color(0.9f, 1f, 1f, 0.8f), rate = 160f, loop = true, world = true, radius = 0.1f, angle = 55f, gravity = 1.2f,
+                });
+                splash.transform.SetParent(transform, true);
+                var g = new GameObject("SCP-3788 Stream");
+                g.transform.SetParent(transform, false);
+                stream = g.AddComponent<LineRenderer>();
+                stream.useWorldSpace = true; stream.positionCount = 0;
+                stream.numCapVertices = 4; stream.numCornerVertices = 2;
+                stream.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                stream.material = new Material(Shader.Find("Sprites/Default"));
+                stream.startColor = new Color(0.75f, 0.88f, 1f, 0.75f); stream.endColor = new Color(0.85f, 0.95f, 1f, 0.35f);
             }
         }
 
@@ -75,15 +96,50 @@ namespace SCPItems
                     if (g) { g.cameraRelativeGrabbedForward = Vector3.forward; g.cameraRelativeGrabbedUp = Vector3.up; }
             if (!jet) return;
             bool on = sprayLeft > 0f && shooter;
+            bool hit = false;
             if (on)
             {
                 sprayLeft -= Time.deltaTime;
-                var rot = Quaternion.LookRotation(Look(shooter));
+                Vector3 dir = Look(shooter).normalized;
+                var rot = Quaternion.LookRotation(dir);
                 jet.transform.SetPositionAndRotation(Nozzle, rot);
+                drops.transform.SetPositionAndRotation(Nozzle, rot);
                 mist.transform.SetPositionAndRotation(Nozzle, rot);
+                hit = Arc(Nozzle, dir, out var at, out var normal);
+                if (hit) splash.transform.SetPositionAndRotation(at + normal * 0.03f, Quaternion.LookRotation(normal));
             }
-            SlFx.Set(jet, on); SlFx.Set(mist, on);
+            else if (stream) stream.positionCount = 0;
+            SlFx.Set(jet, on); SlFx.Set(drops, on); SlFx.Set(mist, on); SlFx.Set(splash, on && hit);
         }
+
+        static readonly Vector3[] arcPoints = new Vector3[24];
+
+        /// <summary>Every game: the solid stream, a falling arc from the nozzle to whatever it hits first. False if it
+        /// reaches its full range without hitting anything.</summary>
+        bool Arc(Vector3 from, Vector3 dir, out Vector3 at, out Vector3 normal)
+        {
+            at = from; normal = -dir;
+            int mask = LayerMask.GetMask("Default", "PhysGrabObject", "PhysGrabObjectCart", "Enemy", "Player");
+            float reach = Plugin.SoakerRange.Value, step = reach / JetSpeed / (arcPoints.Length - 1);
+            Vector3 v = dir * JetSpeed, g = Physics.gravity * JetGravity, p = from;
+            int n = 1; arcPoints[0] = from; bool hit = false;
+            for (; n < arcPoints.Length; n++)
+            {
+                Vector3 next = p + v * step + 0.5f * g * step * step;
+                v += g * step;
+                if (Physics.Linecast(p, next, out var h, mask, QueryTriggerInteraction.Ignore) && !h.collider.GetComponentInParent<Scp3788>())
+                { arcPoints[n++] = h.point; at = h.point; normal = h.normal; hit = true; break; }
+                arcPoints[n] = next; p = next;
+            }
+            float wob = 1f + 0.15f * Mathf.Sin(Time.time * 37f);
+            stream.startWidth = 0.05f * wob; stream.endWidth = 0.12f * wob;
+            stream.positionCount = n;
+            for (int i = 0; i < n; i++) stream.SetPosition(i, arcPoints[i]);
+            if (!hit) at = arcPoints[n - 1];
+            return hit;
+        }
+
+        void OnDestroy() { if (stream && stream.sharedMaterial) Destroy(stream.sharedMaterial); if (splash) Destroy(splash.gameObject); }
 
         /// <summary>Host: whatever the jet is on takes the hit, ten times a second.</summary>
         IEnumerator HostSpray(PlayerAvatar holder)
