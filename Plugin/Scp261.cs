@@ -13,9 +13,9 @@ namespace SCPItems
         internal static PrefabRef Prefab;
         /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
         internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-261");
-        internal static readonly string[] Parts = { "scp261" };
-        internal static readonly Vector3 PlaceHalf = new Vector3(0.42f, 0.92f, 0.35f);
-        static readonly Vector3 Flap = new Vector3(-0.04f, 0.3f, 0.45f);   // in front of the drop flap (model space, before centring)
+        internal static readonly string[] Parts = { "scp261", "scp261_base" };
+        internal static readonly Vector3 PlaceHalf = new Vector3(0.6f, 0.94f, 0.5f);
+        static readonly Vector3 Flap = new Vector3(-0.1f, 0.3f, 0.6f);    // in front of the drop flap (model space, before centring)
         static AudioClip coin, thunk;
         static readonly Item[] snacks = new Item[3];
         Transform model;

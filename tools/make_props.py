@@ -995,7 +995,7 @@ def jack448(out):
     p.save(out, "scp448_scary", keep=True)
 
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp3788=soaker3788, scp142=slot142, scp261=vend261, scp261s=snacks261, scp485=pen485, scp871=cake871, scp448=jack448)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp3788=soaker3788, scp261s=snacks261, scp485=pen485, scp871=cake871)   # scp294 itself: blender_294.py, scp142: convert_142.py, scp261: convert_261.py, scp448: convert_448.py, scp768: convert_simple.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

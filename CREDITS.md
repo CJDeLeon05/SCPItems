@@ -20,6 +20,19 @@ by Tesni Evans (https://sketchfab.com/TesniE), licensed under CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: split into parts with tools/convert_448.py, the lid shut,
 the head folded into the box, and a darkened copy of the head made for the scary pop.
 
+## SCP-142 model (CC BY 4.0, credit required)
+SCP-142's model is based on "Vintage Slot Machine"
+(https://sketchfab.com/3d-models/vintage-slot-machine-d8b3751f503d4b70ac7dc4a3e4b55bb2)
+by doomsentinel (https://sketchfab.com/doomsentinel), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: split into cabinet, reels and lever with tools/convert_142.py,
+textures reduced, and set on a new wooden stand with a bet tray.
+
+## SCP-261 model (CC BY 4.0, credit required)
+SCP-261's model is based on "Vending Machine"
+(https://sketchfab.com/3d-models/vending-machine-d62a741a00e04d84bc45b6ccb039cf8a)
+by RackRibs (https://sketchfab.com/RackRibs), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: converted with tools/convert_261.py (turned to face +z, 1.85 m tall).
+
 ## Also needed (CC BY-SA 3.0)
 Content from SCP: Secret Laboratory assets and the SCP Wiki is CC BY-SA 3.0.
 

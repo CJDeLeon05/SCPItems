@@ -16,14 +16,14 @@ namespace SCPItems
         internal static PrefabRef Prefab;
         /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
         internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-142");
-        internal static readonly string[] Parts = { "scp142_body", "scp142_reel0", "scp142_reel1", "scp142_reel2", "scp142_lever" };
-        internal static readonly Vector3 PlaceHalf = new Vector3(0.27f, 0.69f, 0.28f);
-        // Where things are in the model (tools/make_props.py slot142), before it is centred.
-        static readonly float[] ReelX = { -0.11f, 0f, 0.11f };
-        const float ReelY = 1.05f, ReelZ = 0.15f;
-        static readonly Vector3 LeverAt = new Vector3(0.245f, 0.98f, 0.02f);
-        static readonly Vector3 Hopper = new Vector3(0f, 1.43f, -0.02f), HopperHalf = new Vector3(0.12f, 0.08f, 0.1f);   // just above the tray
-        static readonly Vector3 Payout = new Vector3(0f, 0.86f, 0.3f);
+        internal static readonly string[] Parts = { "scp142_stand", "scp142_body", "scp142_reel0", "scp142_reel1", "scp142_reel2", "scp142_lever" };
+        internal static readonly Vector3 PlaceHalf = new Vector3(0.25f, 0.705f, 0.22f);
+        // Where things are in the model (tools/convert_142.py prints them), before it is centred.
+        static readonly float[] ReelX = { -0.058f, -0.0005f, 0.058f };
+        const float ReelY = 1.0701f, ReelZ = -0.0405f, StopDeg = 18f;   // the reel strip has 20 symbols round it
+        static readonly Vector3 LeverAt = new Vector3(-0.2139f, 0.8854f, -0.0548f);
+        static readonly Vector3 Hopper = new Vector3(0f, 1.285f, 0.0927f), HopperHalf = new Vector3(0.12f, 0.08f, 0.065f);   // just above the tray
+        static readonly Vector3 Payout = new Vector3(0f, 0.67f, 0.3f);
 
         static AudioClip pull, whirr, stop, win, lose;
         Transform model, lever; readonly Transform[] reels = new Transform[3];
@@ -187,7 +187,7 @@ namespace SCPItems
                     if (t < end) angle[i] = start[i] + t * 900f;
                     else
                     {
-                        angle[i] = -stops[i] * 60f;   // symbol k faces the window at -60k degrees
+                        angle[i] = -stops[i] * StopDeg;
                         if (stopped == i) { stopped++; SlAssets.Play(stop, transform.position, transform, 0.7f, 12f); }
                     }
                     reels[i].localRotation = Quaternion.Euler(angle[i], 0f, 0f);
@@ -196,7 +196,7 @@ namespace SCPItems
             }
             if (spin) Destroy(spin.gameObject);
             if (lever) lever.localRotation = Quaternion.identity;
-            for (int i = 0; i < 3; i++) if (reels[i]) reels[i].localRotation = Quaternion.Euler(-stops[i] * 60f, 0f, 0f);
+            for (int i = 0; i < 3; i++) if (reels[i]) reels[i].localRotation = Quaternion.Euler(-stops[i] * StopDeg, 0f, 0f);
             SlAssets.Play(symbol >= 0 ? win : lose, transform.position, transform, 0.9f, 18f);
         }
 
