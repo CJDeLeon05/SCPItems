@@ -782,8 +782,25 @@ def lighter403(out):
     cyl(p, 0.0018, 0.0015, 0.006, "pages", wick, T((0.0, 0.057, 0)), seg=10)                                  # wick
     p.save(out, "scp403")
 
+def pogo677(out):
+    """SCP-677: a worn silver pogo stick: rubber tip, plunger, spring, footpegs, main tube and a T handlebar with grips."""
+    p = Prop(512); silver, dark, rubber, grip = (190, 192, 195), (70, 72, 75), (30, 30, 30), (40, 40, 45)
+    cyl(p, 0.022, 0.018, 0.05, "rubber", rubber, T(), seg=20, bevel=0.004)                               # tip
+    cyl(p, 0.011, 0.011, 0.3, "metal", silver, T((0, 0.05, 0)), seg=16)                                  # plunger
+    for i in range(9):
+        torus(p, 0.024, 0.0035, "metal", dark, T((0, 0.08 + i * 0.022, 0)), seg=24, side=8)               # spring
+    cyl(p, 0.019, 0.019, 0.84, "metal", silver, T((0, 0.3, 0)), seg=20, bevel=0.003)                     # main tube
+    box(p, (0.07, 0.012, 0.03), "metal", silver, T((0, 0.3, 0)), r=0.004)                                # footpeg bracket
+    for sx in (-1, 1):
+        box(p, (0.09, 0.02, 0.045), "rubber", rubber, T((sx * 0.08, 0.3, 0)), r=0.006)                   # footpegs
+    cyl(p, 0.014, 0.014, 0.42, "metal", silver, T((0.21, 1.14, 0), rot=(0, 0, 90)), seg=16)               # handlebar (a cylinder grows along its own y: rotated, towards -x)
+    for sx in (-1, 1):
+        cyl(p, 0.019, 0.019, 0.11, "rubber", grip, T((sx * 0.155 + 0.055, 1.14, 0), rot=(0, 0, 90)), seg=16, bevel=0.004)   # grips
+    box(p, (0.05, 0.004, 0.012), "pages", (230, 225, 210), T((0, 0.8, 0.0195)), r=0.001)                   # the engraved plate
+    p.save(out, "scp677")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
