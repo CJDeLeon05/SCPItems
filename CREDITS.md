@@ -13,6 +13,13 @@ by stanislau.see (https://sketchfab.com/stanislau.see), licensed under CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: converted with tools/convert_simple.py (y:0.15, 512 px textures),
 turned to face +z, and the glass over the dial removed.
 
+## SCP-448 model (CC BY 4.0, credit required)
+SCP-448's model is based on "Jack-In-The-Box"
+(https://sketchfab.com/3d-models/jack-in-the-box-fc0b76b3381246298c5a75bb79b69c19)
+by Tesni Evans (https://sketchfab.com/TesniE), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: split into parts with tools/convert_448.py, the lid shut,
+the head folded into the box, and a darkened copy of the head made for the scary pop.
+
 ## Also needed (CC BY-SA 3.0)
 Content from SCP: Secret Laboratory assets and the SCP Wiki is CC BY-SA 3.0.
 
@@ -140,3 +147,6 @@ All CC0 (creativecommons.org/publicdomain/zero/1.0), cut, looped where they loop
 - SCP-403's flick: "FIREIgn_Zippo Strike Close_MC.wav" by magnuscarlssen (freesound.org/people/magnuscarlssen/sounds/700894/).
 - SCP-403's flame: "fire-whoosh.wav" by hnhnh (freesound.org/people/hnhnh/sounds/244926/).
 - SCP-1068's launch: "Bottle_Rocket_3.wav" by Duesenbert (freesound.org/people/Duesenbert/sounds/404434/).
+- SCP-448's tune: "Jack in the box.wav" by rschiwal (freesound.org/people/rschiwal/sounds/63980/).
+- SCP-448's winding and pop: "old_jack_in_the_box_jack_popping_out" by TheEpicFaceManBFY (freesound.org/people/TheEpicFaceManBFY/sounds/712594/).
+- SCP-448's spring: "boing1.wav" by TinTinOko (freesound.org/people/TinTinOko/sounds/277291/).

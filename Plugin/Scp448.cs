@@ -11,13 +11,13 @@ namespace SCPItems
     internal class Scp448 : HeldLoot
     {
         internal static readonly string[] Parts = { "scp448_box", "scp448_lid", "scp448_crank", "scp448_spring", "scp448_happy", "scp448_scary" };
-        // Model points (tools/make_props.py jack448), before centring.
-        const float HeadY = 0.065f, Rise = 0.13f;
-        static readonly Vector3 LidHinge = new Vector3(0f, 0.15f, -0.075f), CrankAt = new Vector3(0.078f, 0.075f, 0f), SpringAt = new Vector3(0f, 0.01f, 0f);
+        // Model points (tools/convert_448.py prints them). The head is stored folded in the box, the spring at full stretch.
+        const float Rise = 0.2204f, SpringShut = 0.09f;
+        static readonly Vector3 LidHinge = new Vector3(0f, 0.1507f, -0.0532f), CrankAt = new Vector3(-0.0793f, 0.0824f, 0.0007f), SpringAt = new Vector3(0f, 0.0134f, 0f);
 
-        static AudioClip tune, boing, cheer, scream;
+        static AudioClip tune, crankClip, pop, boing, cheer, scream;
         Transform model, lid, crank, spring, happy, scary;
-        AudioSource music;
+        AudioSource music, ratchet;
         float roll, popT = -1f; int shown = -1;   // popT: seconds since it popped (every game), -1 while shut
 
         protected override bool Usable => false;
@@ -43,7 +43,7 @@ namespace SCPItems
             scary = Pivot("scp448_scary", Vector3.zero);
             if (happy) happy.gameObject.SetActive(false);
             if (scary) scary.gameObject.SetActive(false);
-            if (spring) spring.localScale = new Vector3(1f, 0.55f, 1f);
+            if (spring) spring.localScale = new Vector3(1f, SpringShut, 1f);
         }
 
         Transform Pivot(string part, Vector3 at)
@@ -102,7 +102,8 @@ namespace SCPItems
             popT = 0f; shown = kind;
             if (happy) happy.gameObject.SetActive(kind == 0);
             if (scary) scary.gameObject.SetActive(kind == 1);
-            SlAssets.Play(boing, transform.position, transform, 0.8f, 10f);
+            if (pop) SlAssets.Play(pop, transform.position, transform, 1f, 14f);
+            SlAssets.Play(boing, transform.position, transform, kind == 1 ? 0.5f : 0.8f, 10f);
             SlAssets.Play(kind == 1 ? scream : cheer, transform.position, transform, kind == 1 ? 1f : 0.7f, kind == 1 ? 40f : 12f);
             if (kind == 0)
             {
@@ -129,8 +130,8 @@ namespace SCPItems
             if (!model) return;
             bool cranking = Held && popT < 0f && SemiFunc.RunIsLevel();
             Sounds();
-            if (cranking && !music) music = SlAssets.Loop(tune, transform, 0.45f, 10f);
-            if (!cranking && music) { Destroy(music.gameObject); music = null; }
+            if (cranking && !music) { music = SlAssets.Loop(tune, transform, 0.6f, 10f); if (crankClip) ratchet = SlAssets.Loop(crankClip, transform, 0.25f, 6f); }
+            if (!cranking && music) { Destroy(music.gameObject); music = null; if (ratchet) Destroy(ratchet.gameObject); ratchet = null; }
             if (cranking && crank) crank.localRotation *= Quaternion.Euler(Time.deltaTime * 240f, 0f, 0f);
 
             float up = 0f, open = 0f;
@@ -144,7 +145,7 @@ namespace SCPItems
             }
             if (lid) lid.localRotation = Quaternion.Euler(-115f * open, 0f, 0f);
             float headUp = up * Rise;
-            if (spring) spring.localScale = new Vector3(1f, 0.55f + headUp / 0.095f, 1f);
+            if (spring) spring.localScale = new Vector3(1f, Mathf.Max(0.02f, Mathf.LerpUnclamped(SpringShut, 1f, up)), 1f);
             var head = shown == 1 ? scary : shown == 0 ? happy : null;
             if (head) head.localPosition = new Vector3(0f, headUp, 0f);
         }
@@ -154,7 +155,10 @@ namespace SCPItems
         static void Sounds()
         {
             if (tune) return;
-            tune = Tune(); boing = Boing(); cheer = Cheer(); scream = Scream();
+            // Recordings (Freesound, CC0; see CREDITS.md), with the made-up ones as a fallback.
+            tune = SlAssets.LoadSound("scp448_tune") ?? Tune(); boing = SlAssets.LoadSound("scp448_boing") ?? Boing();
+            crankClip = SlAssets.LoadSound("scp448_crank"); pop = SlAssets.LoadSound("scp448_pop");
+            cheer = Cheer(); scream = Scream();
         }
 
         static AudioClip Make(string name, float seconds, System.Func<float, float> f)
