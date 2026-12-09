@@ -13,10 +13,15 @@
     <ProfileBepInEx Condition="'$(ProfileBepInEx)' == ''">C:\Users\chris\AppData\Roaming\r2modmanPlus-local\REPO\profiles\Default\BepInEx</ProfileBepInEx>
   </PropertyGroup>
 
-  <ItemGroup>
-    <!-- SCP: Secret Laboratory assets (Northwood Studios, CC BY-SA 3.0), converted by tools/pack268.py -->
-    <EmbeddedResource Include="../assets/*" LogicalName="SCPItems.%(Filename)%(Extension)" />
-  </ItemGroup>
+  <!-- The models, textures and sounds in ../assets (see CREDITS.md), shrunk by tools/pack_assets.py into obj/packed
+       and embedded from there under their original names. Needs Python with Pillow. -->
+  <Target Name="PackAssets" BeforeTargets="PrepareForBuild">
+    <Exec Command="python &quot;$(MSBuildProjectDirectory)/../tools/pack_assets.py&quot; &quot;$(MSBuildProjectDirectory)/../assets&quot; &quot;$(MSBuildProjectDirectory)/obj/packed&quot;" />
+    <ItemGroup>
+      <_Packed Include="$(MSBuildProjectDirectory)/obj/packed/*" />
+      <EmbeddedResource Include="@(_Packed)" LogicalName="SCPItems.%(_Packed.Filename)%(_Packed.Extension)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />

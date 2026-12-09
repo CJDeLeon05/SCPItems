@@ -1,3 +1,5 @@
+- **0.9.14**
+    - About a third of the download size (66 MB down to about 21): textures, sounds and models are stored compressed. They should look and sound the same.
 - **0.9.13**
     - SCP-268 no longer says "needs charging" while its battery still shows a bar: any bar left is a wear, and other players' bars now match the host's.
     - SCP-662 works when a player who isn't hosting rings it: Mr. Deeds now goes by where the ringer is actually looking.

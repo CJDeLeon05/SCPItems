@@ -10,6 +10,8 @@ namespace SCPItems
     ///   *.mesh: int vertexCount, int indexCount, float3 positions, float3 normals, float2 uvs, int indices (metres, Unity axes)
     ///   *.png:  textures
     ///   *.pcm:  mono 16-bit 24 kHz sound
+    /// The build embeds a shrunk copy (tools/pack_assets.py): same names, but meshes gzipped, sounds as 4-bit IMA ADPCM
+    /// and most textures JPEG. The loaders take either form.
     /// </summary>
     internal static class SlAssets
     {
@@ -23,7 +25,9 @@ namespace SCPItems
                 var b = new byte[s.Length];
                 int read = 0;
                 while (read < b.Length) read += s.Read(b, read, b.Length - read);
-                return b;
+                if (b.Length < 2 || b[0] != 0x1f || b[1] != 0x8b) return b;
+                using (var gz = new System.IO.Compression.GZipStream(new MemoryStream(b), System.IO.Compression.CompressionMode.Decompress))
+                using (var outp = new MemoryStream()) { gz.CopyTo(outp); return outp.ToArray(); }   // a gzipped mesh
             }
         }
 
@@ -74,11 +78,47 @@ namespace SCPItems
         internal static AudioClip LoadSound(string name)
         {
             var b = Bytes(name + ".pcm");
-            var samples = new float[b.Length / 2];
-            for (int i = 0; i < samples.Length; i++) samples[i] = System.BitConverter.ToInt16(b, i * 2) / 32768f;
+            float[] samples;
+            if (b.Length >= 12 && b[0] == 'A' && b[1] == 'D' && b[2] == 'P' && b[3] == '1') samples = Adpcm(b);
+            else
+            {
+                samples = new float[b.Length / 2];
+                for (int i = 0; i < samples.Length; i++) samples[i] = System.BitConverter.ToInt16(b, i * 2) / 32768f;
+            }
             var clip = AudioClip.Create(name, samples.Length, 1, SoundRate, false);
             clip.SetData(samples, 0);
             return clip;
+        }
+
+        static readonly int[] AdpcmSteps = {
+            7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
+            107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
+            876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871,
+            5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623,
+            27086, 29794, 32767 };
+        static readonly int[] AdpcmIndex = { -1, -1, -1, -1, 2, 4, 6, 8 };
+
+        /// <summary>"ADP1", int samples, int first sample, then 4-bit IMA ADPCM codes, low nibble first.</summary>
+        static float[] Adpcm(byte[] b)
+        {
+            int n = System.BitConverter.ToInt32(b, 4), pred = System.BitConverter.ToInt32(b, 8), idx = 0;
+            var o = new float[n];
+            if (n == 0) return o;
+            o[0] = pred / 32768f;
+            for (int i = 1; i < n; i++)
+            {
+                int k = i - 1, code = (b[12 + (k >> 1)] >> ((k & 1) * 4)) & 15, step = AdpcmSteps[idx];
+                int delta = step >> 3;
+                if ((code & 4) != 0) delta += step;
+                if ((code & 2) != 0) delta += step >> 1;
+                if ((code & 1) != 0) delta += step >> 2;
+                pred += (code & 8) != 0 ? -delta : delta;
+                if (pred < -32768) pred = -32768; else if (pred > 32767) pred = 32767;
+                idx += AdpcmIndex[code & 7];
+                if (idx < 0) idx = 0; else if (idx > 88) idx = 88;
+                o[i] = pred / 32768f;
+            }
+            return o;
         }
 
         /// <summary>One-shot 3D sound at a position, optionally following a transform, on the game's sound-effects mixer.</summary>
