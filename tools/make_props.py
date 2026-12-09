@@ -832,8 +832,22 @@ def clock768(out):
     sphere(p, 0.005, "metal", brass, T((0, 0.135, 0)), seg=12, rings=8)
     p.save(out, "scp768")
 
+def soaker3788(out):
+    """SCP-3788: a big plastic pump-action water gun, front along +z: body, tank on top, pump under the barrel, grip."""
+    p = Prop(512); green, orange, yellow, clear = (70, 190, 60), (245, 130, 30), (250, 210, 40), (150, 200, 230)
+    box(p, (0.06, 0.08, 0.32), "plastic", green, T((0, 0.13, 0.02)), r=0.02)                              # body
+    cyl(p, 0.012, 0.012, 0.14, "plastic", orange, T((0, 0.15, 0.18), rot=(90, 0, 0)), seg=20)             # barrel
+    cyl(p, 0.018, 0.014, 0.03, "plastic", yellow, T((0, 0.15, 0.31), rot=(90, 0, 0)), seg=20, bevel=0.003)   # nozzle
+    cyl(p, 0.022, 0.022, 0.1, "plastic", orange, T((0, 0.1, 0.17), rot=(90, 0, 0)), seg=20, bevel=0.004)  # pump
+    cyl(p, 0.05, 0.05, 0.2, "glass", clear, T((0, 0.215, -0.08), rot=(90, 0, 0)), seg=28, bevel=0.01)     # tank
+    cyl(p, 0.02, 0.02, 0.02, "plastic", orange, T((0, 0.265, -0.03)), seg=16)                              # tank cap
+    box(p, (0.045, 0.12, 0.05), "plastic", orange, T((0, 0.06, -0.06), rot=(-15, 0, 0)), r=0.012)         # grip
+    box(p, (0.012, 0.04, 0.03), "plastic", yellow, T((0, 0.08, -0.015)), r=0.004)                          # trigger
+    box(p, (0.062, 0.02, 0.2), "print", yellow, T((0, 0.13, 0.04)), r=0.006)                               # stripe
+    p.save(out, "scp3788")
+
 ALL = dict(
-           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403, scp677=pogo677, scp1068=rocket1068, scp768=clock768, scp3788=soaker3788)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

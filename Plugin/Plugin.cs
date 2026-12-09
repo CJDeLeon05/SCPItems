@@ -118,6 +118,8 @@ namespace SCPItems
         internal static ConfigEntry<float> NukeFuse, NukeRadius, NukeStun, NukeDark, NukeHeard;
         internal static ConfigEntry<int> ClockPriceMin, ClockPriceMax, ClockUses, ClockAlarms;
         internal static ConfigEntry<float> ClockDelay, ClockRingSeconds;
+        internal static ConfigEntry<int> SoakerPriceMin, SoakerPriceMax, SoakerShots, SoakerDamage;
+        internal static ConfigEntry<float> SoakerSeconds, SoakerRange;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -426,6 +428,7 @@ namespace SCPItems
             Try("SCP-662", Scp662.BuildAndRegister);
             Try("SCP-403", Scp403.BuildAndRegister);
             Try("SCP-768", Scp768.BuildAndRegister);
+            Try("SCP-3788", Scp3788.BuildAndRegister);
             Try("SCP-677", Scp677.BuildAndRegister);
             Try("SCP-1068", Scp1068.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
@@ -538,6 +541,12 @@ namespace SCPItems
             ClockDelay = Config.Bind("SCP-768", "DelaySeconds", 10f, "How long after you set it before it goes off.");
             ClockRingSeconds = Config.Bind("SCP-768", "RingSeconds", 15f, "How long all the alarms ring (and keep calling monsters to them).");
             ClockAlarms = Config.Bind("SCP-768", "Alarms", 8, new ConfigDescription("How many alarms go off around the level, besides the clock itself.", new AcceptableValueRange<int>(0, 30)));
+            SoakerPriceMin = Config.Bind("SCP-3788", "PriceMin", 5000, "Lowest shop price, in dollars. Takes effect after a restart.");
+            SoakerPriceMax = Config.Bind("SCP-3788", "PriceMax", 8000, "Highest shop price, in dollars. Takes effect after a restart.");
+            SoakerShots = Config.Bind("SCP-3788", "BlastsPerCharge", 8, new ConfigDescription("Blasts per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
+            SoakerSeconds = Config.Bind("SCP-3788", "BlastSeconds", 1.5f, "How long each blast sprays.");
+            SoakerRange = Config.Bind("SCP-3788", "Range", 10f, "How far (m) the jet reaches.");
+            SoakerDamage = Config.Bind("SCP-3788", "DamagePerSecond", 40, "Damage per second to a monster in the jet.");
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");
