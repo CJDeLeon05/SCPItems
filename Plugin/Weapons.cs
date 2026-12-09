@@ -424,6 +424,75 @@ namespace SCPItems
             Build.Register(go, "Jailbird");
         }
 
+        // ------------------------------------------------------------------ SCP-1509
+
+        internal static void BuildBlade1509()
+        {
+            const string basePath = "Items/Item Melee Stun Baton";
+            var info = BaseInfo(basePath, Plugin.BladePriceMult.Value, 15000, 22000);
+            var go = Shop("Item SCP-1509", "SCP-1509",
+                "A machete with a carved bird on its sheath. It cuts deep, and whatever it kills, someone comes back for.",
+                basePath, info);
+            if (!go.GetComponent<ItemMelee>()) throw new System.Exception("The stun baton has no ItemMelee. The game may have been updated.");
+
+            var parts = new[] { "scp1509" };
+            var size = Build.Bounds(parts).size;                    // 0.06 x 0.8 x 0.17, point at the top
+            float bottomY = -0.4f, headY = bottomY + size.y - 0.15f;
+            Material baseMat = null;
+            foreach (var n in new[] { "Mesh Healthy", "Mesh Broken" })
+            {
+                var t = go.transform.Find(n);
+                if (!t) continue;
+                var mf = t.GetComponent<MeshFilter>(); var mr = t.GetComponent<MeshRenderer>();
+                if (mr && !baseMat) baseMat = mr.sharedMaterial;
+                if (mf) mf.sharedMesh = null;
+                var holder = new GameObject("SL Weapon") { layer = go.layer };
+                holder.transform.SetParent(t, false);
+                holder.transform.position = go.transform.TransformPoint(new Vector3(0f, bottomY, 0f));
+                Build.Model(holder.transform, baseMat, parts, scale: 1f);
+                if (n == "Mesh Broken")   // worn out: SL's bloodied blade
+                    foreach (var r in holder.GetComponentsInChildren<Renderer>())
+                    {
+                        var m = new Material(r.sharedMaterial);
+                        var blood = SlAssets.LoadTexture("scp1509_blood_albedo");
+                        if (blood) foreach (var prop in new[] { "_BaseTexture", "_MainTex", "_BaseMap", "_AlbedoTexture" }) if (m.HasProperty(prop)) m.SetTexture(prop, blood);
+                        r.sharedMaterial = m;
+                    }
+            }
+            var equip = go.transform.Find("ItemEquipCube");
+            if (equip) { equip.localPosition = new Vector3(0f, bottomY + size.y / 2f, 0f); equip.localScale = new Vector3(0.08f, size.y, 0.08f); }
+            void Box(string name, Vector3 c, Vector3 s)
+            {
+                var b = go.transform.Find(name);
+                if (b) { b.localPosition = c; b.localRotation = Quaternion.identity; b.localScale = s; }
+            }
+            Box("Semi Box Collider (2)", new Vector3(0f, bottomY + 0.08f, 0f), new Vector3(0.05f, 0.16f, 0.05f));         // the grip
+            Box("Semi Box Collider (3)", new Vector3(0f, bottomY + size.y * 0.5f, 0f), new Vector3(0.03f, size.y * 0.5f, 0.12f));
+            Box("Semi Box Collider (4)", new Vector3(0f, headY, 0f), new Vector3(0.03f, 0.25f, 0.14f));
+            var hurtRot = go.transform.Find("Hurt Collider Rotation");
+            var hurt = hurtRot ? hurtRot.Find("Hurt Collider") : null;
+            if (hurt) hurt.position = go.transform.TransformPoint(new Vector3(hurt.position.x - go.transform.position.x, headY, hurt.position.z - go.transform.position.z));
+            var swing = hurt ? hurt.GetComponent<HurtCollider>() : null;
+            if (swing)
+            {
+                int e0 = swing.enemyDamage;
+                swing.enemyDamage = Mathf.RoundToInt(swing.enemyDamage * Plugin.BladeSwingMult.Value);
+                swing.playerLogic = true;
+                swing.playerDamage = Plugin.BladePlayerDamage.Value;
+                swing.playerDamageCooldown = Mathf.Max(swing.playerDamageCooldown, 0.25f);
+                Plugin.Log.LogInfo($"SCP-1509: swing monster damage {e0} -> {swing.enemyDamage}");
+            }
+            foreach (var n in new[] { "Swing Point", "Extra Particles", "Particle Swing", "Block Dink", "Particles Ground Hit" })
+            {
+                var t = go.transform.Find(n);
+                if (t) t.localPosition = new Vector3(t.localPosition.x, headY, t.localPosition.z);
+            }
+            Icon(go, new Bounds(new Vector3(0f, bottomY + size.y / 2f, 0f), size));
+            MuteRepoFx(go.transform, false);   // no electric sparks: it's a blade
+            go.AddComponent<Blade1509>();
+            Build.Register(go, "SCP-1509");
+        }
+
         // ------------------------------------------------------------------ Micro H.I.D.
 
         internal static void BuildMicroHid()

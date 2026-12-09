@@ -19,6 +19,10 @@ AX_COM = [[-1, 0, 0], [0, 0, 1], [0, 1, 0]]   # barrel along +y -> +z
 AX_HID = [[-1, 0, 0], [0, 0, 1], [0, 1, 0]]   # emitters along +y -> +z, handle on top
 
 ITEMS = {
+    "1509": dict(axes=[[0, 0, -1], [-1, 0, 0], [0, 1, 0]], longest=0.8, parts={   # blade along -x -> +y (point up), handle at the bottom
+        "scp1509": dict(src=[("SCP1509_LOD0", 0)], albedo="SCP1509_Albedo", normal="SCP1509_Normal")},
+        textures={"scp1509_blood_albedo": "SCP1509_Albedo_Blood"},
+        sounds={"1509 NEW STAB SOUND": "scp1509_stab1", "1509 NEW STAB SOUND 2": "scp1509_stab2", "1509 NEW STAB SOUND 3": "scp1509_stab3"}),
     "1576": dict(axes=[[1, 0, 0], [0, 1, 0], [0, 0, 1]], longest=0.5, parts={
         "scp1576_body": dict(src=[("Mesh_1576_LOD0", 0)], albedo="Mat_1576_AlbedoTransparency", normal="Mat_1576_Normal"),
         "scp1576_belt": dict(src=[("Mesh_1576_LOD0", 1)], albedo="Mat_1576Belt_AlbedoTransparency", normal="Mat_1576Belt_Normal")},

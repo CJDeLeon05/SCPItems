@@ -2,6 +2,7 @@
     - New in the shop: SCP-403, the Escalating Lighter.
     - New in the shop: SCP-768, the Long-Range Alarm Clock.
     - New in the shop: SCP-3788, the Titanic Super Soaker.
+    - New in the shop: SCP-1509, the Blade of Rebirth, with SL's model and sounds.
     - New loot: SCP-677, the Unpredictable Pogo Stick. You can ride it: lean with WASD to stay up. Every stick has its own springiness, and some bounces go very high.
     - New loot: SCP-1068, the Harmless Nuke.
     - New loot: SCP-485, the Death Pen.
@@ -9,6 +10,7 @@
     - New loot: SCP-448, the jack-in-the-box.
     - New in some levels: SCP-142, the one-armed bandit.
     - New in some levels: SCP-261, the pan-dimensional vending machine.
+    - Mod Test Kit's MISC tab can place SCP-914, SCP-1162, SCP-294, SCP-142 and SCP-261.
     - COM-45 fires three-round bursts, like SL's, instead of a shotgun blast. A burst costs what a blast did and, all three hitting, does about the same damage.
     - SCP-529 tucks her front paws under her chest when she lies down, instead of holding them out in front.
     - About a third of the download size (66 MB down to about 21): textures, sounds and models are stored compressed. They should look and sound the same.

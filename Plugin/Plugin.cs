@@ -176,6 +176,8 @@ namespace SCPItems
         internal static ConfigEntry<bool> SpawnBowlAtStart;
         internal static ConfigEntry<bool> SpawnLootAtStart;
 
+        internal static ConfigEntry<float> BladePriceMult, BladeSwingMult;
+        internal static ConfigEntry<int> BladePlayerDamage;
         internal static ConfigEntry<float> DisruptorPriceMult, JailbirdPriceMult, HidPriceMult, DisruptorChargeSeconds;
         internal static ConfigEntry<int> DisruptorEnemyDamage, DisruptorPlayerDamage, JailbirdEnemyDamage, JailbirdPlayerDamage, JailbirdSwingPlayerDamage;
         internal static ConfigEntry<float> JailbirdChargeTime, JailbirdLunge, JailbirdLungeSeconds, JailbirdStun, HidWindUp, HidBeamSeconds, HidDamageMult;
@@ -391,6 +393,8 @@ namespace SCPItems
             harmony.PatchAll(typeof(Scp1853.GunPatch));
             harmony.PatchAll(typeof(DisruptorSounds.ChargePatch));
             harmony.PatchAll(typeof(Jailbird.SwingPatch));
+            harmony.PatchAll(typeof(Blade1509.SwingPatch));
+            harmony.PatchAll(typeof(Blade1509.DeathPatch));
             harmony.PatchAll(typeof(Jailbird.LungePatch));
             harmony.PatchAll(typeof(Scp294.ChatPatch));
             harmony.PatchAll(typeof(Scp714.PeeperPatch));
@@ -428,6 +432,7 @@ namespace SCPItems
             Try("SCP-079", Scp079.BuildAndRegister);
             Try("3-X Particle Disruptor", Weapons.BuildDisruptor);
             Try("Jailbird", Weapons.BuildJailbird);
+            Try("SCP-1509", Weapons.BuildBlade1509);
             Try("Micro H.I.D.", Weapons.BuildMicroHid);
             Try("A7", Weapons.BuildA7);
             Try("COM-45", Weapons.BuildCom45);
@@ -465,6 +470,9 @@ namespace SCPItems
             DisruptorChargeSeconds = Config.Bind("3-X Particle Disruptor", "ChargeSeconds", 2.2f, new ConfigDescription("How long it charges after the trigger is pulled before it fires (SL's is about 2.2). 0 fires at once.", new AcceptableValueRange<float>(0f, 2.2f)));
             DisruptorEnemyDamage = Config.Bind("3-X Particle Disruptor", "MonsterDamage", 160, "Damage per shot to a monster.");
             DisruptorPlayerDamage = Config.Bind("3-X Particle Disruptor", "PlayerDamage", 80, "Damage per shot to a player.");
+            BladePriceMult = Config.Bind("SCP-1509", "PriceMultiplier", 1.8f, "Shop price as a multiple of the vanilla stun baton's. Takes effect after a restart.");
+            BladeSwingMult = Config.Bind("SCP-1509", "SwingMonsterDamageMultiplier", 4f, "A swing's damage to monsters, as a multiple of the stun baton's. Takes effect after a restart.");
+            BladePlayerDamage = Config.Bind("SCP-1509", "SwingPlayerDamage", 25, "A swing's damage to a player.");
             JailbirdPriceMult = Config.Bind("Jailbird", "PriceMultiplier", 2.2f, "Shop price as a multiple of the vanilla stun baton's. Takes effect after a restart.");
             JailbirdChargeTime = Config.Bind("Jailbird", "ChargeSeconds", 1.0f, "How long a charge takes after pressing use.");
             JailbirdLunge = Config.Bind("Jailbird", "LungeSpeed", 11f, new ConfigDescription("How fast (m/s) a charge carries you forward.", new AcceptableValueRange<float>(2f, 30f)));
