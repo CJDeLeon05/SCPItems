@@ -1,4 +1,5 @@
 - **0.9.14**
+    - New in the shop: SCP-403, the Escalating Lighter.
     - About a third of the download size (66 MB down to about 21): textures, sounds and models are stored compressed. They should look and sound the same.
 - **0.9.13**
     - SCP-268 no longer says "needs charging" while its battery still shows a bar: any bar left is a wear, and other players' bars now match the host's.

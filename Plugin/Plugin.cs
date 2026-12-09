@@ -108,6 +108,8 @@ namespace SCPItems
         internal static ConfigEntry<int> ToiletValueMin, ToiletValueMax;
         internal static ConfigEntry<int> BellPriceMin, BellPriceMax, BellRings;
         internal static ConfigEntry<float> BellRange, BellSpeed;
+        internal static ConfigEntry<int> LighterPriceMin, LighterPriceMax, LighterFlicks, LighterBlastDamage;
+        internal static ConfigEntry<float> LighterCool, LighterDamage;
         internal static ConfigEntry<bool> CatInLevels;
         internal static ConfigEntry<int> CatValueMin, CatValueMax;
         internal static ConfigEntry<float> CatSpeed, CatFollowRange;
@@ -413,6 +415,7 @@ namespace SCPItems
             Try("SCP-714", Scp714.BuildAndRegister);
             Try("SCP-789-J", Scp789J.BuildAndRegister);
             Try("SCP-662", Scp662.BuildAndRegister);
+            Try("SCP-403", Scp403.BuildAndRegister);
             Try("SCP-529", Scp529.BuildAndRegister);
             Try("SCP-066", Scp066.BuildAndRegister);
             Try("SCP-513", Scp513.BuildAndRegister);
@@ -499,6 +502,12 @@ namespace SCPItems
             BellRings = Config.Bind("SCP-662", "RingsPerCharge", 6, new ConfigDescription("Rings per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
             BellRange = Config.Bind("SCP-662", "Range", 30f, "How far (m) from the ringer Mr. Deeds looks for small or medium loot.");
             BellSpeed = Config.Bind("SCP-662", "CarrySpeed", 2.4f, "How fast (m/s) Mr. Deeds walks with it.");
+            LighterPriceMin = Config.Bind("SCP-403", "PriceMin", 3000, "Lowest shop price, in dollars. Takes effect after a restart.");
+            LighterPriceMax = Config.Bind("SCP-403", "PriceMax", 5000, "Highest shop price, in dollars. Takes effect after a restart.");
+            LighterFlicks = Config.Bind("SCP-403", "FlicksPerCharge", 10, new ConfigDescription("Flicks per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
+            LighterCool = Config.Bind("SCP-403", "CoolSeconds", 10f, "How long (seconds) it takes to cool down by one flame size when left alone.");
+            LighterDamage = Config.Bind("SCP-403", "DamageMultiplier", 1f, "Multiplies the flame's damage (6, 18, 40, 70 and 120 to monsters by size; other players take about a third).");
+            LighterBlastDamage = Config.Bind("SCP-403", "BlastDamage", 60, "Damage to players when it goes off in your hand (monsters take the game's grenade damage).");
             CatInLevels = Config.Bind("SCP-529", "SpawnsInLevels", true, "Josie appears in levels as loot. Takes effect after a restart.");
             CatValueMin = Config.Bind("SCP-529", "ValueMin", 2000, "Lowest value, in dollars. Takes effect after a restart.");
             CatValueMax = Config.Bind("SCP-529", "ValueMax", 4500, "Highest value, in dollars. Takes effect after a restart.");

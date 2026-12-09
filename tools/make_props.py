@@ -768,8 +768,22 @@ def pods131(out):
     sphere(r, 0.024, "lens", (15, 15, 20), T((0, 0.15, 0.092), scale=(1, 1, 0.45)), seg=24, rings=12)
     r.save(out, "scp131_pupil")
 
+def lighter403(out):
+    """SCP-403: a worn chrome petrol lighter, lid flipped open: case, lid, chimney with holes, flint wheel and wick."""
+    p = Prop(256); chrome, dark, wick = (185, 185, 180), (60, 60, 58), (235, 225, 200)
+    box(p, (0.038, 0.04, 0.013), "metal", chrome, T((0, 0.02, 0)), r=0.004)                                  # lower case
+    box(p, (0.038, 0.017, 0.013), "metal", chrome, T((-0.0215, 0.05, 0), rot=(0, 0, -100)), r=0.004)      # lid, hinged open to the side
+    box(p, (0.03, 0.017, 0.011), "metal", chrome, T((0.002, 0.0485, 0)), r=0.0015)                         # chimney
+    for x in (-0.008, 0.0, 0.008):
+        for y in (0.045, 0.052):
+            for z in (-0.0056, 0.0056):
+                box(p, (0.004, 0.004, 0.001), "void", dark, T((x + 0.002, y, z)), r=0.0008)                  # chimney holes
+    cyl(p, 0.0045, 0.0045, 0.006, "metal", dark, T((0.0125, 0.059, -0.003), rot=(90, 0, 0)), seg=16)          # flint wheel
+    cyl(p, 0.0018, 0.0015, 0.006, "pages", wick, T((0.0, 0.057, 0)), seg=10)                                  # wick
+    p.save(out, "scp403")
+
 ALL = dict(
-           scp294_cup=cup294)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
+           scp294_cup=cup294, scp403=lighter403)   # scp294 itself: blender_294.py, scp131: convert_131.py, scp1162: convert_1162.py, scp019/scp714/scp662: convert_simple.py, scp529: blender_529.py, scp2295: blender_2295.py, scp1499: blender_1499.py, scp504: blender_504.py + decals_504.py, scp348: blender_348.py, scp458: blender_458.py, scp178: convert_178.py, scp1025: blender_1025.py, scp063: blender_063.py, scp427: convert_427.py, scp1056: blender_1056.py
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
