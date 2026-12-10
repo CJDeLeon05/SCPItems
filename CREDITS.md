@@ -164,3 +164,5 @@ All CC0 (creativecommons.org/publicdomain/zero/1.0), cut, looped where they loop
 - SCP-448's tune: "Jack in the box.wav" by rschiwal (freesound.org/people/rschiwal/sounds/63980/).
 - SCP-448's winding and pop: "old_jack_in_the_box_jack_popping_out" by TheEpicFaceManBFY (freesound.org/people/TheEpicFaceManBFY/sounds/712594/).
 - SCP-448's spring: "boing1.wav" by TinTinOko (freesound.org/people/TinTinOko/sounds/277291/).
+- SCP-448's cheer: "Clown Laugh" by M0nsterHD (freesound.org/people/M0nsterHD/sounds/808663/) and "yay.mp3" by Disarmenemyships (freesound.org/people/Disarmenemyships/sounds/563845/).
+- SCP-448's scream: "Demonic Woman Scream.wav" by nick121087 (freesound.org/people/nick121087/sounds/333832/) and "clown_creepy3" by JSkey (freesound.org/people/JSkey/sounds/834263/).

@@ -158,7 +158,7 @@ namespace SCPItems
             // Recordings (Freesound, CC0; see CREDITS.md), with the made-up ones as a fallback.
             tune = SlAssets.LoadSound("scp448_tune") ?? Tune(); boing = SlAssets.LoadSound("scp448_boing") ?? Boing();
             crankClip = SlAssets.LoadSound("scp448_crank"); pop = SlAssets.LoadSound("scp448_pop");
-            cheer = Cheer(); scream = Scream();
+            cheer = SlAssets.LoadSound("scp448_cheer"); scream = SlAssets.LoadSound("scp448_scream");
         }
 
         static AudioClip Make(string name, float seconds, System.Func<float, float> f)
