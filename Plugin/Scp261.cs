@@ -20,7 +20,7 @@ namespace SCPItems
         static readonly Item[] snacks = new Item[3];
         Transform model;
 
-        protected override string Hint => $"SCP-261 [E]: ${Plugin.VendPrice.Value}k for a snack";
+        protected override string Hint => Build.UseTag("SCP-261");
 
         internal static void BuildAndRegister()
         {
@@ -42,7 +42,7 @@ namespace SCPItems
         {
             if (!SemiFunc.RunIsLevel()) return;
             int price = Mathf.Max(0, Plugin.VendPrice.Value), have = SemiFunc.StatGetRunCurrency();
-            if (have < price) { Say($"SCP-261: not enough money (${price}k a go)."); return; }
+            if (have < price) { Say("SCP-261: not enough money."); return; }
             var pick = snacks[Random.Range(0, snacks.Length)];
             if (!pick) return;
             SemiFunc.StatSetRunCurrency(have - price);
@@ -67,9 +67,6 @@ namespace SCPItems
             SlAssets.Play(coin, transform.position, transform, 0.8f, 10f);
             StartCoroutine(Later(0.9f, () => SlAssets.Play(thunk, transform.position, transform, 1f, 12f)));
             if (CurrencyUI.instance) { CurrencyUI.instance.FetchCurrency(); CurrencyUI.instance.Show(); }
-            var me = PlayerController.instance;
-            if (me && Vector3.Distance(me.transform.position, transform.position) < 6f && ItemInfoUI.instance)
-                ItemInfoUI.instance.ItemInfoText(null, "SCP-261 drops: " + what);
         }
 
         static IEnumerator Later(float s, System.Action a) { yield return new WaitForSeconds(s); a(); }

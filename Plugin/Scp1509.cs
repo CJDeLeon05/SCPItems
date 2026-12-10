@@ -101,9 +101,6 @@ namespace SCPItems
             Load();
             SlAssets.Play(stabs[2], at, null, 1f, 20f);
             var who = SemiFunc.PlayerAvatarGetFromPhotonID(viewID);
-            var me = PlayerController.instance ? PlayerController.instance.playerAvatarScript : null;
-            if (ItemInfoUI.instance && who && me && (me == Holder || me == who))
-                ItemInfoUI.instance.ItemInfoText(null, me == who ? "SCP-1509 brings you back." : "SCP-1509 brings " + who.playerName + " back.");
         }
 
         static void Load()

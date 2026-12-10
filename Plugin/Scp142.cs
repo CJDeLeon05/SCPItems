@@ -31,7 +31,7 @@ namespace SCPItems
         float inside, scan; bool spinning;
         readonly HashSet<PhysGrabObject> refused = new HashSet<PhysGrabObject>();
 
-        protected override string Hint => "SCP-142: drop something small in the tray on top";
+        protected override string Hint => "SCP-142";
         protected override bool Usable => false;
 
         internal static void BuildAndRegister()

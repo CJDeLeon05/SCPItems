@@ -119,7 +119,6 @@ namespace SCPItems
             if (holder && holder.isLocal)
             {
                 if (kind == 1 && GameDirector.instance) GameDirector.instance.CameraImpact.ShakeDistance(6f, 1f, 6f, transform.position, 0.3f);
-                if (ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, kind == 1 ? "SCP-448 pops. That isn't the jester." : "SCP-448 pops! Everyone nearby feels better.");
             }
         }
 

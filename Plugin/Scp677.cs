@@ -66,8 +66,6 @@ namespace SCPItems
             if (rider && rider.isLocal)
             {
                 riding = this; getOffCooldown = 0.6f; lean = leanVel = Vector3.zero; squash = -1f; thrown = false;
-                string feel = strength < 0.8f ? "soft and bouncy" : strength < 1.3f ? "about right" : strength < 1.7f ? "stiff. Very stiff" : "like a loaded catapult";
-                if (ItemInfoUI.instance) { UseItem.Showing = "SCP-677 feels " + feel + "."; UseItem.ShowingUntil = Time.time + 2.5f; ItemInfoUI.instance.ItemInfoText(null, UseItem.Showing); }
                 if (rider.physGrabber) rider.physGrabber.ReleaseObject(photonView.ViewID, 0.5f);
             }
             else if (riding == this) riding = null;
@@ -115,7 +113,7 @@ namespace SCPItems
             if (riding != this) return;
             if (getOffCooldown > 0f) getOffCooldown -= Time.deltaTime;
             if (ItemInfoUI.instance && UseItem.ShowingNow == null)
-                ItemInfoUI.instance.ItemInfoText(null, "SCP-677: lean with WASD, <color=#FFFFFF>[" + SemiFunc.InputDisplayReplaceTags("[interact]") + "]</color> to hop off");
+                ItemInfoUI.instance.ItemInfoText(null, Build.UseTag("SCP-677"));
             // Send the lean so everyone sees the stick tilt.
             if ((leanSent -= Time.deltaTime) <= 0f)
             {

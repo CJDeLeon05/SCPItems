@@ -62,7 +62,6 @@ namespace SCPItems
                 return true;
             }
             data = level;
-            if (level >= MaxLevel - 1) Tell(player, level == MaxLevel ? "SCP-403 is white-hot. Let it cool." : "SCP-403 is getting hot.");
             burningUntil = Time.time + BurnSeconds[level];
             StartCoroutine(HostBurn(player, level));
             return true;

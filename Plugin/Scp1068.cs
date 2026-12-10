@@ -21,7 +21,7 @@ namespace SCPItems
         AudioSource roar;
         const float Burn = 1.6f, Thrust = 38f;
 
-        protected override string Hint => lit ? "SCP-1068: the fuse is lit!" : Build.UseTag("SCP-1068");
+        protected override string Hint => lit ? "SCP-1068" : Build.UseTag("SCP-1068");
         protected override bool Usable => !lit;
 
         internal static void BuildAndRegister()

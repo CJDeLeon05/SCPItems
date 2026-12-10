@@ -34,7 +34,7 @@ namespace SCPItems
         {
             data = 0;
             if (!SemiFunc.RunIsLevel()) return false;
-            if (ringsAt > Time.time) { Tell(player, "SCP-768 is already set."); return false; }
+            if (ringsAt > Time.time) return false;
             StartCoroutine(Ring());
             return true;
         }
@@ -50,8 +50,6 @@ namespace SCPItems
         protected override void Update()
         {
             base.Update();
-            if (ringsAt > Time.time && physGrabObject && physGrabObject.grabbedLocal && ItemInfoUI.instance && ShowingNow == null)
-                ItemInfoUI.instance.ItemInfoText(null, $"SCP-768: rings in {Mathf.CeilToInt(ringsAt - Time.time)}s");
         }
 
         /// <summary>Host: when it's time, pick alarms all over the level and set them all off.</summary>
@@ -119,9 +117,6 @@ namespace SCPItems
                 if (kind == 0) src.pitch = Random.Range(0.7f, 0.85f);      // bigger, deeper bells than the clock's
                 Destroy(go, secs + Random.Range(-1.5f, 1.5f));
             }
-            var me = PlayerController.instance;
-            if (me && Vector3.Distance(me.transform.position, transform.position) < 8f && ItemInfoUI.instance)
-                ItemInfoUI.instance.ItemInfoText(null, "Every alarm in the building is going off.");
         }
 
         // ------------------------------------------------------------------ sounds (made here)
