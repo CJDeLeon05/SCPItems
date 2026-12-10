@@ -17,12 +17,13 @@ namespace SCPItems
         /// <summary>Mod Test Kit's MISC tab: put one against the wall you face.</summary>
         internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-142");
         internal static readonly string[] Parts = { "scp142_stand", "scp142_body", "scp142_reel0", "scp142_reel1", "scp142_reel2", "scp142_lever" };
-        internal static readonly Vector3 PlaceHalf = new Vector3(0.25f, 0.705f, 0.22f);
+        const float K = 1.35f;   // the model is a small countertop machine: this makes it a full-size cabinet, about 1.84 m
+        internal static readonly Vector3 PlaceHalf = new Vector3(0.25f, 0.705f, 0.22f) * K;
         // Where things are in the model (tools/convert_142.py prints them), before it is centred.
         static readonly float[] ReelX = { -0.058f, -0.0005f, 0.058f };
         const float ReelY = 1.0701f, ReelZ = -0.0405f, StopDeg = 18f;   // the reel strip has 20 symbols round it
         static readonly Vector3 LeverAt = new Vector3(-0.2139f, 0.8854f, -0.0548f);
-        static readonly Vector3 Hopper = new Vector3(0f, 1.285f, 0.0927f), HopperHalf = new Vector3(0.12f, 0.08f, 0.065f);   // just above the tray
+        static readonly Vector3 Hopper = new Vector3(0f, 1.285f, 0.0927f), HopperHalf = new Vector3(0.12f, 0.08f, 0.065f) * K;   // just above the tray
         static readonly Vector3 Payout = new Vector3(0f, 0.67f, 0.3f);
 
         static AudioClip pull, whirr, stop, win, lose;
@@ -36,7 +37,14 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-142", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.SlotValueMin.Value, Plugin.SlotValueMax.Value, boxGrow: 1.0f);   // its top is the tray's floor
+                Plugin.SlotValueMin.Value, Plugin.SlotValueMax.Value, boxGrow: 1.0f, scale: K);
+            // Grab boxes: the stand and cabinet up to the ledge (its top is the tray's floor, so loot can be set on it),
+            // and the sign behind the tray. One box round everything would bury the tray inside it.
+            var c = Build.Bounds(Parts).center;
+            Vector3 S(Vector3 m) => new Vector3((m.x - c.x) * K, m.y * K, (m.z - c.z) * K);
+            var box = Build.LastBox;
+            CandyValuables.FitBox(box, new Bounds(S(new Vector3(0f, 0.5925f, 0f)), new Vector3(0.46f, 1.185f, 0.4f) * K), 1f);
+            Scp914.Wall(box, S(new Vector3(0f, 1.26f, -0.06f)), new Vector3(0.36f, 0.15f, 0.12f) * K);
             Build.Feel(go, "Heavy+", "Strong", "Metal Big");
             var com = go.transform.Find("Center of Mass") ?? new GameObject("Center of Mass").transform;
             com.SetParent(go.transform, false); com.localPosition = new Vector3(0f, 0.2f, 0f);   // heavy at the bottom: it doesn't topple
