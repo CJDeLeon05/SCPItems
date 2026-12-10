@@ -166,6 +166,8 @@ All CC0 (creativecommons.org/publicdomain/zero/1.0), cut, looped where they loop
 - SCP-403's flick: "FIREIgn_Zippo Strike Close_MC.wav" by magnuscarlssen (freesound.org/people/magnuscarlssen/sounds/700894/).
 - SCP-403's flame: "fire-whoosh.wav" by hnhnh (freesound.org/people/hnhnh/sounds/244926/).
 - SCP-1068's launch: "Bottle_Rocket_3.wav" by Duesenbert (freesound.org/people/Duesenbert/sounds/404434/).
+- SCP-1068's fuse and motor: "Firework Fuse" by Joblez (freesound.org/people/Joblez/sounds/646928/).
+- SCP-1068's bang: "Big Firecracker" by Kinoton (freesound.org/people/Kinoton/sounds/414515/).
 - SCP-448's tune: "Jack in the box.wav" by rschiwal (freesound.org/people/rschiwal/sounds/63980/).
 - SCP-448's winding and pop: "old_jack_in_the_box_jack_popping_out" by TheEpicFaceManBFY (freesound.org/people/TheEpicFaceManBFY/sounds/712594/).
 - SCP-448's spring: "boing1.wav" by TinTinOko (freesound.org/people/TinTinOko/sounds/277291/).

@@ -18,6 +18,7 @@ namespace SCPItems
         float flightTime, burnLeft = -1f;   // flightTime: host; burnLeft: every game, motor time left
         ParticleSystem sparks, fire, core, smoke;
         Light glow;
+        AudioSource fuseLoop;
         AudioSource roar;
         const float Burn = 1.6f, Thrust = 38f;
 
@@ -48,8 +49,8 @@ namespace SCPItems
         {
             if (!SemiFunc.MasterOnlyRPC(info) || lit) return;
             lit = true;
-            if (!hiss) hiss = Hiss();
-            SlAssets.Play(hiss, transform.position, transform, 0.6f, 12f);
+            if (!hiss) hiss = SlAssets.LoadSound("scp1068_fuse");   // a real firework fuse (CC0, Joblez on Freesound)
+            fuseLoop = SlAssets.Loop(hiss, transform, 0.5f, 12f);
             sparks = SlFx.Make(transform, "SCP-1068 Fuse", new SlFx.Spec
             {
                 tex = "fx_spark", lifeMin = 0.15f, lifeMax = 0.3f, speedMin = 0.5f, speedMax = 1.5f, sizeMin = 0.01f, sizeMax = 0.025f,
@@ -134,9 +135,11 @@ namespace SCPItems
         public void LaunchRPC(PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            if (!launch) { launch = SlAssets.LoadSound("scp1068_launch"); motor = Motor(); }   // a real bottle rocket (CC0, Duesenbert on Freesound)
+            if (!launch) { launch = SlAssets.LoadSound("scp1068_launch"); motor = SlAssets.LoadSound("scp1068_motor"); }   // a real bottle rocket and fuse (CC0, Freesound)
+            if (fuseLoop) Destroy(fuseLoop.gameObject);
             SlAssets.Play(launch, transform.position, transform, 0.9f, 25f);
-            roar = SlAssets.Loop(motor, transform, 0.45f, 25f);
+            roar = SlAssets.Loop(motor, transform, 0.6f, 25f);
+            if (roar) roar.pitch = 0.7f;   // the fuse's sizzle, lower and louder: the motor
             if (sparks) SlFx.Set(sparks, false);
             burnLeft = Burn;
             // The exhaust, out of the tail (the rocket's -y).
@@ -181,7 +184,7 @@ namespace SCPItems
         public void BoomRPC(Vector3 at, PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            if (!bang) bang = Bang();
+            if (!bang) bang = SlAssets.LoadSound("scp1068_bang");   // a real big firecracker (CC0, Kinoton on Freesound)
             SlAssets.Play(bang, at, null, 1f, 80f);
             var boom = GetComponent<ParticleScriptExplosion>();
             if (boom && boom.explosionPreset) boom.Spawn(at, 1.5f, 0, 0, 0f, onlyParticleEffect: true, disableSound: false, shakeMultiplier: 2f,
@@ -204,33 +207,5 @@ namespace SCPItems
                 if (t > 1.5f) Destroy(gameObject);
             }
         }
-
-        // ------------------------------------------------------------------ sounds (made here)
-
-        static AudioClip Noise(string name, float seconds, System.Func<float, float, float> shape, float cutoff, int seed)
-        {
-            int rate = 24000, n = (int)(rate * seconds);
-            var d = new float[n]; var rng = new System.Random(seed); float lp = 0f, lp2 = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)rate, w = (float)rng.NextDouble() * 2f - 1f;
-                lp += (w - lp) * cutoff; lp2 += (lp - lp2) * cutoff;
-                d[i] = Mathf.Clamp(shape(t, lp2), -1f, 1f);
-            }
-            var c = AudioClip.Create(name, n, 1, rate, false); c.SetData(d, 0); return c;
-        }
-
-        /// <summary>A sputtering fuse.</summary>
-        static AudioClip Hiss() => Noise("SCP-1068 fuse", 3f, (t, x) => x * 2.5f * (0.7f + 0.3f * Mathf.PerlinNoise(t * 30f, 0f)), 0.6f, 1068);
-
-        /// <summary>The motor catching and roaring away.</summary>
-        static AudioClip Launch() => Noise("SCP-1068 launch", 1.6f, (t, x) => x * 7f * Mathf.Min(1f, t / 0.05f) * Mathf.Exp(-t * 1.2f), 0.18f, 1069);
-
-        /// <summary>The motor burning (loops).</summary>
-        static AudioClip Motor() => Noise("SCP-1068 motor", 1f, (t, x) => x * 6f * (0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 23f * t)), 0.25f, 1071);
-
-        /// <summary>The atom bomb: a crack, then a long, deep rumble.</summary>
-        static AudioClip Bang() => Noise("SCP-1068 bang", 5f, (t, x) => x * 14f * (t < 0.08f ? 2f : 1f) * Mathf.Exp(-t * 0.8f)
-            + Mathf.Sin(2f * Mathf.PI * 38f * t) * 0.5f * Mathf.Exp(-t * 0.9f), 0.05f, 1070);
     }
 }
