@@ -20,7 +20,7 @@ namespace SCPItems
         Vector3 goal; bool walking;
         float standFor, restLeft;   // how long she has stood still; while restLeft runs she lies down and stays put
         // Every game
-        Transform legL, legR, model;
+        Transform legL, legR, pawL, pawR, model;
         Vector3 lastPos, modelHome; float gait, speedSeen, idle, lie;
         AudioSource purrLoop, purrHeldLoop;
 
@@ -40,6 +40,8 @@ namespace SCPItems
             if (!model) return;
             legL = Pivot(model.Find("scp529_legL"), -1);
             legR = Pivot(model.Find("scp529_legR"), 1);
+            pawL = Wrist(legL, model.Find("scp529_legL"), -1);
+            pawR = Wrist(legR, model.Find("scp529_legR"), 1);
             modelHome = model.localPosition;
             lastPos = transform.position;
         }
@@ -53,6 +55,38 @@ namespace SCPItems
             pivot.localPosition = new Vector3(side * 0.023f, 0.1115f, -0.018f);   // the top of each leg (tools/blender_529.py prints these)
             leg.SetParent(pivot, true);
             return pivot;
+        }
+
+        const float WristY = 0.024f;   // the legs are one mesh each: below this is the paw
+
+        /// <summary>Cut the paw off the bottom of a leg onto its own wrist joint, so it can stay flat on the floor.</summary>
+        static Transform Wrist(Transform legPivot, Transform leg, int side)
+        {
+            var mf = leg ? leg.GetComponent<MeshFilter>() : null;
+            if (!legPivot || !mf || !mf.sharedMesh) return null;
+            var src = mf.sharedMesh;
+            var v = src.vertices; var tris = src.triangles;
+            var upper = new System.Collections.Generic.List<int>(); var lower = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                float y = (v[tris[i]].y + v[tris[i + 1]].y + v[tris[i + 2]].y) / 3f;
+                var to = y < WristY ? lower : upper;
+                to.Add(tris[i]); to.Add(tris[i + 1]); to.Add(tris[i + 2]);
+            }
+            if (lower.Count == 0) return null;
+            Mesh Part(System.Collections.Generic.List<int> t)
+            {
+                var m = Object.Instantiate(src); m.triangles = t.ToArray(); m.RecalculateBounds(); return m;
+            }
+            var paw = Object.Instantiate(leg.gameObject, leg.parent, false);
+            paw.name = leg.name + " Paw";
+            paw.GetComponent<MeshFilter>().sharedMesh = Part(lower);
+            mf.sharedMesh = Part(upper);
+            var wrist = new GameObject(leg.name + " Wrist") { layer = leg.gameObject.layer }.transform;
+            wrist.SetParent(legPivot, false);
+            wrist.position = leg.TransformPoint(new Vector3(side * 0.023f, WristY, -0.004f));
+            paw.transform.SetParent(wrist, true);
+            return wrist;
         }
 
         void Start()
@@ -220,15 +254,17 @@ namespace SCPItems
             float swing = Mathf.Clamp01(speedSeen * 1.2f) * 35f;
             // Held: legs dangle a little.
             float dangle = held ? Mathf.Sin(Time.time * 2.3f) * 8f + 10f : 0f;
-            // Still for a while (on her feet, not held): she settles down like a loafing cat, front paws tucked back
-            // under her chest (out of sight), chest on the floor. Any movement and she's up again.
+            // Still for a while (on her feet, not held): she settles down like a sphinx, front legs stretched out ahead,
+            // paws flat on the floor, chest down. Any movement and she's up again.
             bool upright = Vector3.Angle(transform.up, Vector3.up) < 20f;
             idle = !held && upright && speedSeen < 0.15f ? idle + dt : 0f;
             lie = idle > 3f ? Mathf.MoveTowards(lie, 1f, dt * 0.8f) : Mathf.MoveTowards(lie, 0f, dt * 4f);
             float ease = lie * lie * (3f - 2f * lie);
-            float fold = 95f * ease;   // positive swings the paw back, under her
+            float fold = -80f * ease;
             if (legL) legL.localRotation = Quaternion.Euler(Mathf.Sin(gait) * swing + dangle + fold, 0f, 0f);
             if (legR) legR.localRotation = Quaternion.Euler(-Mathf.Sin(gait) * swing + dangle * 0.8f + fold * 0.95f, 0f, 0f);
+            if (pawL) pawL.localRotation = Quaternion.Euler(-fold, 0f, 0f);   // the wrist bends back so the pad meets the floor
+            if (pawR) pawR.localRotation = Quaternion.Euler(-fold * 0.95f, 0f, 0f);
             if (model) model.localPosition = modelHome + Vector3.down * (LieDrop * ease);
 
             if (!purrLoop) return;

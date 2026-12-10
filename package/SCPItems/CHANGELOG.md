@@ -12,7 +12,7 @@
     - New in some levels: SCP-261, the pan-dimensional vending machine.
     - Mod Test Kit's MISC tab can place SCP-914, SCP-1162, SCP-294, SCP-142 and SCP-261.
     - COM-45 fires three-round bursts, like SL's, instead of a shotgun blast. A burst costs what a blast did and, all three hitting, does about the same damage.
-    - SCP-529 tucks her front paws under her chest when she lies down, instead of holding them out in front.
+    - SCP-529's front paws lie flat on the floor when she lies down.
     - About a third of the download size (66 MB down to about 21): textures, sounds and models are stored compressed. They should look and sound the same.
 - **0.9.13**
     - SCP-268 no longer says "needs charging" while its battery still shows a bar: any bar left is a wear, and other players' bars now match the host's.

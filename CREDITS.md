@@ -18,7 +18,12 @@ SCP-448's model is based on "Jack-In-The-Box"
 (https://sketchfab.com/3d-models/jack-in-the-box-fc0b76b3381246298c5a75bb79b69c19)
 by Tesni Evans (https://sketchfab.com/TesniE), licensed under CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: split into parts with tools/convert_448.py, the lid shut,
-the head folded into the box, and a darkened copy of the head made for the scary pop.
+the head folded into the box.
+
+SCP-448's scary head is based on "Clown Head - Halloween 3D Model"
+(https://sketchfab.com/3d-models/clown-head-halloween-3d-model-a4c956738ecc4bceb9a2dc12cf4bad83)
+by Swan (https://sketchfab.com/Swanm), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: scaled and placed on the spring with tools/convert_448_scary.py.
 
 ## SCP-142 model (CC BY 4.0, credit required)
 SCP-142's model is based on "Vintage Slot Machine"

@@ -4,7 +4,7 @@ python convert_448.py <scene.gltf> <out dir>
 
 The source is one mesh in its popped pose, so it is split by connected pieces into the six parts Scp448.cs animates:
 box (with its front badge), lid (turned shut), crank, spring (popped length, compressed in game), and the head
-(head, ruff, hat, pompom) moved down into the box; "scary" is the same head with a darkened, bloodied texture.
+(head, ruff, hat, pompom) moved down into the box. The scary head comes from convert_448_scary.py.
 Game: metres, y up, box 0.15 m, base at y 0, centred. Prints the pivot constants Scp448.cs uses."""
 import os, struct, sys
 import numpy as np
@@ -128,7 +128,7 @@ def bloody(img):
     img = ImageEnhance.Brightness(img).enhance(0.55)
     a = np.asarray(img).astype(float); a[..., 0] = np.minimum(255, a[..., 0] * 1.6 + 25); a[..., 2] *= 0.7
     return Image.fromarray(a.astype(np.uint8))
-write("scp448_scary", src, H, 512, fold, bloody)
+# The scary head is Swan's clown head: tools/convert_448_scary.py, run after this.
 
 # Crank: its own primitive and texture.
 cr = prims[1]

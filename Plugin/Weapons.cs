@@ -436,8 +436,10 @@ namespace SCPItems
             if (!go.GetComponent<ItemMelee>()) throw new System.Exception("The stun baton has no ItemMelee. The game may have been updated.");
 
             var parts = new[] { "scp1509" };
-            var size = Build.Bounds(parts).size;                    // 0.06 x 0.8 x 0.17, point at the top
-            float bottomY = -0.4f, headY = bottomY + size.y - 0.15f;
+            // SL's blade is 0.8 m; the game's own sword is 1.08 m long (its mesh runs y -0.47 to 0.61), so match it.
+            const float K = 1.35f;
+            var size = Build.Bounds(parts).size * K;                // 0.08 x 1.08 x 0.23, point at the top
+            float bottomY = -0.47f, headY = bottomY + size.y - 0.2f;
             Material baseMat = null;
             foreach (var n in new[] { "Mesh Healthy", "Mesh Broken" })
             {
@@ -449,7 +451,7 @@ namespace SCPItems
                 var holder = new GameObject("SL Weapon") { layer = go.layer };
                 holder.transform.SetParent(t, false);
                 holder.transform.position = go.transform.TransformPoint(new Vector3(0f, bottomY, 0f));
-                Build.Model(holder.transform, baseMat, parts, scale: 1f);
+                Build.Model(holder.transform, baseMat, parts, scale: K);
                 if (n == "Mesh Broken")   // worn out: SL's bloodied blade
                     foreach (var r in holder.GetComponentsInChildren<Renderer>())
                     {
@@ -460,15 +462,15 @@ namespace SCPItems
                     }
             }
             var equip = go.transform.Find("ItemEquipCube");
-            if (equip) { equip.localPosition = new Vector3(0f, bottomY + size.y / 2f, 0f); equip.localScale = new Vector3(0.08f, size.y, 0.08f); }
+            if (equip) { equip.localPosition = new Vector3(0f, bottomY + size.y / 2f, 0f); equip.localScale = new Vector3(0.1f, size.y, 0.1f); }
             void Box(string name, Vector3 c, Vector3 s)
             {
                 var b = go.transform.Find(name);
                 if (b) { b.localPosition = c; b.localRotation = Quaternion.identity; b.localScale = s; }
             }
-            Box("Semi Box Collider (2)", new Vector3(0f, bottomY + 0.08f, 0f), new Vector3(0.05f, 0.16f, 0.05f));         // the grip
-            Box("Semi Box Collider (3)", new Vector3(0f, bottomY + size.y * 0.5f, 0f), new Vector3(0.03f, size.y * 0.5f, 0.12f));
-            Box("Semi Box Collider (4)", new Vector3(0f, headY, 0f), new Vector3(0.03f, 0.25f, 0.14f));
+            Box("Semi Box Collider (2)", new Vector3(0f, bottomY + 0.08f, 0f), new Vector3(0.06f, 0.22f, 0.06f));         // the grip
+            Box("Semi Box Collider (3)", new Vector3(0f, bottomY + size.y * 0.5f, 0f), new Vector3(0.04f, size.y * 0.5f, 0.16f));
+            Box("Semi Box Collider (4)", new Vector3(0f, headY, 0f), new Vector3(0.04f, 0.34f, 0.19f));
             var hurtRot = go.transform.Find("Hurt Collider Rotation");
             var hurt = hurtRot ? hurtRot.Find("Hurt Collider") : null;
             if (hurt) hurt.position = go.transform.TransformPoint(new Vector3(hurt.position.x - go.transform.position.x, headY, hurt.position.z - go.transform.position.z));
