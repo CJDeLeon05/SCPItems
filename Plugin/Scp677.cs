@@ -208,19 +208,20 @@ namespace SCPItems
             Vector3 fwd = cam.forward; fwd.y = 0f; fwd.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, fwd);
             Vector3 input = fwd * SemiFunc.InputMovementY() + right * SemiFunc.InputMovementX();
-            // The stick is an upside-down pendulum: it wants to fall over, faster while its tip is on the floor, and you
-            // keep it up by leaning against it. WASD pushes the lean; it swings on by itself and only slowly settles.
-            float tip = squash >= 0f ? 3.2f : 1.3f;
-            leanVel += Vector3.ClampMagnitude(input, 1f) * 2.4f * dt;
+            // WASD sets the lean you're aiming for and the stick follows it quickly; let go and it stands up again.
+            // It still wobbles a little on its own (more with the tip on the floor), and hard landings knock it about.
+            Vector3 want = Vector3.ClampMagnitude(input, 1f) * 0.45f;
+            float tip = squash >= 0f ? 0.9f : 0.3f;
+            leanVel += (want - lean) * 16f * dt;
             leanVel += lean * tip * dt;
-            if (input.sqrMagnitude < 0.01f) leanVel -= lean * 0.5f * dt;
-            leanVel -= leanVel * 1.1f * dt;
+            leanVel -= leanVel * 6f * dt;
             lean += leanVel * dt;
             if (lean.magnitude > MaxLean) { ThrowOff(); return; }
             Vector3 axis = (Vector3.up + lean).normalized;
 
             Vector3 v = rb.linearVelocity;
-            if (cc.Grounded) v.y -= 20f * dt;   // the game only pulls you down while you're off the ground
+            if (cc.Grounded) v.y -= 20f * dt;
+            if (squash < 0f) v += Vector3.ClampMagnitude(input, 1f) * 2.5f * dt;   // a little steering in the air too   // the game only pulls you down while you're off the ground
             if (squash < 0f)
             {
                 // In the air: does the tip reach the floor?
@@ -230,9 +231,10 @@ namespace SCPItems
                     squash = 0f; landVy = v.y;
                     squashTime = Mathf.Clamp(0.1f + 0.012f * -landVy, 0.1f, 0.32f);   // harder landings press the spring longer
                     // Every landing knocks it, and you, about: harder ones far more.
-                    float jolt = (0.25f + 0.035f * -landVy) * Mathf.Sqrt(Mathf.Max(0.5f, strength));
-                    leanVel += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * jolt;
-                    v += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * jolt * 2f;
+                    // Soft landings barely nudge it; only big drops can throw you off.
+                    float jolt = Mathf.Max(0f, 0.035f * (-landVy - 8f)) * Mathf.Sqrt(Mathf.Max(0.5f, strength));
+                    leanVel += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * jolt * 3f;
+                    v += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * jolt;
                     if (GameDirector.instance) GameDirector.instance.CameraImpact.ShakeDistance(Mathf.Clamp(-landVy * 0.25f, 0.5f, 4f), 1f, 6f, pc.transform.position, 0.1f);
                     if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(BoingRPC), RpcTarget.All, 0f);
                     else BoingRPC(0f);
