@@ -1,6 +1,8 @@
 """SCP-448's scary head from Swan's "Clown Head - Halloween 3D Model" (Sketchfab, CC BY 4.0; see CREDITS.md).
 
-python convert_448_scary.py <scene.gltf> <assets dir> [quarter turns]
+python convert_448_scary.py <scene.gltf> <assets dir> 1
+
+The shipped head was first cut to a quarter of its triangles (Blender, Decimate ratio 0.25, re-exported as glTF).
 
 Fits the head into the space the happy head takes (scp448_happy.mesh, already in the assets): same height, the
 same top and centre, facing +z. Writes scp448_scary.mesh and its albedo, with a flat normal map so it isn't palette-shaded."""
