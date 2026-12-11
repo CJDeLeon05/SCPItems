@@ -84,7 +84,8 @@ namespace SCPItems
         internal static ConfigEntry<bool> LocketInLevels;
         internal static ConfigEntry<int> LocketValueMin, LocketValueMax, LocketHeal, LocketHurt;
         internal static ConfigEntry<float> LocketSafeSeconds;
-        internal static ConfigEntry<float> Machine914Chance, Machine1162Chance, MachineVeryFineRisk;
+        internal static ConfigEntry<float> Machine914Weight, Machine1162Weight, MachineVeryFineRisk, MachineRollChance;
+        internal static ConfigEntry<int> MachinePicks;
         internal static ConfigEntry<int> MachineValueMin, MachineValueMax, HoleBloodPrice, HoleBloodRise;
 
         // SCP-019, SCP-504, A7, COM-45
@@ -101,7 +102,7 @@ namespace SCPItems
         internal static ConfigEntry<bool> JellyInLevels;
         internal static ConfigEntry<int> JellyValueMin, JellyValueMax, JellyHealHeld, JellyHealNear;
         internal static ConfigEntry<float> JellyRange, JellyGiggleSeconds, JellyGiggleHeard, JellyHopRange;
-        internal static ConfigEntry<float> Machine294Chance, CoffeeOrderRange;
+        internal static ConfigEntry<float> Machine294Weight, CoffeeOrderRange;
         internal static ConfigEntry<int> CoffeeValueMin, CoffeeValueMax, CoffeeNitrogenDamage, CoffeeAcidDamage, CupPriceMin, CupPriceMax;
         internal static ConfigEntry<int> RingPriceMin, RingPriceMax;
         internal static ConfigEntry<bool> ToiletInLevels;
@@ -121,9 +122,9 @@ namespace SCPItems
         internal static ConfigEntry<int> SoakerPriceMin, SoakerPriceMax, SoakerShots, SoakerDamage;
         internal static ConfigEntry<float> SoakerSeconds, SoakerRange;
         internal static ConfigEntry<int> SlotValueMin, SlotValueMax, SlotMaxCopies;
-        internal static ConfigEntry<float> SlotChance, SlotWinChance;
+        internal static ConfigEntry<float> SlotWeight, SlotWinChance;
         internal static ConfigEntry<int> VendValueMin, VendValueMax, VendPrice, SnackHeal;
-        internal static ConfigEntry<float> VendChance;
+        internal static ConfigEntry<float> VendWeight;
         internal static ConfigEntry<bool> PenInLevels;
         internal static ConfigEntry<int> PenValueMin, PenValueMax;
         internal static ConfigEntry<bool> CakeInLevels;
@@ -306,11 +307,15 @@ namespace SCPItems
             LocketSafeSeconds = Config.Bind("SCP-427", "SafeSeconds", 20f, "Seconds you can hold it in one go before it starts changing you.");
             LocketHurt = Config.Bind("SCP-427", "HurtPerSecond", 6, "Damage each second once it's changing you (until you let go).");
 
-            Machine914Chance = Config.Bind("SCP-914", "ChancePerLevel", 0.25f, new ConfigDescription("Chance a level has SCP-914 (an extra, not from the loot table).", new AcceptableValueRange<float>(0f, 1f)));
+            MachinePicks = Config.Bind("Machines", "MaxPerLevel", 2, new ConfigDescription("Most big SCP machines (914, 1162, 294, 142, 261) a level can have. Each is a separate roll; the same machine never comes twice.", new AcceptableValueRange<int>(0, 5)));
+
+            MachineRollChance = Config.Bind("Machines", "ChancePerRoll", 0.5f, new ConfigDescription("Chance each of those rolls gives the level a machine (at 2 rolls and 0.5: a quarter of levels get two, half get one).", new AcceptableValueRange<float>(0f, 1f)));
+
+            Machine914Weight = Config.Bind("SCP-914", "Weight", 1f, new ConfigDescription("How likely SCP-914 is to be picked when a level rolls for a machine, against the other machines' weights (0: never). See [Machines].", new AcceptableValueRange<float>(0f, 10f)));
             MachineVeryFineRisk = Config.Bind("SCP-914", "VeryFineExplodeChance", 0.4f, new ConfigDescription("Chance that Very Fine blows the loot up instead of refining it.", new AcceptableValueRange<float>(0f, 1f)));
             MachineValueMin = Config.Bind("SCP-914", "ValueMin", 6000, "Lowest value of SCP-914 itself, in dollars (SCP-1162 is worth half). Takes effect after a restart.");
             MachineValueMax = Config.Bind("SCP-914", "ValueMax", 10000, "Highest value of SCP-914 itself, in dollars (SCP-1162 is worth half). Takes effect after a restart.");
-            Machine1162Chance = Config.Bind("SCP-1162", "ChancePerLevel", 0.25f, new ConfigDescription("Chance a level has SCP-1162 (an extra, not from the loot table).", new AcceptableValueRange<float>(0f, 1f)));
+            Machine1162Weight = Config.Bind("SCP-1162", "Weight", 1f, new ConfigDescription("How likely SCP-1162 is to be picked when a level rolls for a machine, against the other machines' weights (0: never). See [Machines].", new AcceptableValueRange<float>(0f, 10f)));
             HoleBloodPrice = Config.Bind("SCP-1162", "EmptyHandDamage", 25, "Damage for the first reach in with nothing.");
             HoleBloodRise = Config.Bind("SCP-1162", "EmptyHandDamageRise", 15, "Extra damage for every reach in with nothing after the first (the same hole, this level). With the defaults: 25, 40, 55...");
 
@@ -525,7 +530,7 @@ namespace SCPItems
             JellyGiggleSeconds = Config.Bind("SCP-999", "GiggleSeconds", 9f, new ConfigDescription("Roughly how often the holder giggles out loud.", new AcceptableValueRange<float>(2f, 120f)));
             JellyGiggleHeard = Config.Bind("SCP-999", "GiggleHeardRange", 12f, "How far (m) monsters hear the giggling.");
             JellyHopRange = Config.Bind("SCP-999", "HopRange", 8f, "Left alone, it hops toward hurt players within this range (m). 0 = never.");
-            Machine294Chance = Config.Bind("SCP-294", "ChancePerLevel", 0.25f, new ConfigDescription("Chance a level has SCP-294 (an extra, not from the loot table).", new AcceptableValueRange<float>(0f, 1f)));
+            Machine294Weight = Config.Bind("SCP-294", "Weight", 1f, new ConfigDescription("How likely SCP-294 is to be picked when a level rolls for a machine, against the other machines' weights (0: never). See [Machines].", new AcceptableValueRange<float>(0f, 10f)));
             CoffeeValueMin = Config.Bind("SCP-294", "ValueMin", 4000, "Lowest value of the machine, in dollars. Takes effect after a restart.");
             CoffeeValueMax = Config.Bind("SCP-294", "ValueMax", 7000, "Highest value of the machine, in dollars. Takes effect after a restart.");
             CoffeeOrderRange = Config.Bind("SCP-294", "OrderRange", 3f, new ConfigDescription("How close (m) you have to be when you say your order in chat.", new AcceptableValueRange<float>(0.5f, 20f)));
@@ -574,12 +579,12 @@ namespace SCPItems
             SoakerSeconds = Config.Bind("SCP-3788", "BlastSeconds", 1.5f, "How long each blast sprays.");
             SoakerRange = Config.Bind("SCP-3788", "Range", 10f, "How far (m) the jet reaches.");
             SoakerDamage = Config.Bind("SCP-3788", "DamagePerSecond", 40, "Damage per second to a monster in the jet.");
-            SlotChance = Config.Bind("SCP-142", "ChancePerLevel", 0.25f, new ConfigDescription("Chance a level has SCP-142 (an extra, not from the loot table).", new AcceptableValueRange<float>(0f, 1f)));
+            SlotWeight = Config.Bind("SCP-142", "Weight", 1f, new ConfigDescription("How likely SCP-142 is to be picked when a level rolls for a machine, against the other machines' weights (0: never). See [Machines].", new AcceptableValueRange<float>(0f, 10f)));
             SlotValueMin = Config.Bind("SCP-142", "ValueMin", 3000, "Lowest value of the machine itself, in dollars. Takes effect after a restart.");
             SlotValueMax = Config.Bind("SCP-142", "ValueMax", 6000, "Highest value of the machine itself, in dollars. Takes effect after a restart.");
             SlotWinChance = Config.Bind("SCP-142", "WinChance", 0.3f, new ConfigDescription("Chance a bet wins.", new AcceptableValueRange<float>(0f, 1f)));
             SlotMaxCopies = Config.Bind("SCP-142", "MaxCopies", 6, new ConfigDescription("Most copies a win pays out (the jackpot). Most wins pay 2 or 3.", new AcceptableValueRange<int>(2, 30)));
-            VendChance = Config.Bind("SCP-261", "ChancePerLevel", 0.3f, new ConfigDescription("Chance a level has SCP-261 (an extra, not from the loot table).", new AcceptableValueRange<float>(0f, 1f)));
+            VendWeight = Config.Bind("SCP-261", "Weight", 1f, new ConfigDescription("How likely SCP-261 is to be picked when a level rolls for a machine, against the other machines' weights (0: never). See [Machines].", new AcceptableValueRange<float>(0f, 10f)));
             VendValueMin = Config.Bind("SCP-261", "ValueMin", 3000, "Lowest value of the machine itself, in dollars. Takes effect after a restart.");
             VendValueMax = Config.Bind("SCP-261", "ValueMax", 6000, "Highest value of the machine itself, in dollars. Takes effect after a restart.");
             VendPrice = Config.Bind("SCP-261", "PriceK", 1, new ConfigDescription("What a snack costs, in thousands of dollars of the team's money.", new AcceptableValueRange<int>(0, 20)));

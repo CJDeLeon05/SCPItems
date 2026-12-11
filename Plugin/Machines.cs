@@ -744,11 +744,28 @@ namespace SCPItems
         IEnumerator Place()
         {
             yield return new WaitForSeconds(2f);
-            if (Scp914.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.Machine914Chance.Value)) TryPlaceAgainstWall(Scp914.Prefab, Scp914.PlaceHalf, "SCP-914");
-            if (Scp1162.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.Machine1162Chance.Value)) TryPlaceAgainstWall(Scp1162.Prefab, Scp1162.PlaceHalf, "SCP-1162");
-            if (Scp294.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.Machine294Chance.Value)) TryPlaceAgainstWall(Scp294.Prefab, new Vector3(0.58f, 1.12f, 0.53f), "SCP-294");
-            if (Scp142.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.SlotChance.Value)) TryPlaceAgainstWall(Scp142.Prefab, Scp142.PlaceHalf, "SCP-142");
-            if (Scp261.Prefab != null && (Plugin.SpawnLootAtStart.Value || Random.value < Plugin.VendChance.Value)) TryPlaceAgainstWall(Scp261.Prefab, Scp261.PlaceHalf, "SCP-261");
+            // One shared pool: up to MaxPerLevel rolls, each picking a machine not yet in the level by weight.
+            var pool = new List<(PrefabRef prefab, Vector3 half, string label, float weight)>();
+            if (Scp914.Prefab != null) pool.Add((Scp914.Prefab, Scp914.PlaceHalf, "SCP-914", Plugin.Machine914Weight.Value));
+            if (Scp1162.Prefab != null) pool.Add((Scp1162.Prefab, Scp1162.PlaceHalf, "SCP-1162", Plugin.Machine1162Weight.Value));
+            if (Scp294.Prefab != null) pool.Add((Scp294.Prefab, new Vector3(0.58f, 1.12f, 0.53f), "SCP-294", Plugin.Machine294Weight.Value));
+            if (Scp142.Prefab != null) pool.Add((Scp142.Prefab, Scp142.PlaceHalf, "SCP-142", Plugin.SlotWeight.Value));
+            if (Scp261.Prefab != null) pool.Add((Scp261.Prefab, Scp261.PlaceHalf, "SCP-261", Plugin.VendWeight.Value));
+            if (Plugin.SpawnLootAtStart.Value)   // testing: every machine
+            {
+                foreach (var m in pool) TryPlaceAgainstWall(m.prefab, m.half, m.label);
+                yield break;
+            }
+            pool.RemoveAll(m => m.weight <= 0f);
+            for (int roll = 0; roll < Plugin.MachinePicks.Value && pool.Count > 0; roll++)
+            {
+                if (Random.value >= Plugin.MachineRollChance.Value) continue;
+                float total = 0f; foreach (var m in pool) total += m.weight;
+                float r = Random.value * total; int pick = pool.Count - 1;
+                for (int i = 0; i < pool.Count; i++) { r -= pool[i].weight; if (r < 0f) { pick = i; break; } }
+                var chosen = pool[pick]; pool.RemoveAt(pick);
+                TryPlaceAgainstWall(chosen.prefab, chosen.half, chosen.label);
+            }
         }
 
         /// <summary>Host, for the test kit: against the wall the camera faces (within 8 m), else on the floor in front.</summary>

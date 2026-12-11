@@ -10,6 +10,7 @@
     - New loot: SCP-448, the jack-in-the-box.
     - New in some levels: SCP-142, the one-armed bandit.
     - New in some levels: SCP-261, the pan-dimensional vending machine.
+    - The big machines (SCP-914, SCP-1162, SCP-294, SCP-142 and SCP-261) share one spawn pool: a level has at most two of them (MaxPerLevel, ChancePerRoll in [Machines]), instead of each rolling on its own. Each machine's ChancePerLevel is now a Weight.
     - Mod Test Kit's MISC tab can place SCP-914, SCP-1162, SCP-294, SCP-142 and SCP-261.
     - COM-45 fires three-round bursts, like SL's, instead of a shotgun blast. A burst costs what a blast did and, all three hitting, does about the same damage.
     - SCP-529's front paws lie flat on the floor when she lies down.
