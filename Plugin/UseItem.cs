@@ -25,8 +25,6 @@ namespace SCPItems
         protected virtual float Cooldown => 1f;
         protected virtual bool Reusable => false;
         protected virtual bool AllowedInShop => false;
-        /// <summary>It drains its battery itself while it runs, instead of a bar per use.</summary>
-        protected virtual bool Metered => false;
         bool Disposable => battery ? battery.isUnchargable : !Reusable;
         float Cost => 100f / (battery ? Mathf.Max(1, battery.batteryBars) : 1);
 
@@ -56,12 +54,12 @@ namespace SCPItems
             if (!player || player.isDisabled) return;
             if (!AllowedInShop && (SemiFunc.RunIsShop() || RunManager.instance.levelIsShop)) return;
             if (Time.time < nextUse) return;
-            if (battery && battery.batteryLife < (Metered ? 1f : Cost - 0.5f)) { Tell(player, Label + ": needs charging"); return; }
+            if (battery && battery.batteryLife < Cost - 0.5f) { Tell(player, Label + ": needs charging"); return; }
             if (!HostUse(player, out int data)) return;
             nextUse = Time.time + Cooldown;
 
             bool last = !Reusable && !battery;
-            if (battery && !Metered)
+            if (battery)
             {
                 float left = battery.batteryLife - Cost;
                 last = left < Cost * 0.5f;

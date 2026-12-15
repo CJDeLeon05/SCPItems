@@ -296,10 +296,9 @@ namespace SCPItems
         internal const int ClockAlarms = 8;   // How many alarms go off around the level, besides the clock itself.
 
         // SCP-3788
-        internal const int SoakerPriceMin = 5000;
-        internal const int SoakerPriceMax = 8000;
-        internal const int SoakerShots = 8;   // Battery bars.
-        internal const float SoakerSeconds = 1.5f;   // Seconds of spraying per battery bar.
+        internal const int SoakerValueMin = 2000;
+        internal const int SoakerValueMax = 4500;
+        internal const float SoakerFindSeconds = 24f;   // Seconds of spraying, per level, that can bring up fish or a submarine. Only liquid after that.
         internal const float SoakerRange = 10f;   // How far (m) the jet reaches.
         internal const int SoakerFish = 6;   // One in this many, for every 1.5 seconds of spraying (0 = never).
         internal const int SoakerDamage = 40;   // Damage per second to a monster in the jet.

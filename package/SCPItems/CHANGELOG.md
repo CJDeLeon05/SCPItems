@@ -17,7 +17,7 @@
 - **0.9.14**
     - New in the shop: SCP-403, the Escalating Lighter.
     - New in the shop: SCP-768, the Long-Range Alarm Clock.
-    - New in the shop: SCP-3788, the Titanic Super Soaker.
+    - New loot: SCP-3788, the Titanic Super Soaker.
     - New in the shop: SCP-1509, the Blade of Rebirth, with SL's model and sounds.
     - New loot: SCP-677, the Unpredictable Pogo Stick. You can ride it: lean with WASD to stay up. Every stick has its own springiness, and some bounces go very high.
     - New loot: SCP-1068, the Harmless Nuke.

@@ -294,7 +294,7 @@ namespace SCPItems
         {
             ["SCP-207"] = "Glass Small", ["SCP-500"] = "Pill bottle|Plastic Medium", ["SCP-268"] = "Leather Medium", ["SCP-1853"] = "Glass Small",
             ["SCP-261 Soda"] = "Metal Hollow Small", ["SCP-261 Crisps"] = "Paper|Cardboard", ["SCP-261 Onigiri"] = "Leather Medium",
-            ["SCP-3788"] = "Plastic Big|Plastic Medium", ["SCP-403"] = "Metal Hollow Small", ["SCP-662"] = "Metal Hollow Small", ["SCP-768"] = "Metal Hollow Small",
+            ["SCP-403"] = "Metal Hollow Small", ["SCP-662"] = "Metal Hollow Small", ["SCP-768"] = "Metal Hollow Small",
             ["SCP-244-B"] = "Ceramic Medium", ["SCP-178"] = "Cardboard", ["SCP-1499"] = "Leather Medium", ["SCP-1025"] = "Paper|Cardboard",
             ["SCP-294 cup"] = "Cardboard", ["SCP-714"] = "Ceramic Small", ["Jailbird"] = "Metal Hollow Medium", ["SCP-1509"] = "Metal Hollow Medium",
         };

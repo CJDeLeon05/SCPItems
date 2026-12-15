@@ -8,12 +8,11 @@ namespace SCPItems
     /// <summary>
     /// SCP-3788, the Titanic Super Soaker. Its tank goes somewhere else: hold [E] and it fires a long, high-pressure
     /// jet of liquid ammonia. Burns monsters and shoves them (and anything loose) back; other players get knocked
-    /// about and stung. Now and then something comes out with it (see Titan). Shop item with a rechargeable battery that
-    /// runs down while it sprays.
+    /// about and stung. Now and then something comes out with it (see Titan), until it has nothing more to give that level.
+    /// Loot: the jet itself never runs out.
     /// </summary>
-    internal class Scp3788 : UseItem
+    internal class Scp3788 : HeldLoot
     {
-        internal const string PrefabName = "Item SCP 3788";
         internal static readonly string[] Parts = { "scp3788" };
         const float Scale = 1.5f;   // 0.75 m long
         static AudioClip squirt, spray;
@@ -22,20 +21,18 @@ namespace SCPItems
         LineRenderer stream;
         const float JetSpeed = 20f, JetGravity = 0.35f;
         PlayerAvatar shooter; bool spraying, stopSent; float sprayed;
+        float finds = Tune.SoakerFindSeconds;   // host: seconds of spraying left that can bring something up
         int subsDue;   // host: submarines still to come out, waiting for room
 
-        protected override string Label => "SCP-3788";
-        protected override float Cooldown => 0.3f;
-        protected override bool Metered => true;
+        protected override string Hint => Build.UseTag("SCP-3788");
 
         internal static void BuildAndRegister()
         {
-            var go = Build.ShopItem(PrefabName, "SCP-3788", "A huge plastic water gun. It never needs filling, and it isn't water.",
-                SemiFunc.itemType.gun, Tune.SoakerPriceMin, Tune.SoakerPriceMax, Parts, scale: Scale);
-            Build.ShopSlot(go, SemiFunc.itemVolume.medium);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-3788", bars: Mathf.Clamp(Tune.SoakerShots, 1, 10), chargeable: true);
+            var go = Build.Loot("Valuable SCP-3788", Build.MediumLoot, Parts, ValuableVolume.Type.Medium,
+                Tune.SoakerValueMin, Tune.SoakerValueMax, boxGrow: 1f, scale: Scale);
+            Build.Feel(go, "Medium", "Strong", "Plastic Big|Plastic Medium");   // a big hollow toy
             go.AddComponent<Scp3788>();
-            Build.Register(go, "SCP-3788");
+            Build.RegisterLoot(go, true);
         }
 
         Vector3 Nozzle => transform.TransformPoint(new Vector3(-0.008f, 0.16f, 0.25f) * Scale);
@@ -43,17 +40,20 @@ namespace SCPItems
         static Vector3 Look(PlayerAvatar p) =>
             p.isLocal && p.localCamera ? p.localCamera.transform.forward : p.clientCameraRotation * Vector3.forward;
 
-        protected override bool HostUse(PlayerAvatar player, out int data)
+        protected override void HostWork(PlayerAvatar player)
         {
-            data = 0;
-            if (spraying) return false;
-            if (!SemiFunc.RunIsLevel() && !SemiFunc.RunIsShop() && !SemiFunc.RunIsArena()) return false;
+            if (spraying || (!SemiFunc.RunIsLevel() && !SemiFunc.RunIsArena())) return;
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(SprayRPC), RpcTarget.All, player.photonView.ViewID);
+            else SprayRPC(player.photonView.ViewID);
             StartCoroutine(HostSpray(player));
-            return true;
         }
 
-        protected override void OnUsed(PlayerAvatar player, int data, bool gone)
+        [PunRPC]
+        public void SprayRPC(int playerViewID, PhotonMessageInfo info = default)
         {
+            if (!SemiFunc.MasterOnlyRPC(info)) return;
+            var player = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
+            if (!player) return;
             if (!squirt) { squirt = SlAssets.LoadSound("scp3788_squirt"); spray = SlAssets.LoadSound("scp3788_spray"); }   // tools/sounds_3788.py
             SlAssets.Play(squirt, transform.position, transform, 0.9f, 14f);
             if (hose) Destroy(hose.gameObject);
@@ -135,7 +135,7 @@ namespace SCPItems
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(StopRPC), RpcTarget.All); else StopRPC();
         }
 
-        /// <summary>Every game: from the host (empty, let go of) or whoever is spraying.</summary>
+        /// <summary>Every game: from the host (let go of) or whoever is spraying.</summary>
         [PunRPC]
         public void StopRPC(PhotonMessageInfo info = default)
         {
@@ -149,7 +149,9 @@ namespace SCPItems
         void Roll(PlayerAvatar holder, Vector3 from, Vector3 dir)
         {
             if (!SemiFunc.RunIsLevel()) return;
-            if (Titan.Sub != null && Chance(Settings.SubmarineChance.Value)) subsDue = Mathf.Max(subsDue, 1);
+            bool more = finds > 0f;
+            finds -= 0.1f;
+            if (more && Titan.Sub != null && Chance(Settings.SubmarineChance.Value)) subsDue = Mathf.Max(subsDue, 1);
             subsDue += TestSubs; TestSubs = 0;
             if (Titan.Sub != null && subsDue > 0 && Room(from, dir, out var at))
             {
@@ -157,7 +159,7 @@ namespace SCPItems
                 Shoot(Titan.Sub, at, dir, holder, true);
                 return;
             }
-            if (Titan.Fish.Count > 0 && Chance(Tune.SoakerFish) && !Physics.Raycast(from, dir, 0.8f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
+            if (more && Titan.Fish.Count > 0 && Chance(Tune.SoakerFish) && !Physics.Raycast(from, dir, 0.8f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
                 Shoot(Titan.Fish[Random.Range(0, Titan.Fish.Count)], from + dir * 0.4f, dir, holder, false);
         }
 
@@ -283,11 +285,10 @@ namespace SCPItems
             if (pgo && pgo.rb && !pgo.rb.isKinematic && pgo.playerGrabbing.Count == 0 && soaked.Add(pgo)) pgo.rb.AddForce(dir * 3f, ForceMode.VelocityChange);
         }
 
-        /// <summary>Host: the spray, ten times a second until it's let go of or runs dry.</summary>
+        /// <summary>Host: the spray, ten times a second until it's let go of.</summary>
         IEnumerator HostSpray(PlayerAvatar holder)
         {
-            float drain = 10f / (battery ? Mathf.Max(1, battery.batteryBars) : 1) / Mathf.Max(0.1f, Tune.SoakerSeconds);   // per tick
-            yield return null;   // UsedRPC starts the spray
+            yield return null;   // SprayRPC starts the spray
             while (spraying && holder && !holder.isDisabled && physGrabObject)
             {
                 Vector3 from = Nozzle, dir = Look(holder).normalized;
@@ -295,8 +296,7 @@ namespace SCPItems
                 Soak(holder, from, dir);
                 bool held = false;
                 foreach (var g in physGrabObject.playerGrabbing) held |= g && g.playerAvatar == holder;
-                if (battery) battery.batteryLife = Mathf.Max(0f, battery.batteryLife - drain);
-                if (!held || (battery && battery.batteryLife <= 0.5f)) { if (battery && battery.batteryLife <= 0.5f) battery.batteryLife = 0f; break; }
+                if (!held) break;
                 yield return new WaitForSeconds(0.1f);
             }
             if (spraying) Stop();

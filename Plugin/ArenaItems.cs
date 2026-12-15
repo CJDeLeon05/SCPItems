@@ -12,7 +12,7 @@ namespace SCPItems
     internal static class ArenaItems
     {
         static readonly string[] Melee = { "Item Jailbird", "Item SCP-1509", KoBat.PrefabName };
-        static readonly string[] Guns = { "Item 3-X Particle Disruptor", "Item Micro HID", "Item A7", "Item COM-45", Scp3788.PrefabName };
+        static readonly string[] Guns = { "Item 3-X Particle Disruptor", "Item Micro HID", "Item A7", "Item COM-45" };
 
         [HarmonyPrefix]
         static void AddOurs(Arena __instance)
