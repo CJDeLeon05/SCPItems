@@ -203,16 +203,22 @@ namespace SCPItems
         {
             var rb = pc.rb;
             cc.fallDistance = 0f;   // no hard landings while on the stick
-            // Lean with WASD, relative to where you look. Left alone it slowly rights itself; past MaxLean you're off.
+            // Lean with WASD, relative to where you look. Past MaxLean you're off.
             var cam = Camera.main ? Camera.main.transform : pc.transform;
             Vector3 fwd = cam.forward; fwd.y = 0f; fwd.Normalize();
             Vector3 right = Vector3.Cross(Vector3.up, fwd);
             Vector3 input = fwd * SemiFunc.InputMovementY() + right * SemiFunc.InputMovementX();
-            // WASD sets the lean you're aiming for and the stick follows it quickly; let go and it stands up again.
-            // It still wobbles a little on its own (more with the tip on the floor), and hard landings knock it about.
+            // WASD sets the lean you're aiming for and the stick follows it quickly. It never stands itself up: let go and it
+            // falls the way it's leaning, so balancing is the rider's job. Hard landings knock it about.
             Vector3 want = Vector3.ClampMagnitude(input, 1f) * 0.45f;
             float tip = squash >= 0f ? 0.9f : 0.3f;
-            leanVel += (want - lean) * 16f * dt;
+            if (input.sqrMagnitude > 0.01f) leanVel += (want - lean) * 16f * dt;
+            else
+            {
+                // Hands off, it tips: from dead upright it picks a side, and the further over it is the faster it goes.
+                tip = squash >= 0f ? 9f : 5f;
+                if (lean.sqrMagnitude < 0.0004f) leanVel += new Vector3(Random.Range(-1f, 1f), 0f, Random.Range(-1f, 1f)) * 3f * dt;
+            }
             leanVel += lean * tip * dt;
             leanVel -= leanVel * 6f * dt;
             lean += leanVel * dt;

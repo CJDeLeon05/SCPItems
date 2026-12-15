@@ -5,7 +5,7 @@
     <RootNamespace>SCPItems</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>0.9.15</Version>
+    <Version>0.9.16</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <!-- Where the game and the r2modman profile live; override on the command line if needed. -->

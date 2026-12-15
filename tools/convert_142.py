@@ -4,7 +4,7 @@ python convert_142.py <scene.gltf> <out dir>
 
 The source is one mesh. Split into the parts Scp142.cs animates: the three reels (the faces textured with the reel
 strip, grouped by x), the lever (the piece standing out past the cabinet's side) and the body (the rest). The machine
-stands on a wooden stand built here (scp142_stand, with the bet tray on the machine's top). Game: metres, y up, front +z.
+stands on a wooden stand built here (scp142_stand, with the bet tray on its front). Game: metres, y up, front +z.
 Prints the constants Scp142.cs uses."""
 import os, struct, sys
 import numpy as np
@@ -88,17 +88,20 @@ side = np.sign(Pl[:, 0].mean())
 hub = Pl[np.argsort(Pl[:, 1])[:20]]                                  # it turns about its lowest point, at the side
 lever_at = (hub[:, 0].mean(), hub[:, 1].mean(), hub[:, 2].mean())
 
-# the stand, and the bet tray on the machine's top
+# the stand, and the bet tray on its front
 top = Pb[:, 1].max(); w, d = np.ptp(Pb[:, 0]), np.ptp(Pb[:, 2])
 wood, chrome, black = (90, 55, 30), (190, 190, 185), (25, 25, 28)
 p = mp.Prop(512)
 mp.box(p, (w + 0.04, STAND, d + 0.04), "wood", wood, mp.T((0, STAND / 2, (Pb[:, 2].min() + Pb[:, 2].max()) / 2)), r=0.02)
-# the tray: on the cabinet's top ledge, in front of the "Play Nickels" sign
-ledge = np.percentile(Pb[Pb[:, 2] > Pb[:, 2].max() - 0.12, 1], 98)
-top = ledge; tz = Pb[:, 2].max() - 0.085; td = 0.15
-mp.box(p, (0.24, 0.02, td), "metal", chrome, mp.T((0, top + 0.01, tz)), r=0.006)
-for sx in (-1, 1): mp.box(p, (0.012, 0.04, td), "metal", chrome, mp.T((sx * 0.114, top + 0.03, tz)), r=0.004)
-for sz in (-1, 1): mp.box(p, (0.24, 0.04, 0.012), "metal", chrome, mp.T((0, top + 0.03, tz + sz * (td / 2 - 0.006))), r=0.004)
+# the bet tray: a wooden shelf with a chrome rim on the front of the stand, under the payout cups
+fz = (Pb[:, 2].min() + Pb[:, 2].max()) / 2 + (d + 0.04) / 2          # the stand's front
+TW, TD, TY = 0.34, 0.22, 0.46                                       # width, depth, floor height
+tz = fz + TD / 2 - 0.01
+mp.box(p, (TW, 0.024, TD), "wood", wood, mp.T((0, TY - 0.012, tz)), r=0.006)
+for sx in (-1, 1):
+    mp.box(p, (0.012, 0.05, TD), "metal", chrome, mp.T((sx * (TW / 2 - 0.006), TY + 0.022, tz)), r=0.004)
+    mp.box(p, (0.022, 0.10, 0.12), "wood", wood, mp.T((sx * 0.11, TY - 0.07, fz + 0.05)), r=0.004)      # brackets
+mp.box(p, (TW, 0.05, 0.012), "metal", chrome, mp.T((0, TY + 0.022, fz + TD - 0.016)), r=0.004)
 p.save(OUT, "scp142_stand", keep=True)
 
 front = Pb[:, 2].max()
@@ -106,6 +109,6 @@ print("\n// for Scp142.cs")
 print("ReelX = { " + ", ".join(f"{c[0]:.4f}f" for c in reel_c) + " }")
 print(f"ReelY = {np.mean([c[1] for c in reel_c]):.4f}f, ReelZ = {np.mean([c[2] for c in reel_c]):.4f}f")
 print(f"LeverAt = new Vector3({lever_at[0]:.4f}f, {lever_at[1]:.4f}f, {lever_at[2]:.4f}f)")
-print(f"Hopper = new Vector3(0f, {top + 0.1:.4f}f, {tz:.4f}f), HopperHalf z {td / 2 - 0.01:.3f}")
+print(f"Hopper = new Vector3(0f, {TY + 0.1:.4f}f, {tz:.4f}f), tray {TW} x {TD}, floor {TY}")
 print(f"Payout = new Vector3(0f, {STAND + 0.05:.4f}f, {front + 0.12:.4f}f)")
 print(f"PlaceHalf = new Vector3({(w + 0.04) / 2 + 0.02:.3f}f, {(Pb[:, 1].max() + 0.05) / 2:.3f}f, {(d + 0.04) / 2 + 0.02:.3f}f)")

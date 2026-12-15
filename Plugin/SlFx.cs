@@ -90,6 +90,16 @@ namespace SCPItems
         internal static Material Mat(string tex)
         {
             if (mats.TryGetValue(tex, out var m) && m) return m;
+            if (tex == RepoFire)
+            {
+                // The game's own flame (its flamethrower's), as it is.
+                var thrower = Resources.Load<GameObject>("Valuables/04 Big/Valuable Arctic Flamethrower");
+                if (thrower)
+                    foreach (var pr in thrower.GetComponentsInChildren<ParticleSystemRenderer>(true))
+                        if (pr.sharedMaterial && pr.sharedMaterial.name.Contains("Fire")) { mats[tex] = pr.sharedMaterial; return pr.sharedMaterial; }
+                Plugin.Log.LogWarning("Fire effects: the game's flame wasn't found, using a plain glow.");
+                m = Mat("fx_glow"); mats[tex] = m; return m;
+            }
             var t = SlAssets.LoadTexture(tex);
             t.wrapMode = TextureWrapMode.Clamp;
             if (Template)
@@ -125,6 +135,9 @@ namespace SCPItems
             mats[tex] = m;
             return m;
         }
+
+        /// <summary>As a Spec's tex: the flame REPO's flamethrower shoots.</summary>
+        internal const string RepoFire = "repo:fire";
 
         internal struct Spec
         {
@@ -189,6 +202,11 @@ namespace SCPItems
                 sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, s.tiles * s.tiles - 1);
                 sheet.cycleCount = 1;
                 sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);   // a random lightning frame each, held
+            }
+            if (s.tex == RepoFire)
+            {
+                var spin = ps.rotationOverLifetime;   // tongues of flame lick round instead of sliding along
+                spin.enabled = true; spin.z = new ParticleSystem.MinMaxCurve(-3f, 3f);
             }
             if (s.noise)
             {

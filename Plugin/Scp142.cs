@@ -7,8 +7,8 @@ namespace SCPItems
 {
     /// <summary>
     /// SCP-142, the one-armed bandit: a 1940s slot machine that takes any small thing as its bet. Drop a small piece
-    /// of loot in the tray on top and it pulls its own lever. Lose, and the bet is gone. Win, and copies of it pour
-    /// out of the payout tray, each worth what the bet was. Too big for the slot and it won't take it.
+    /// of loot in the tray on its front and it pulls its own lever. Lose, and the bet is gone. Win, and copies of it pour
+    /// out of the payout cups into the tray, each worth what the bet was. Too big for the slot and it won't take it.
     /// A level extra like SCP-1162 (stands against a wall), not part of the loot table.
     /// </summary>
     internal class Scp142 : HeldLoot
@@ -18,18 +18,20 @@ namespace SCPItems
         internal static string SpawnForTest() => LevelExtras.PlaceForTest(Prefab, PlaceHalf, "SCP-142");
         internal static readonly string[] Parts = { "scp142_stand", "scp142_body", "scp142_reel0", "scp142_reel1", "scp142_reel2", "scp142_lever" };
         const float K = 1.35f;   // the model is a small countertop machine: this makes it a full-size cabinet, about 1.84 m
-        internal static readonly Vector3 PlaceHalf = new Vector3(0.25f, 0.705f, 0.22f) * K;
+        internal static readonly Vector3 PlaceHalf = new Vector3(0.25f, 0.705f, 0.32f) * K;
         // Where things are in the model (tools/convert_142.py prints them), before it is centred.
         static readonly float[] ReelX = { -0.058f, -0.0005f, 0.058f };
         const float ReelY = 1.0701f, ReelZ = -0.0405f, StopDeg = 18f;   // the reel strip has 20 symbols round it
         static readonly Vector3 LeverAt = new Vector3(-0.2139f, 0.8854f, -0.0548f);
-        static readonly Vector3 Hopper = new Vector3(0f, 1.285f, 0.0927f), HopperHalf = new Vector3(0.12f, 0.08f, 0.065f) * K;   // just above the tray
-        static readonly Vector3 Payout = new Vector3(0f, 0.67f, 0.3f);
+        static readonly Vector3 Tray = new Vector3(0f, 0.46f, 0.2977f);   // the bet tray's floor, on the front of the stand
+        static readonly Vector3 Hopper = Tray + new Vector3(0f, 0.12f, 0f), HopperHalf = new Vector3(0.18f, 0.13f, 0.12f) * K;   // in the tray and just above it
+        static readonly Vector3 Payout = new Vector3(0f, 0.67f, 0.29f);   // the cups: winnings drop into the tray
 
         static AudioClip pull, whirr, stop, win, lose;
         Transform model, lever; readonly Transform[] reels = new Transform[3];
         float inside, scan; bool spinning;
         readonly HashSet<PhysGrabObject> refused = new HashSet<PhysGrabObject>();
+        readonly HashSet<PhysGrabObject> paid = new HashSet<PhysGrabObject>();   // winnings: not a bet until someone has picked them up
 
         protected override string Hint => "SCP-142";
         protected override bool Usable => false;
@@ -38,14 +40,18 @@ namespace SCPItems
         {
             var go = Build.Loot("Valuable SCP-142", Build.BigLoot, Parts, ValuableVolume.Type.Big,
                 Plugin.SlotValueMin.Value, Plugin.SlotValueMax.Value, boxGrow: 1.0f, scale: K);
-            // Grab boxes: the stand and cabinet up to the ledge (its top is the tray's floor, so loot can be set on it),
-            // and the sign behind the tray. One box round everything would bury the tray inside it.
+            // Grab boxes: the stand and cabinet, the sign on top,
+            // and the tray's floor and rims. One box round everything would bury the tray inside it.
             var c = Build.Bounds(Parts).center;
             Vector3 S(Vector3 m) => new Vector3((m.x - c.x) * K, m.y * K, (m.z - c.z) * K);
             var box = Build.LastBox;
             CandyValuables.FitBox(box, new Bounds(S(new Vector3(0f, 0.5925f, 0f)), new Vector3(0.46f, 1.185f, 0.4f) * K), 1f);
             Scp914.Wall(box, S(new Vector3(0f, 1.26f, -0.06f)), new Vector3(0.36f, 0.15f, 0.12f) * K);
-            Build.Feel(go, "Heavy+", "Strong", "Metal Big");
+            Vector3 tray = S(Tray);
+            Scp914.Wall(box, tray + Vector3.down * 0.012f * K, new Vector3(0.34f, 0.024f, 0.22f) * K);
+            foreach (int side in new[] { -1, 1 }) Scp914.Wall(box, tray + new Vector3(side * 0.164f, 0.022f, 0f) * K, new Vector3(0.012f, 0.05f, 0.22f) * K);
+            Scp914.Wall(box, tray + new Vector3(0f, 0.022f, 0.104f) * K, new Vector3(0.34f, 0.05f, 0.012f) * K);
+            Build.Feel(go, "Heavy+", "Strong", "Metal Hollow Big");
             var com = go.transform.Find("Center of Mass") ?? new GameObject("Center of Mass").transform;
             com.SetParent(go.transform, false); com.localPosition = new Vector3(0f, 0.2f, 0f);   // heavy at the bottom: it doesn't topple
             go.AddComponent<Scp142>();
@@ -81,14 +87,18 @@ namespace SCPItems
             if (!IsHost || !SemiFunc.RunIsLevel() || spinning) return;
             if ((scan -= Time.deltaTime) > 0f) return;
             scan = 0.2f;
-            var loot = LootInside(Local(Hopper), HopperHalf);
-            loot.RemoveAll(l => l.GetComponentInChildren<SurplusValuable>());
+            paid.RemoveWhere(x => !x || x.playerGrabbing.Count > 0);
+            var there = InTray();
+            refused.RemoveWhere(x => !x || !there.Contains(x));
             PhysGrabObject bet = null;
-            foreach (var l in loot)
+            foreach (var l in there)
             {
+                if (paid.Contains(l)) continue;
                 var v = l.GetComponent<ValuableObject>();
-                if (v && v.volumeType <= ValuableVolume.Type.Small) { bet = l; break; }
-                if (refused.Add(l)) Say("SCP-142: that won't fit in the slot.");
+                if (v && v.volumeType <= ValuableVolume.Type.Small && !l.GetComponentInChildren<SurplusValuable>() && FindPrefab(BetName(l)) != null) { bet = l; break; }
+                if (!refused.Add(l)) continue;
+                Plugin.Log.LogInfo($"SCP-142: won't take {l.name}.");
+                if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RefuseRPC), RpcTarget.All); else RefuseRPC();
             }
             inside = bet ? inside + 0.2f : 0f;
             if (inside < 0.6f) return;
@@ -96,10 +106,34 @@ namespace SCPItems
             Play(bet);
         }
 
+        static string BetName(PhysGrabObject l) => l.name.Replace("(Clone)", "").Trim();
+
+        /// <summary>Host: anything lying in the tray that nobody's holding (SCP loot too).</summary>
+        List<PhysGrabObject> InTray()
+        {
+            var found = new List<PhysGrabObject>();
+            foreach (var c in Physics.OverlapBox(transform.TransformPoint(Local(Hopper)), HopperHalf, transform.rotation, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var pgo = c.GetComponentInParent<PhysGrabObject>();
+                if (!pgo || pgo == physGrabObject || pgo.dead || pgo.playerGrabbing.Count > 0 || found.Contains(pgo)) continue;
+                if (pgo.GetComponent<ValuableObject>() || pgo.GetComponent<ItemAttributes>()) found.Add(pgo);
+            }
+            return found;
+        }
+
+        /// <summary>Every game: too big, or not loot: a flat buzz.</summary>
+        [PunRPC]
+        public void RefuseRPC(PhotonMessageInfo info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(info)) return;
+            if (!lose) lose = Lose();
+            SlAssets.Play(lose, transform.position, transform, 0.6f, 12f);
+        }
+
         void Play(PhysGrabObject bet)
         {
             var v = bet.GetComponent<ValuableObject>();
-            string prefabName = bet.name.Replace("(Clone)", "").Trim();
+            string prefabName = BetName(bet);
             float worth = v ? v.dollarValueCurrent : 0f;
             var prefab = FindPrefab(prefabName);
             var impact = bet.GetComponent<PhysGrabObjectImpactDetector>();
@@ -123,6 +157,7 @@ namespace SCPItems
         /// <summary>The game's prefab for this loot, from the levels' loot lists (mods' loot included).</summary>
         static PrefabRef FindPrefab(string name)
         {
+            foreach (var r in Build.TestLoot) if (r != null && r.PrefabName == name) return r;   // this mod's own, in levels or not
             var run = RunManager.instance;
             if (!run || run.levels == null) return null;
             foreach (var level in run.levels)
@@ -146,7 +181,10 @@ namespace SCPItems
             {
                 Vector3 at = transform.TransformPoint(Local(Payout + new Vector3(Random.Range(-0.08f, 0.08f), 0.05f + i * 0.04f, 0.05f)));
                 var made = Build.Spawn(prefab, at, Random.rotation);
-                if (made) StartCoroutine(Worth(made, worth));
+                if (!made) continue;
+                var pgo = made.GetComponent<PhysGrabObject>();
+                if (pgo) paid.Add(pgo);
+                StartCoroutine(Worth(made, worth));
                 yield return new WaitForSeconds(0.12f);
             }
             spinning = false;

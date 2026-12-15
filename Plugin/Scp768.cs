@@ -14,6 +14,7 @@ namespace SCPItems
     {
         internal const string PrefabName = "Item SCP 768";
         internal static readonly string[] Parts = { "scp768" };
+        const float Scale = 1.82f;
         static AudioClip tick, bell;
         static readonly AudioClip[] alarms = new AudioClip[3];
         float ringsAt = -1f;      // every game: when it goes off (while set)
@@ -24,8 +25,8 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-768", "A travel alarm clock. When it goes off, so does every other alarm for miles.",
-                SemiFunc.itemType.tool, Plugin.ClockPriceMin.Value, Plugin.ClockPriceMax.Value, Parts, scale: 1.4f);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.4f, "SCP-768", bars: Mathf.Clamp(Plugin.ClockUses.Value, 1, 10), chargeable: true);
+                SemiFunc.itemType.tool, Plugin.ClockPriceMin.Value, Plugin.ClockPriceMax.Value, Parts, scale: Scale);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-768", bars: Mathf.Clamp(Plugin.ClockUses.Value, 1, 10), chargeable: true);
             go.AddComponent<Scp768>();
             Build.Register(go, "SCP-768");
         }

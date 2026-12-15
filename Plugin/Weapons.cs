@@ -491,6 +491,11 @@ namespace SCPItems
             }
             Icon(go, new Bounds(new Vector3(0f, bottomY + size.y / 2f, 0f), size));
             MuteRepoFx(go.transform, false);   // no electric sparks: it's a blade
+            // The stun baton zaps when it hits (the stun gun's shot): a blade gets the game's own sword sounds instead.
+            var sword = Resources.Load<GameObject>("Items/Item Melee Sword")?.GetComponent<ItemMelee>();
+            var blade = go.GetComponent<ItemMelee>();
+            if (sword) { blade.soundSwing = sword.soundSwing; blade.soundSwingLoop = sword.soundSwingLoop; blade.soundHit = sword.soundHit; blade.soundDink = sword.soundDink; }
+            else Plugin.Log.LogWarning("SCP-1509: no vanilla sword found; it keeps the stun baton's sounds.");
             go.AddComponent<Blade1509>();
             Build.Register(go, "SCP-1509");
         }

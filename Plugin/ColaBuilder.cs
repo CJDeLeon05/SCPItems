@@ -85,6 +85,7 @@ namespace SCPItems
             cola.GetComponent<ItemAttributes>().item = item;
 
             Build.OffHealthShelf(cola, "SCP-207");
+            Build.DropSound(cola, "SCP-207");
             var registered = REPOLib.Modules.Items.RegisterItem(cola.GetComponent<ItemAttributes>());
             if (registered == null) throw new System.Exception("REPOLib refused to register SCP-207 (see REPOLib errors above).");
             Plugin.Log.LogInfo("Registered SCP-207.");

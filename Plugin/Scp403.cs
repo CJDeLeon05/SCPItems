@@ -23,14 +23,16 @@ namespace SCPItems
         float heat, heatAt;   // host: how worked up it is (a level a flick, cooling by CoolSeconds a level)
         float burningUntil;   // host: a flick can't start while the last flame is still going
 
+        const float Scale = 2.4f;
+
         protected override string Label => "SCP-403";
         protected override float Cooldown => 0.5f;
 
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-403", "A worn petrol lighter. Every flick, the flame grows.",
-                SemiFunc.itemType.tool, Plugin.LighterPriceMin.Value, Plugin.LighterPriceMax.Value, Parts, scale: 1.6f);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.6f, "SCP-403", bars: Mathf.Clamp(Plugin.LighterFlicks.Value, 1, 10), chargeable: true);
+                SemiFunc.itemType.tool, Plugin.LighterPriceMin.Value, Plugin.LighterPriceMax.Value, Parts, scale: Scale);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-403", bars: Mathf.Clamp(Plugin.LighterFlicks.Value, 1, 10), chargeable: true);
             // The game's own grenade explosion, for when it goes off in your hand.
             var grenade = Resources.Load<GameObject>("Items/Item Grenade Explosive");
             var boom = grenade ? grenade.GetComponent<ParticleScriptExplosion>() : null;
@@ -43,7 +45,7 @@ namespace SCPItems
         static Vector3 Look(PlayerAvatar p) =>
             p.isLocal && p.localCamera ? p.localCamera.transform.forward : p.clientCameraRotation * Vector3.forward;
 
-        Vector3 Nozzle => transform.TransformPoint(new Vector3(0f, 0.065f * 1.6f, 0f));
+        Vector3 Nozzle => transform.TransformPoint(new Vector3(0f, 0.065f * Scale, 0f));
 
         protected override bool HostUse(PlayerAvatar player, out int data)
         {
@@ -149,14 +151,16 @@ namespace SCPItems
             float reach = Reach[level], life = 0.4f + 0.04f * level;
             var fire = new SlFx.Spec
             {
-                tex = "fx_glow", lifeMin = life * 0.75f, lifeMax = life, speedMin = reach / life * 0.8f, speedMax = reach / life * 1.05f,
-                sizeMin = 0.18f + 0.07f * level, sizeMax = 0.35f + 0.14f * level, colorA = new Color(1f, 0.42f, 0.06f), colorB = new Color(1f, 0.68f, 0.18f),
-                rate = 90f + 30f * level, loop = true, world = true, radius = 0.02f, angle = 5f + 2f * level, grow = true, noise = level >= 3, gravity = -0.2f,
+                tex = SlFx.RepoFire, lifeMin = life * 0.75f, lifeMax = life, speedMin = reach / life * 0.8f, speedMax = reach / life * 1.05f,
+                sizeMin = 0.22f + 0.1f * level, sizeMax = 0.42f + 0.2f * level, colorA = new Color(1f, 0.38f, 0.06f), colorB = new Color(1f, 0.62f, 0.16f),
+                rate = 70f + 22f * level, loop = true, world = true, radius = 0.02f, angle = 5f + 2f * level, grow = true, noise = level >= 3, gravity = -0.2f,
             };
             var core = fire;
+            core.tex = "fx_glow";
             core.colorA = new Color(1f, 0.85f, 0.45f); core.colorB = new Color(1f, 0.6f, 0.15f);
             core.sizeMin *= 0.45f; core.sizeMax *= 0.45f; core.speedMax *= 0.55f; core.speedMin *= 0.4f; core.angle *= 0.5f; core.rate *= 0.6f; core.noise = false;
             var smoke = fire;
+            smoke.tex = "fx_glow";
             smoke.colorA = new Color(0.25f, 0.12f, 0.05f); smoke.colorB = new Color(0.15f, 0.08f, 0.04f);
             smoke.lifeMin = life; smoke.lifeMax = life * 1.6f; smoke.sizeMax *= 1.4f; smoke.rate *= 0.3f; smoke.gravity = -0.35f;
             var root = new GameObject("SCP-403 Flame").transform;

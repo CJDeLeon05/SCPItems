@@ -15,7 +15,7 @@ namespace SCPItems
     {
         public const string BowlName = "Valuable SCP-330 Bowl";
         static readonly string[] BowlBases = { "Valuables/03 Medium/Valuable Manor Trophy", "Valuables/03 Medium/Valuable Manor Bottle", "Valuables/03 Medium/Valuable Arctic Fan" };
-        static readonly string[] CandyBases = { "Valuables/02 Small/Valuable Wizard Love Potion", "Valuables/02 Small/Valuable Museum Car", "Valuables/02 Small/Valuable Golden Pumpkin Small" };
+        static readonly string[] CandyBases = { "Valuables/02 Small/Valuable Wizard Love Potion", "Valuables/02 Small/Valuable Golden Pumpkin Small" };
 
         internal static PrefabRef BowlPrefab, ArmPrefab;
         internal static readonly Dictionary<Candy, PrefabRef> CandyPrefabs = new Dictionary<Candy, PrefabRef>();
@@ -86,6 +86,21 @@ namespace SCPItems
             Plugin.Log.LogInfo("Registered SCP-330 (bowl and candies).");
         }
 
+        static Material solid;
+        /// <summary>A plain solid vanilla material.</summary>
+        static Material Solid()
+        {
+            if (solid) return solid;
+            foreach (var path in Build.MediumLoot)
+            {
+                var g = Resources.Load<GameObject>(path);
+                if (!g) continue;
+                foreach (var r in g.GetComponentsInChildren<MeshRenderer>(true))
+                    if (r.sharedMaterial && r.sharedMaterial.renderQueue <= 2500) return solid = r.sharedMaterial;
+            }
+            return null;
+        }
+
         /// <summary>A vanilla valuable with its own behaviour and looks stripped, ready for an SL model.</summary>
         internal static GameObject CloneValuable(string[] bases, string name, Transform holder, out Material baseMat, out BoxCollider box)
         {
@@ -111,6 +126,7 @@ namespace SCPItems
                 if (!box && c is BoxCollider b) { box = b; continue; }
                 c.enabled = false;
             }
+            if (!baseMat || baseMat.renderQueue > 2500) baseMat = Solid() ?? baseMat;   // the potion's first material is its glass: anything wearing it was see-through
             if (!box) throw new System.Exception($"\"{source.name}\" has no box collider to reuse.");
             // Vanilla colliders sit on children with their own offsets/scales: lift ours straight onto the root,
             // so sizes and positions are in the item's own space (where the model is).

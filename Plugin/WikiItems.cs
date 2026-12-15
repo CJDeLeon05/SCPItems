@@ -105,7 +105,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var slice = Build.Loot("Valuable SCP-458 Slice", Build.SmallLoot, new[] { "scp458_slice" }, ValuableVolume.Type.Tiny, 50, 150, boxGrow: 1.4f, scale: 1.6f);
-            Build.Feel(slice, "Light", null, "Gross Small");             // a slice of pizza
+            Build.Feel(slice, "Light", null, "Gross Small|Gross|Flesh Small");             // a slice of pizza
             Unbreakable(slice);
             Build.Matte(slice, 0.3f);   // a little sheen on the cheese
             slice.AddComponent<PizzaSlice>();

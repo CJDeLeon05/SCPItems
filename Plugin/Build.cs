@@ -236,6 +236,7 @@ namespace SCPItems
         internal static void Register(GameObject shopItem, string label)
         {
             OffHealthShelf(shopItem, label);
+            DropSound(shopItem, label);
             var registered = REPOLib.Modules.Items.RegisterItem(shopItem.GetComponent<ItemAttributes>());
             if (registered == null) throw new System.Exception($"REPOLib refused to register {label} (see REPOLib errors above).");
             Plugin.Log.LogInfo("Registered " + label + ".");
@@ -246,7 +247,7 @@ namespace SCPItems
         static readonly string[] MachineNames = { "SCP-914", "SCP-294", "SCP-1162", "SCP-142", "SCP-261" };
         static class Machines { internal static bool Contains(string n) { foreach (var m in MachineNames) if (n.Contains(m)) return true; return false; } }
 
-        internal static readonly string[] SmallLoot = { "Valuables/02 Small/Valuable Wizard Love Potion", "Valuables/02 Small/Valuable Museum Car" };
+        internal static readonly string[] SmallLoot = { "Valuables/02 Small/Valuable Wizard Love Potion" };
         internal static readonly string[] MediumLoot = { "Valuables/03 Medium/Valuable Manor Trophy", "Valuables/03 Medium/Valuable Manor Kettle" };
         internal static readonly string[] BigLoot = { "Valuables/04 Big/Valuable Manor Television", "Valuables/04 Big/Valuable Museum Boombox" };
 
@@ -255,6 +256,62 @@ namespace SCPItems
         internal static bool MenuOpen => MenuManager.instance && MenuManager.instance.currentMenuPage;
 
         static Dictionary<string, Object> presets;
+
+        /// <summary>One of the game's own presets by name; "A|B" takes B if there's no A.</summary>
+        static T Preset<T>(string type, string names, string who) where T : Object
+        {
+            if (presets == null)
+            {
+                presets = new Dictionary<string, Object>();
+                Resources.LoadAll<GameObject>("Valuables"); Resources.LoadAll<GameObject>("Items");   // brings every preset the vanilla loot and items use into memory
+                foreach (var o in Resources.FindObjectsOfTypeAll<PhysAttribute>()) presets["PhysAttribute " + o.name.Replace("PhysAttribute ", "")] = o;
+                foreach (var o in Resources.FindObjectsOfTypeAll<Durability>()) presets["Durability " + o.name.Replace("Durability ", "").Trim()] = o;
+                foreach (var o in Resources.FindObjectsOfTypeAll<PhysAudio>()) presets["PhysAudio " + o.name.Replace("PhysAudio - ", "")] = o;
+            }
+            foreach (var n in names.Split('|'))
+                if (presets.TryGetValue(type + " " + n, out var o) && o is T t) return t;
+            Plugin.Log.LogWarning($"{who}: no vanilla preset \"{type} {names}\" (kept its base's).");
+            return null;
+        }
+
+        // What the shop items sound like when they hit something. Built on the health pack, they'd all clank like a metal box.
+        static readonly Dictionary<string, string> ItemSounds = new Dictionary<string, string>
+        {
+            ["SCP-207"] = "Glass Small", ["SCP-500"] = "Pill bottle|Plastic Medium", ["SCP-268"] = "Leather Medium", ["SCP-1853"] = "Glass Small",
+            ["SCP-261 Soda"] = "Metal Hollow Small", ["SCP-261 Crisps"] = "Paper|Cardboard", ["SCP-261 Onigiri"] = "Leather Medium",
+            ["SCP-3788"] = "Plastic Big|Plastic Medium", ["SCP-403"] = "Metal Hollow Small", ["SCP-662"] = "Metal Hollow Small", ["SCP-768"] = "Metal Hollow Small",
+            ["SCP-244-B"] = "Ceramic Medium", ["SCP-178"] = "Cardboard", ["SCP-1499"] = "Leather Medium", ["SCP-1025"] = "Paper|Cardboard",
+            ["SCP-294 cup"] = "Cardboard", ["SCP-714"] = "Ceramic Small", ["Jailbird"] = "Metal Hollow Medium", ["SCP-1509"] = "Metal Hollow Medium",
+        };
+
+        internal static void DropSound(GameObject go, string label)
+        {
+            var nv = go.GetComponent<NotValuableObject>();
+            if (!nv || !ItemSounds.TryGetValue(label, out var sound)) return;
+            var a = Preset<PhysAudio>("PhysAudio", sound, label);
+            if (a) nv.audioPreset = a;
+        }
+
+        static GameObject healthPack;
+        /// <summary>Every game: the small health pack's own burst, ring and sound, for things eaten or drunk. good: false plays its "no" burst.</summary>
+        internal static void HealFx(Vector3 at, bool good = true)
+        {
+            if (!healthPack) healthPack = Resources.Load<GameObject>("Items/Item Health Pack Small");
+            var heal = healthPack ? healthPack.GetComponent<ItemHealthPack>() : null;
+            if (!heal) return;
+            var root = new GameObject("SCPItems Heal FX");
+            root.transform.position = at;
+            foreach (var p in good ? heal.particles : heal.rejectParticles)
+            {
+                if (!p) continue;
+                var c = Object.Instantiate(p, root.transform);
+                c.transform.localPosition = Vector3.zero; c.transform.localRotation = p.transform.localRotation;
+                c.Play(true);
+            }
+            Object.Destroy(root, 4f);
+            (good ? heal.soundUse : heal.soundReject)?.Play(at);
+            if (GameDirector.instance) GameDirector.instance.CameraImpact.ShakeDistance(good ? 5f : 3f, 1f, 6f, at, 0.2f);
+        }
 
         /// <summary>
         /// Weigh, toughen and voice a piece of loot with the game's own presets, by name (as the vanilla valuables use them):
@@ -265,23 +322,9 @@ namespace SCPItems
         {
             var v = go.GetComponent<ValuableObject>();
             if (!v) return;
-            if (presets == null)
-            {
-                presets = new Dictionary<string, Object>();
-                Resources.LoadAll<GameObject>("Valuables");   // brings every preset the vanilla valuables use into memory
-                foreach (var o in Resources.FindObjectsOfTypeAll<PhysAttribute>()) presets["PhysAttribute " + o.name.Replace("PhysAttribute ", "")] = o;
-                foreach (var o in Resources.FindObjectsOfTypeAll<Durability>()) presets["Durability " + o.name.Replace("Durability ", "").Trim()] = o;
-                foreach (var o in Resources.FindObjectsOfTypeAll<PhysAudio>()) presets["PhysAudio " + o.name.Replace("PhysAudio - ", "")] = o;
-            }
-            T Find<T>(string key) where T : Object
-            {
-                if (presets.TryGetValue(key, out var o) && o is T t) return t;
-                Plugin.Log.LogWarning($"{go.name}: no vanilla preset \"{key}\" (kept the base valuable's).");
-                return null;
-            }
-            if (mass != null) { var m = Find<PhysAttribute>("PhysAttribute " + mass); if (m) v.physAttributePreset = m; }
-            if (durability != null) { var d = Find<Durability>("Durability " + durability); if (d) v.durabilityPreset = d; }
-            if (sound != null) { var a = Find<PhysAudio>("PhysAudio " + sound); if (a) v.audioPreset = a; }
+            if (mass != null) { var m = Preset<PhysAttribute>("PhysAttribute", mass, go.name); if (m) v.physAttributePreset = m; }
+            if (durability != null) { var d = Preset<Durability>("Durability", durability, go.name); if (d) v.durabilityPreset = d; }
+            if (sound != null) { var a = Preset<PhysAudio>("PhysAudio", sound, go.name); if (a) v.audioPreset = a; }
         }
 
         /// <summary>The grab box of the loot built last (for adding more boxes shaped like it).</summary>

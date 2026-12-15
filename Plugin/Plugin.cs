@@ -11,7 +11,7 @@ namespace SCPItems
     {
         public const string Guid = "bigbootyteam.scpitems";
         public const string Name = "SCPItems";
-        public const string Version = "0.9.15";   // keep in sync with manifest.json
+        public const string Version = "0.9.16";   // keep in sync with manifest.json
 
         internal static ManualLogSource Log;
 
@@ -128,7 +128,7 @@ namespace SCPItems
         internal static ConfigEntry<bool> PenInLevels;
         internal static ConfigEntry<int> PenValueMin, PenValueMax;
         internal static ConfigEntry<bool> CakeInLevels;
-        internal static ConfigEntry<int> CakeValueMin, CakeValueMax, CakeBatch, CakeMax;
+        internal static ConfigEntry<int> CakeValueMin, CakeValueMax, CakeBatch, CakeMax, CakeHeal;
         internal static ConfigEntry<float> CakeMinutes;
         internal static ConfigEntry<bool> JackInLevels;
         internal static ConfigEntry<int> JackValueMin, JackValueMax, JackHeal;
@@ -599,6 +599,7 @@ namespace SCPItems
             CakeValueMax = Config.Bind("SCP-871", "ValueMax", 2500, "Highest value of the first cake, in dollars. Takes effect after a restart.");
             CakeMinutes = Config.Bind("SCP-871", "MinutesBetween", 3f, "Minutes between each time it makes more of itself.");
             CakeBatch = Config.Bind("SCP-871", "MaxPerBatch", 4, new ConfigDescription("Most copies it makes at once (1 to this, at random).", new AcceptableValueRange<int>(1, 20)));
+            CakeHeal = Config.Bind("SCP-871", "Heal", 20, new ConfigDescription("Health from eating one.", new AcceptableValueRange<int>(0, 200)));
             CakeMax = Config.Bind("SCP-871", "MaxCopies", 30, new ConfigDescription("Most copies there can be in a level at once.", new AcceptableValueRange<int>(0, 200)));
             JackInLevels = Config.Bind("SCP-448", "SpawnsInLevels", true, "Whether SCP-448 can turn up as loot. Takes effect after a restart.");
             JackValueMin = Config.Bind("SCP-448", "ValueMin", 1500, "Lowest value, in dollars. Takes effect after a restart.");

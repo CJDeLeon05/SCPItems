@@ -83,6 +83,7 @@ namespace SCPItems
             pill.GetComponent<ItemAttributes>().item = item;
 
             // Panacea stays on the health packs' shelf: it is one.
+            Build.DropSound(pill, "SCP-500");
             var registered = REPOLib.Modules.Items.RegisterItem(pill.GetComponent<ItemAttributes>());
             if (registered == null) throw new System.Exception("REPOLib refused to register SCP-500 (see REPOLib errors above).");
             Plugin.Log.LogInfo("Registered SCP-500.");

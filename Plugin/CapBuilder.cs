@@ -94,6 +94,7 @@ namespace SCPItems
             cap.GetComponent<ItemAttributes>().item = item;
 
             Build.OffHealthShelf(cap, "SCP-268");
+            Build.DropSound(cap, "SCP-268");
             var registered = REPOLib.Modules.Items.RegisterItem(cap.GetComponent<ItemAttributes>());
             if (registered == null) throw new System.Exception("REPOLib refused to register SCP-268 (see REPOLib errors above).");
             Plugin.Log.LogInfo("Registered SCP-268.");

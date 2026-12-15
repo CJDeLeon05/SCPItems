@@ -126,10 +126,8 @@ namespace SCPItems
 
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
-            if (!player.isLocal) return;
-            string what = kind == "Soda" ? "the soda" : kind == "Crisps" ? "the crisps" : "the onigiri";
-            string text = data == 1 ? $"Something about {what} was very wrong." : data == 2 ? $"That was the best thing you've ever eaten." : $"You finish {what}.";
-            if (ItemInfoUI.instance) { UseItem.Showing = text; UseItem.ShowingUntil = Time.time + 3f; ItemInfoUI.instance.ItemInfoText(null, text); }
+            bool good = data != 1;
+            Build.HealFx(physGrabObject ? physGrabObject.centerPoint : transform.position, good);   // the health pack's own burst; the odd bad one gets its "no"
         }
     }
 }
