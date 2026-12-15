@@ -4,7 +4,7 @@
 
 SCP objects for R.E.P.O.: some to buy in the shop, the rest to find in levels as loot. Each one works roughly the way it does on the SCP wiki or in SCP: Secret Laboratory. Read up, or find out the hard way.
 
-In the config you can turn items off, change shop prices and loot values, and set how many machines a level can have. Everything works in multiplayer, and everyone plays by the host's settings.
+In the config you can turn items off, set each item's shop price, and set how many machines a level can have. Everything works in multiplayer, and everyone plays by the host's settings.
 
 ## Shop
 

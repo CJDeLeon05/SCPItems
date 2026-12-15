@@ -302,7 +302,6 @@ namespace SCPItems
         internal const float SoakerSeconds = 1.5f;   // Seconds of spraying per battery bar.
         internal const float SoakerRange = 10f;   // How far (m) the jet reaches.
         internal const int SoakerFish = 6;   // One in this many, for every 1.5 seconds of spraying (0 = never).
-        internal const int SoakerSub = 150;   // One in this many, for every 1.5 seconds of spraying (0 = never).
         internal const int SoakerDamage = 40;   // Damage per second to a monster in the jet.
 
         // SCP-142

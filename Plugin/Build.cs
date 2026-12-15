@@ -240,13 +240,18 @@ namespace SCPItems
             Shelve(shopItem, label);
         }
 
-        /// <summary>Hand a finished shop item to the game, at the player's price level; one that's turned off is never stocked.</summary>
+        /// <summary>Hand a finished shop item to the game, at the price set for it; one that's turned off is never stocked.</summary>
         internal static void Shelve(GameObject shopItem, string label)
         {
             var attributes = shopItem.GetComponent<ItemAttributes>();
             var item = attributes.item;
-            item.value.valueMin *= Settings.ShopPrices.Value;
-            item.value.valueMax *= Settings.ShopPrices.Value;
+            if (item.maxAmountInShop > 0)
+            {
+                int min = UnityEngine.Mathf.RoundToInt(item.value.valueMin * 4f), max = UnityEngine.Mathf.RoundToInt(item.value.valueMax * 4f);   // the shop shows four times the stored value
+                Settings.Price(label, ref min, ref max);
+                item.value.valueMin = min / 4f;
+                item.value.valueMax = UnityEngine.Mathf.Max(min, max) / 4f;
+            }
             if (Settings.Off(label)) item.maxAmountInShop = 0;
             if (REPOLib.Modules.Items.RegisterItem(attributes) == null) throw new System.Exception($"REPOLib refused to register {label} (see REPOLib errors above).");
             Plugin.Log.LogInfo("Registered " + label + (item.maxAmountInShop > 0 ? "." : " (not sold)."));

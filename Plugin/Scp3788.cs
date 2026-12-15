@@ -148,7 +148,7 @@ namespace SCPItems
         void Roll(PlayerAvatar holder, Vector3 from, Vector3 dir)
         {
             if (!SemiFunc.RunIsLevel()) return;
-            if (Titan.Sub != null && (TestSub || Chance(Tune.SoakerSub))) { subWaiting = true; TestSub = false; }
+            if (Titan.Sub != null && (TestSub || Chance(Settings.SubmarineChance.Value))) { subWaiting = true; TestSub = false; }
             if (subWaiting && Room(from, dir, out var at))
             {
                 subWaiting = false;

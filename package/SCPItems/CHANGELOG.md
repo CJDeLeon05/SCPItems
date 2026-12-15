@@ -8,7 +8,7 @@
     - SCP-1509 sounds like a blade when it swings and hits, not a stun gun.
     - SCP-789-J's lid moves when it talks.
     - Only one SCP-079 per level.
-    - The config is down to four settings: items to turn off, shop prices, loot values and machines per level. Old settings are removed, but anything you had turned off stays off.
+    - A much shorter config: items to turn off, each item's shop price, machines per level and SCP-3788's submarine chance. Your prices and anything you had turned off are kept.
     - Small loot is no longer slightly see-through.
     - Items sound like what they're made of when dropped.
 - **0.9.15**

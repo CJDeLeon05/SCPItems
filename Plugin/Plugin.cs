@@ -102,6 +102,7 @@ namespace SCPItems
             Try("SCP-012", Scp012.BuildAndRegister);
             Try("SCP-148", Scp148.BuildAndRegister);
             Try("SCP-131", Scp131.BuildAndRegister);
+            Settings.Done();
         }
 
         static void Try(string label, System.Action build)

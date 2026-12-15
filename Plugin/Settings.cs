@@ -9,33 +9,51 @@ namespace SCPItems
     internal static class Settings
     {
         internal static ConfigEntry<string> TurnedOff;
-        internal static ConfigEntry<float> ShopPrices, LootValues;
-        internal static ConfigEntry<int> MachinesPerLevel;
+        static ConfigFile file;
+        internal static ConfigEntry<int> MachinesPerLevel, SubmarineChance;
 
-        internal static void Bind(ConfigFile file)
+        internal static void Bind(ConfigFile config)
         {
+            file = config;
+            file.SaveOnConfigSet = false;   // once, at the end (Done)
             TurnedOff = file.Bind("General", "TurnedOff", "",
                 "Items you don't want in the shop or in levels, separated by commas. Example: SCP-035, SCP-018, Jailbird. Takes effect after a restart.");
-            ShopPrices = file.Bind("General", "ShopPrices", 1f,
-                new ConfigDescription("Multiplies the shop price of every item in this mod. Takes effect after a restart.", new AcceptableValueRange<float>(0.1f, 5f)));
-            LootValues = file.Bind("General", "LootValues", 1f,
-                new ConfigDescription("Multiplies what this mod's loot is worth. Takes effect after a restart.", new AcceptableValueRange<float>(0.1f, 5f)));
             MachinesPerLevel = file.Bind("Machines", "MaxPerLevel", 2,
                 new ConfigDescription("Most big SCP machines a level can have.", new AcceptableValueRange<int>(0, 5)));
-            ClearOld(file);
+            SubmarineChance = file.Bind("SCP-3788", "SubmarineChance", 150,
+                new ConfigDescription("How rare the submarine is: one in this many, for every 1.5 seconds of spraying. Lower is more often: 1 = right away, 0 = never.", new AcceptableValueRange<int>(0, 10000)));
+            KeepOff();
         }
 
-        /// <summary>Up to 0.9.15 every number was a setting. Drop those lines from the file, but keep what had been switched off.</summary>
-        static void ClearOld(ConfigFile file)
+        /// <summary>The player's price for a shop item. min and max come in as its normal price.</summary>
+        internal static void Price(string label, ref int min, ref int max)
         {
-            if (!(AccessTools.Property(typeof(ConfigFile), "OrphanedEntries")?.GetValue(file) is Dictionary<ConfigDefinition, string> old) || old.Count == 0) return;
+            string section = label == "SCP-244-B" ? "SCP-244" : label == "SCP-294 cup" ? "SCP-294" : label, cup = label == "SCP-294 cup" ? "Cup" : "";
+            var range = new AcceptableValueRange<int>(0, 1000000);
+            min = file.Bind(section, cup + "PriceMin", min, new ConfigDescription("Lowest shop price, in dollars. Takes effect after a restart.", range)).Value;
+            max = file.Bind(section, cup + "PriceMax", max, new ConfigDescription("Highest shop price, in dollars. Takes effect after a restart.", range)).Value;
+        }
+
+        static Dictionary<ConfigDefinition, string> Old => AccessTools.Property(typeof(ConfigFile), "OrphanedEntries")?.GetValue(file) as Dictionary<ConfigDefinition, string>;
+
+        /// <summary>When everything is built: drop the settings that no longer exist from the file.</summary>
+        internal static void Done()
+        {
+            Old?.Clear();
+            file.SaveOnConfigSet = true;
+            file.Save();
+        }
+
+        /// <summary>Items could be switched off one by one up to 0.9.15. Those stay off.</summary>
+        static void KeepOff()
+        {
+            var old = Old;
+            if (old == null) return;
             foreach (var kv in old)
             {
                 bool off = kv.Key.Key.EndsWith("SpawnsInLevels") && kv.Value.Trim().ToLowerInvariant() == "false" || kv.Key.Key == "Weight" && kv.Key.Section != "SCP-504" && kv.Value.Trim() == "0";
                 if (off && !Off(kv.Key.Section)) TurnedOff.Value += (TurnedOff.Value.Length > 0 ? ", " : "") + kv.Key.Section;
             }
-            old.Clear();
-            file.Save();
         }
 
         /// <summary>Is this item on the TurnedOff list? SCPs go by number ("SCP-035", "035"), the rest by how their name starts.</summary>

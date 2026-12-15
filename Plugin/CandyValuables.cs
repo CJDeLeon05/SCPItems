@@ -187,8 +187,8 @@ namespace SCPItems
             vo.volumeType = volume;
             var value = ScriptableObject.CreateInstance<Value>();
             value.name = "Value - " + label;
-            value.valueMin = min * Settings.LootValues.Value;
-            value.valueMax = Mathf.Max(min, max) * Settings.LootValues.Value;
+            value.valueMin = min;
+            value.valueMax = Mathf.Max(min, max);
             Object.DontDestroyOnLoad(value);
             vo.valuePreset = value;
         }
