@@ -40,7 +40,7 @@ namespace SCPItems
         protected override bool HostUse(PlayerAvatar player, out int data)
         {
             data = 0;
-            if (!SemiFunc.RunIsLevel() && !SemiFunc.RunIsShop()) return false;
+            if (!SemiFunc.RunIsLevel() && !SemiFunc.RunIsShop() && !SemiFunc.RunIsArena()) return false;
             StartCoroutine(HostSpray(player));
             return true;
         }

@@ -45,6 +45,38 @@ namespace SCPItems
         Renderer[] modelRenderers;
         Mesh mesh; Material material;
         PlayerAvatar wearer;
+        bool physicsSuspended, savedKinematic, savedGravity, savedCollisions;
+
+        // A worn mask has no physical contacts, on every client. Leave the remote interaction
+        // colliders in place so the existing grab-to-remove mechanic still has its target.
+        void SuspendWornPhysics()
+        {
+            if (!grab || !grab.rb) return;
+            var rb = grab.rb;
+            if (!physicsSuspended)
+            {
+                savedKinematic = rb.isKinematic;
+                savedGravity = rb.useGravity;
+                savedCollisions = rb.detectCollisions;
+                physicsSuspended = true;
+            }
+            if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
+            grab.OverrideKinematic(0.2f);
+            rb.isKinematic = true;
+            rb.useGravity = false;
+            rb.detectCollisions = false;
+        }
+
+        void RestoreWornPhysics()
+        {
+            if (!physicsSuspended) return;
+            physicsSuspended = false;
+            if (!grab || !grab.rb) return;
+            grab.OverrideKinematic(0f);
+            grab.rb.isKinematic = savedKinematic;
+            grab.rb.useGravity = savedGravity;
+            grab.rb.detectCollisions = savedCollisions;
+        }
 
         // Host: who has seen it, and when it chooses (seconds left, from the first look).
         readonly HashSet<int> seenBy = new HashSet<int>();
@@ -106,6 +138,7 @@ namespace SCPItems
                 return;
             }
             // Worn: nothing can break it, and the wearer can't take it off themselves (somebody else can grab it off).
+            SuspendWornPhysics();
             grab.OverrideIndestructible(0.2f);
             if (wearer.isLocal && grab.grabbedLocal && PhysGrabber.instance) PhysGrabber.instance.ReleaseObject(view ? view.ViewID : -1);
             if (IsHost)
@@ -204,7 +237,9 @@ namespace SCPItems
         void FixedUpdate()
         {
             // Host: the valuable itself rides along with the wearer, so the extraction point (and the map) find it there.
-            if (!wearer || !IsHost || !grab || !grab.rb) return;
+            if (!wearer || !grab || !grab.rb) return;
+            SuspendWornPhysics();
+            if (!IsHost) return;
             if (wearer.deadSet || wearer.isDisabled) return;
             lastFeet = wearer.transform.position;
             lastFacing = Flat(wearer.transform.forward);
@@ -239,6 +274,7 @@ namespace SCPItems
             var p = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
             if (!p || wearer) return;
             wearer = p; lastFeet = Vector3.zero;
+            SuspendWornPhysics();
             drainIn = Plugin.MaskDrainSeconds.Value;
             // The wearer's own game: no colliders (they'd sit in front of the camera and catch every grab and look).
             // Everyone else's: still there, on the face, to grab it off by.
@@ -260,6 +296,7 @@ namespace SCPItems
             if (SemiFunc.IsMultiplayer() && !SemiFunc.MasterOnlyRPC(info)) return;
             if (!wearer) return;
             wearer = null;
+            RestoreWornPhysics();
             ClearFace();
             seenBy.Clear(); chooseIn = -1f; reportedSeen = false;
             foreach (var c in colliders) if (c) c.enabled = true;
@@ -267,7 +304,8 @@ namespace SCPItems
             if (IsHost && grab) grab.OverrideKinematic(0f);
         }
 
-        void OnDestroy() => ClearFace();
+        void OnDisable() => RestoreWornPhysics();
+        void OnDestroy() { RestoreWornPhysics(); ClearFace(); }
 
         // ------------------------------------------------------------------ the mask on the face (every player's game)
 
@@ -337,7 +375,7 @@ namespace SCPItems
             Show();
         }
 
-        void LateUpdate() { if (wearer) Show(); }
+        void LateUpdate() { if (wearer) { SuspendWornPhysics(); Show(); } }
 
         /// <summary>Seen as the head is: shadow only on your own head in first person, hidden when the game hides it.</summary>
         void Show()

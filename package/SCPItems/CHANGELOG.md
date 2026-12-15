@@ -1,3 +1,6 @@
+- **0.9.15**
+    - The shop weapons now turn up in the arena after a team wipe.
+    - SCP-035 has no gravity or collision contacts while worn, on every client. Its physics are restored when it comes off.
 - **0.9.14**
     - New in the shop: SCP-403, the Escalating Lighter.
     - New in the shop: SCP-768, the Long-Range Alarm Clock.

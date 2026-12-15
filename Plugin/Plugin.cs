@@ -11,7 +11,7 @@ namespace SCPItems
     {
         public const string Guid = "bigbootyteam.scpitems";
         public const string Name = "SCPItems";
-        public const string Version = "0.9.14";   // keep in sync with manifest.json
+        public const string Version = "0.9.15";   // keep in sync with manifest.json
 
         internal static ManualLogSource Log;
 
@@ -394,6 +394,8 @@ namespace SCPItems
 
             var harmony = new HarmonyLib.Harmony(Guid);
             harmony.PatchAll(typeof(Patches));
+            try { harmony.PatchAll(typeof(ArenaItems)); }
+            catch (System.Exception e) { Log.LogError("The arena hook couldn't attach to the game (an update may have changed it): " + e.Message); }
             EnemyScope.PatchEnemyUpdates(harmony);
             harmony.PatchAll(typeof(Scp1853.GunPatch));
             harmony.PatchAll(typeof(DisruptorSounds.ChargePatch));

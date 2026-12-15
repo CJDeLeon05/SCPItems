@@ -12,7 +12,7 @@ usage: python tools/pack_assets.py <assets dir> <packed dir>
 """
 import gzip, io, math, os, shutil, struct, sys
 
-from PIL import Image
+
 
 STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97,
          107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796,
@@ -58,6 +58,7 @@ def adpcm(pcm: bytes) -> bytes:
 
 
 def texture(path: str, names: set) -> bytes:
+    from PIL import Image  # Only needed when a texture actually needs repacking.
     raw = open(path, "rb").read()
     name = os.path.basename(path)
     im = Image.open(io.BytesIO(raw))
