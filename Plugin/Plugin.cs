@@ -119,7 +119,7 @@ namespace SCPItems
         internal static ConfigEntry<float> NukeFuse, NukeRadius, NukeStun, NukeDark, NukeHeard;
         internal static ConfigEntry<int> ClockPriceMin, ClockPriceMax, ClockUses, ClockAlarms;
         internal static ConfigEntry<float> ClockDelay, ClockRingSeconds;
-        internal static ConfigEntry<int> SoakerPriceMin, SoakerPriceMax, SoakerShots, SoakerDamage;
+        internal static ConfigEntry<int> SoakerPriceMin, SoakerPriceMax, SoakerShots, SoakerDamage, SoakerFish, SoakerSub;
         internal static ConfigEntry<float> SoakerSeconds, SoakerRange;
         internal static ConfigEntry<int> SlotValueMin, SlotValueMax, SlotMaxCopies;
         internal static ConfigEntry<float> SlotWeight, SlotWinChance;
@@ -455,6 +455,8 @@ namespace SCPItems
             Try("SCP-403", Scp403.BuildAndRegister);
             Try("SCP-768", Scp768.BuildAndRegister);
             Try("SCP-3788", Scp3788.BuildAndRegister);
+            Try("SCP-3788 fish", Titan.BuildFish);
+            Try("SCP-3788 submarine", Titan.BuildSub);
             Try("SCP-677", Scp677.BuildAndRegister);
             Try("SCP-1068", Scp1068.BuildAndRegister);
             Try("SCP-142", Scp142.BuildAndRegister);
@@ -577,9 +579,11 @@ namespace SCPItems
             ClockAlarms = Config.Bind("SCP-768", "Alarms", 8, new ConfigDescription("How many alarms go off around the level, besides the clock itself.", new AcceptableValueRange<int>(0, 30)));
             SoakerPriceMin = Config.Bind("SCP-3788", "PriceMin", 5000, "Lowest shop price, in dollars. Takes effect after a restart.");
             SoakerPriceMax = Config.Bind("SCP-3788", "PriceMax", 8000, "Highest shop price, in dollars. Takes effect after a restart.");
-            SoakerShots = Config.Bind("SCP-3788", "BlastsPerCharge", 8, new ConfigDescription("Blasts per full charge (battery bars). Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
-            SoakerSeconds = Config.Bind("SCP-3788", "BlastSeconds", 1.5f, "How long each blast sprays.");
+            SoakerShots = Config.Bind("SCP-3788", "BlastsPerCharge", 8, new ConfigDescription("Battery bars. Takes effect after a restart.", new AcceptableValueRange<int>(1, 10)));
+            SoakerSeconds = Config.Bind("SCP-3788", "BlastSeconds", 1.5f, "Seconds of spraying per battery bar.");
             SoakerRange = Config.Bind("SCP-3788", "Range", 10f, "How far (m) the jet reaches.");
+            SoakerFish = Config.Bind("SCP-3788", "FishChance", 6, new ConfigDescription("One in this many, for every 1.5 seconds of spraying (0 = never).", new AcceptableValueRange<int>(0, 10000)));
+            SoakerSub = Config.Bind("SCP-3788", "SubmarineChance", 150, new ConfigDescription("One in this many, for every 1.5 seconds of spraying (0 = never).", new AcceptableValueRange<int>(0, 10000)));
             SoakerDamage = Config.Bind("SCP-3788", "DamagePerSecond", 40, "Damage per second to a monster in the jet.");
             SlotWeight = Config.Bind("SCP-142", "Weight", 1f, new ConfigDescription("How likely SCP-142 is to be picked when a level rolls for a machine, against the other machines' weights (0: never). See [Machines].", new AcceptableValueRange<float>(0f, 10f)));
             SlotValueMin = Config.Bind("SCP-142", "ValueMin", 3000, "Lowest value of the machine itself, in dollars. Takes effect after a restart.");

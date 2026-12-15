@@ -44,6 +44,27 @@ SCP-3788's model is based on "Super Soaker"
 by Mattyew (https://sketchfab.com/mrgrandgrind), licensed under CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: turned, rescaled and textures reduced with tools/convert_3788.py.
 
+## SCP-3788 fish and submarine (CC BY 4.0, credit required)
+SCP-3788's submarine is based on "KoreaNavy -Jang bogo- Class(Type209) Submarine"
+(https://sketchfab.com/3d-models/koreanavy-jang-bogo-classtype209-submarine-abd6a2cd5fe14f6baa16e64c2d20f317)
+by Artech (https://sketchfab.com/ArtechStudio), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: simplified, rescaled and textures combined with tools/blender_titan.py.
+
+SCP-3788's first fish is based on "Mutant Piranha"
+(https://sketchfab.com/3d-models/mutant-piranha-bb152157e08d4c2087d244b9542d4581)
+by Julian Johnson-Mortimer (https://sketchfab.com/FreddyFoxFreddy), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: simplified, rescaled and textures combined with tools/bake_piranha.py and tools/blender_titan.py.
+
+SCP-3788's second fish is based on "Alien Fish (animated)"
+(https://sketchfab.com/3d-models/alien-fish-animated-f7f672a642fe4734a889d9482a3d8144)
+by Jungle Jim (https://sketchfab.com/jungle_jim), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: simplified, rescaled and textures combined with tools/blender_titan.py.
+
+SCP-3788's third fish is based on "Sea_monster (Shark) concept"
+(https://sketchfab.com/3d-models/sea-monster-shark-concept-1bac24918bc5411286a29d2560d4f073)
+by Requital (https://sketchfab.com/requital_0111), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: simplified, rescaled and textures combined with tools/blender_titan.py.
+
 ## SCP-871 model (CC BY 4.0, credit required)
 SCP-871's model is based on "Strawberry cake"
 (https://sketchfab.com/3d-models/strawberry-cake-79762ddaa1c047f595243c1f68a66bd7)

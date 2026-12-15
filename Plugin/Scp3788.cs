@@ -1,12 +1,14 @@
 using System.Collections;
+using Photon.Pun;
 using UnityEngine;
 
 namespace SCPItems
 {
     /// <summary>
-    /// SCP-3788, the Titanic Super Soaker. Its tank goes somewhere else: pump it and it fires a long, high-pressure
+    /// SCP-3788, the Titanic Super Soaker. Its tank goes somewhere else: hold [E] and it fires a long, high-pressure
     /// jet of liquid ammonia. Burns monsters and shoves them (and anything loose) back; other players get knocked
-    /// about and stung. Shop item; each press is one blast, one bar of a rechargeable battery.
+    /// about and stung. Now and then something comes out with it (see Titan). Shop item with a rechargeable battery that
+    /// runs down while it sprays.
     /// </summary>
     internal class Scp3788 : UseItem
     {
@@ -18,10 +20,12 @@ namespace SCPItems
         ParticleSystem jet, mist, drops, splash;
         LineRenderer stream;
         const float JetSpeed = 20f, JetGravity = 0.35f;
-        PlayerAvatar shooter; float sprayLeft;
+        PlayerAvatar shooter; bool spraying, stopSent; float sprayed;
+        bool subWaiting;   // host: a submarine is due, but there was no room for it
 
         protected override string Label => "SCP-3788";
-        protected override float Cooldown => Plugin.SoakerSeconds.Value + 0.4f;
+        protected override float Cooldown => 0.3f;
+        protected override bool Metered => true;
 
         internal static void BuildAndRegister()
         {
@@ -41,6 +45,7 @@ namespace SCPItems
         protected override bool HostUse(PlayerAvatar player, out int data)
         {
             data = 0;
+            if (spraying) return false;
             if (!SemiFunc.RunIsLevel() && !SemiFunc.RunIsShop() && !SemiFunc.RunIsArena()) return false;
             StartCoroutine(HostSpray(player));
             return true;
@@ -52,7 +57,7 @@ namespace SCPItems
             SlAssets.Play(squirt, transform.position, transform, 0.9f, 14f);
             if (hose) Destroy(hose.gameObject);
             hose = SlAssets.Loop(spray, transform, 0f, 14f);   // swells and dies with the jet (Update)
-            shooter = player; sprayLeft = Plugin.SoakerSeconds.Value;
+            shooter = player; spraying = true; stopSent = false; sprayed = 0f;
             if (!jet)
             {
                 jet = SlFx.Make(transform, "SCP-3788 Jet", new SlFx.Spec
@@ -97,15 +102,21 @@ namespace SCPItems
                     if (g) { g.cameraRelativeGrabbedForward = Vector3.forward; g.cameraRelativeGrabbedUp = Vector3.up; }
             if (hose)
             {
-                hose.volume = Mathf.MoveTowards(hose.volume, sprayLeft > 0f ? 0.35f : 0f, Time.deltaTime * (sprayLeft > 0f ? 1.5f : 2.5f));
-                if (sprayLeft <= 0f && hose.volume <= 0f) { Destroy(hose.gameObject); hose = null; }
+                hose.volume = Mathf.MoveTowards(hose.volume, spraying ? 0.35f : 0f, Time.deltaTime * (spraying ? 1.5f : 2.5f));
+                if (!spraying && hose.volume <= 0f) { Destroy(hose.gameObject); hose = null; }
+            }
+            if (spraying)
+            {
+                sprayed += Time.deltaTime;
+                if (!shooter) spraying = false;
+                // The one holding it says when they've let go of the button (or the gun).
+                else if (shooter.isLocal && !stopSent && sprayed > 0.25f && (!SemiFunc.InputHold(InputKey.Interact) || !physGrabObject || !physGrabObject.grabbedLocal)) { stopSent = true; Stop(); }
             }
             if (!jet) return;
-            bool on = sprayLeft > 0f && shooter;
+            bool on = spraying && shooter;
             bool hit = false;
             if (on)
             {
-                sprayLeft -= Time.deltaTime;
                 Vector3 dir = Look(shooter).normalized;
                 var rot = Quaternion.LookRotation(dir);
                 jet.transform.SetPositionAndRotation(Nozzle, rot);
@@ -116,6 +127,77 @@ namespace SCPItems
             }
             else if (stream) stream.positionCount = 0;
             SlFx.Set(jet, on); SlFx.Set(drops, on); SlFx.Set(mist, on); SlFx.Set(splash, on && hit);
+        }
+
+        void Stop()
+        {
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(StopRPC), RpcTarget.All); else StopRPC();
+        }
+
+        /// <summary>Every game: from the host (empty, let go of) or whoever is spraying.</summary>
+        [PunRPC]
+        public void StopRPC(PhotonMessageInfo info = default)
+        {
+            if (SemiFunc.IsMultiplayer() && !(info.Sender != null && (info.Sender.IsMasterClient || (shooter && shooter.photonView.Owner == info.Sender)))) return;
+            spraying = false;
+        }
+
+        // ------------------------------------------------------------------ what else comes out
+
+        /// <summary>Host, ten times a second of spraying: did something come down the pipe?</summary>
+        void Roll(PlayerAvatar holder, Vector3 from, Vector3 dir)
+        {
+            if (!SemiFunc.RunIsLevel()) return;
+            if (Titan.Sub != null && Chance(Plugin.SoakerSub.Value)) subWaiting = true;
+            if (subWaiting && Room(from, dir, out var at))
+            {
+                subWaiting = false;
+                Shoot(Titan.Sub, at, dir, holder, true);
+                return;
+            }
+            if (Titan.Fish.Count > 0 && Chance(Plugin.SoakerFish.Value) && !Physics.Raycast(from, dir, 0.8f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
+                Shoot(Titan.Fish[Random.Range(0, Titan.Fish.Count)], from + dir * 0.4f, dir, holder, false);
+        }
+
+        /// <summary>One in n for every 1.5 seconds, asked every tenth of a second.</summary>
+        static bool Chance(int n) => n > 0 && Random.value < (n == 1 ? 1f : 1f - Mathf.Pow(1f - 1f / n, 0.1f / 1.5f));
+
+        /// <summary>Is there room for the whole submarine in front of the nozzle, and a clear run of a few metres after that?</summary>
+        static bool Room(Vector3 from, Vector3 dir, out Vector3 at)
+        {
+            Vector3 size = Titan.SubSize, half = size * 0.5f;
+            var rot = Quaternion.LookRotation(dir);
+            Vector3 centre = from + dir * (half.z + 0.5f);
+            at = centre - rot * Vector3.up * half.y;   // loot's own origin is at its base
+            if (Physics.CheckBox(centre, half + Vector3.one * 0.05f, rot, LayerMask.GetMask("Default", "PhysGrabObject", "PhysGrabObjectCart", "PhysGrabObjectHinge", "Enemy", "Player"), QueryTriggerInteraction.Ignore)) return false;
+            return !Physics.BoxCast(centre, half, dir, rot, 4f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore);
+        }
+
+        void Shoot(PrefabRef prefab, Vector3 at, Vector3 dir, PlayerAvatar holder, bool sub)
+        {
+            var made = Build.Spawn(prefab, at, Quaternion.LookRotation(dir));
+            var titan = made ? made.GetComponent<Titan>() : null;
+            if (!titan) return;
+            titan.Launch(dir, holder);
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(SpatRPC), RpcTarget.All, sub); else SpatRPC(sub);
+        }
+
+        /// <summary>Every game: the splash and the thump of something coming out.</summary>
+        [PunRPC]
+        public void SpatRPC(bool sub, PhotonMessageInfo info = default)
+        {
+            if (!SemiFunc.MasterOnlyRPC(info)) return;
+            var src = SlAssets.Loop(squirt, transform, 1f, sub ? 30f : 14f);
+            src.loop = false; src.pitch = sub ? 0.45f : 0.75f;
+            Destroy(src.gameObject, 3f);
+            if (sub) SlAssets.Play(SlAssets.LoadSound("scp1068_launch"), transform.position, transform, 0.9f, 35f);
+            var water = new SlFx.Spec
+            {
+                tex = "fx_glow", lifeMin = 0.3f, lifeMax = 0.8f, speedMin = 2f, speedMax = sub ? 14f : 7f, sizeMin = 0.06f, sizeMax = sub ? 0.4f : 0.16f,
+                colorA = new Color(0.75f, 0.9f, 1f, 1f), colorB = new Color(0.9f, 1f, 1f, 0.8f), burst = sub ? 140 : 40, world = true, radius = sub ? 0.25f : 0.05f, angle = 35f, gravity = 1f,
+            };
+            SlFx.Burst(Nozzle, Quaternion.LookRotation(shooter ? Look(shooter) : transform.forward), 2f, ("SCP-3788 Burst", water));
+            if (GameDirector.instance) GameDirector.instance.CameraImpact.ShakeDistance(sub ? 8f : 2f, 1f, sub ? 12f : 5f, transform.position, sub ? 0.4f : 0.1f);
         }
 
         static readonly Vector3[] arcPoints = new Vector3[24];
@@ -150,11 +232,13 @@ namespace SCPItems
         /// <summary>Host: whatever the jet is on takes the hit, ten times a second.</summary>
         IEnumerator HostSpray(PlayerAvatar holder)
         {
-            float left = Plugin.SoakerSeconds.Value, reach = Plugin.SoakerRange.Value;
+            float reach = Plugin.SoakerRange.Value, drain = 10f / (battery ? Mathf.Max(1, battery.batteryBars) : 1) / Mathf.Max(0.1f, Plugin.SoakerSeconds.Value);   // per tick
+            yield return null;   // UsedRPC starts the spray
             int mask = LayerMask.GetMask("Default", "PhysGrabObject", "PhysGrabObjectCart", "PhysGrabObjectHinge", "Enemy", "Player");
-            while (left > 0f && holder && physGrabObject)
+            while (spraying && holder && !holder.isDisabled && physGrabObject)
             {
                 Vector3 from = Nozzle, dir = Look(holder).normalized;
+                Roll(holder, from, dir);
                 foreach (var h in Physics.SphereCastAll(from, 0.25f, dir, reach, mask, QueryTriggerInteraction.Ignore))
                 {
                     if (h.collider.GetComponentInParent<Scp3788>() == this) continue;
@@ -177,9 +261,13 @@ namespace SCPItems
                     if (pgo && pgo.rb && !pgo.rb.isKinematic && pgo.playerGrabbing.Count == 0) pgo.rb.AddForce(dir * 3f, ForceMode.VelocityChange);
                     if (h.collider.gameObject.layer == LayerMask.NameToLayer("Default")) break;   // walls stop the jet
                 }
-                left -= 0.1f;
+                bool held = false;
+                foreach (var g in physGrabObject.playerGrabbing) held |= g && g.playerAvatar == holder;
+                if (battery) battery.batteryLife = Mathf.Max(0f, battery.batteryLife - drain);
+                if (!held || (battery && battery.batteryLife <= 0.5f)) { if (battery && battery.batteryLife <= 0.5f) battery.batteryLife = 0f; break; }
                 yield return new WaitForSeconds(0.1f);
             }
+            if (spraying) Stop();
         }
     }
 }

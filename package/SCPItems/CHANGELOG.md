@@ -1,10 +1,12 @@
 - **0.9.16**
     - New models for SCP-871 and SCP-3788.
+    - SCP-3788 sprays for as long as you hold [E]. Sometimes it isn't just liquid that comes out.
     - SCP-871 can be eaten to heal 20, and its copies heap up around it.
     - SCP-261's snacks have the health packs' healing effect.
     - SCP-142's tray is on the front of its stand.
     - SCP-677 no longer stands itself up: let go of WASD and it tips over.
     - SCP-1509 sounds like a blade when it swings and hits, not a stun gun.
+    - SCP-789-J's lid moves when it talks.
     - Small loot is no longer slightly see-through.
     - Items sound like what they're made of when dropped.
 - **0.9.15**
