@@ -1,6 +1,6 @@
 - **0.9.16**
     - New models for SCP-871 and SCP-3788.
-    - SCP-3788 sprays for as long as you hold [E]. Sometimes it isn't just liquid that comes out.
+    - SCP-3788 sprays for as long as you hold [E]. Sometimes it isn't just liquid that comes out. The spray no longer misses things standing in front of a wall.
     - SCP-871 can be eaten to heal 20, and its copies heap up around it.
     - SCP-261's snacks have the health packs' healing effect.
     - SCP-142's tray is on the front of its stand.

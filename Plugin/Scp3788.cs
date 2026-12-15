@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Collections;
 using Photon.Pun;
 using UnityEngine;
@@ -232,38 +233,66 @@ namespace SCPItems
 
         void OnDestroy() { if (stream && stream.sharedMaterial) Destroy(stream.sharedMaterial); if (splash) Destroy(splash.gameObject); }
 
-        /// <summary>Host: whatever the jet is on takes the hit, ten times a second.</summary>
+        static readonly Collider[] touched = new Collider[64];
+        readonly HashSet<Object> soaked = new HashSet<Object>();
+
+        /// <summary>Host: push and hurt everything along the stream, each thing once. It follows the same arc as the water you
+        /// see (Arc) and ends at the first wall or floor.</summary>
+        void Soak(PlayerAvatar holder, Vector3 from, Vector3 dir)
+        {
+            const int steps = 12;
+            int walls = LayerMask.GetMask("Default"), things = LayerMask.GetMask("PhysGrabObject", "PhysGrabObjectCart", "PhysGrabObjectHinge", "Enemy", "Player");
+            float step = Tune.SoakerRange / JetSpeed / steps;
+            Vector3 v = dir * JetSpeed, g = Physics.gravity * JetGravity, p = from;
+            soaked.Clear();
+            for (int i = 0; i < steps; i++)
+            {
+                Vector3 next = p + v * step + 0.5f * g * step * step;
+                v += g * step;
+                bool wall = Physics.Linecast(p, next, out var h, walls, QueryTriggerInteraction.Ignore);
+                if (wall) next = h.point;
+                int n = Physics.OverlapCapsuleNonAlloc(p, next, 0.25f, touched, things, QueryTriggerInteraction.Ignore);
+                for (int k = 0; k < n; k++) Wet(touched[k], holder, v.normalized);
+                if (wall) { Wet(h.collider, holder, v.normalized); return; }
+                p = next;
+            }
+        }
+
+        void Wet(Collider c, PlayerAvatar holder, Vector3 dir)
+        {
+            if (!c || c.GetComponentInParent<Scp3788>() == this) return;
+            Enemy en = c.GetComponentInParent<Enemy>();   // (no ?? on Unity objects: a destroyed one isn't null)
+            if (!en) { var er = c.GetComponentInParent<EnemyRigidbody>(); if (er) en = er.enemy; }
+            if (en)
+            {
+                if (!soaked.Add(en)) return;
+                if (en.HasHealth && en.Health) en.Health.Hurt(Mathf.Max(1, Mathf.RoundToInt(Tune.SoakerDamage * 0.1f)), dir);
+                if (en.Rigidbody && en.Rigidbody.rb) en.Rigidbody.rb.AddForce(dir * 6f, ForceMode.VelocityChange);
+                return;
+            }
+            var pl = c.GetComponentInParent<PlayerAvatar>();
+            if (!pl) { var tumble = c.GetComponentInParent<PlayerTumble>(); if (tumble) pl = tumble.playerAvatar; }
+            if (pl)
+            {
+                if (pl == holder || pl.isDisabled || !soaked.Add(pl)) return;
+                if (pl.tumble) { pl.tumble.TumbleRequest(true, false); pl.tumble.TumbleOverrideTime(1.5f); pl.tumble.TumbleForce(dir * 8f); }
+                if (Random.value < 0.25f && pl.playerHealth) pl.playerHealth.HurtOther(1, pl.transform.position, false);
+                return;
+            }
+            var pgo = c.GetComponentInParent<PhysGrabObject>();
+            if (pgo && pgo.rb && !pgo.rb.isKinematic && pgo.playerGrabbing.Count == 0 && soaked.Add(pgo)) pgo.rb.AddForce(dir * 3f, ForceMode.VelocityChange);
+        }
+
+        /// <summary>Host: the spray, ten times a second until it's let go of or runs dry.</summary>
         IEnumerator HostSpray(PlayerAvatar holder)
         {
-            float reach = Tune.SoakerRange, drain = 10f / (battery ? Mathf.Max(1, battery.batteryBars) : 1) / Mathf.Max(0.1f, Tune.SoakerSeconds);   // per tick
+            float drain = 10f / (battery ? Mathf.Max(1, battery.batteryBars) : 1) / Mathf.Max(0.1f, Tune.SoakerSeconds);   // per tick
             yield return null;   // UsedRPC starts the spray
-            int mask = LayerMask.GetMask("Default", "PhysGrabObject", "PhysGrabObjectCart", "PhysGrabObjectHinge", "Enemy", "Player");
             while (spraying && holder && !holder.isDisabled && physGrabObject)
             {
                 Vector3 from = Nozzle, dir = Look(holder).normalized;
                 Roll(holder, from, dir);
-                foreach (var h in Physics.SphereCastAll(from, 0.25f, dir, reach, mask, QueryTriggerInteraction.Ignore))
-                {
-                    if (h.collider.GetComponentInParent<Scp3788>() == this) continue;
-                    Enemy en = h.collider.GetComponentInParent<Enemy>();   // (no ?? on Unity objects: a destroyed one isn't null)
-                    if (!en) { var er = h.collider.GetComponentInParent<EnemyRigidbody>(); if (er) en = er.enemy; }
-                    if (en)
-                    {
-                        if (en.HasHealth && en.Health) en.Health.Hurt(Mathf.Max(1, Mathf.RoundToInt(Tune.SoakerDamage * 0.1f)), dir);
-                        if (en.Rigidbody && en.Rigidbody.rb) en.Rigidbody.rb.AddForce(dir * 6f, ForceMode.VelocityChange);
-                        continue;
-                    }
-                    var pl = h.collider.GetComponentInParent<PlayerAvatar>();
-                    if (pl && pl != holder && !pl.isDisabled)
-                    {
-                        if (pl.tumble) { pl.tumble.TumbleRequest(true, false); pl.tumble.TumbleOverrideTime(1.5f); pl.tumble.TumbleForce(dir * 8f); }
-                        if (Random.value < 0.25f && pl.playerHealth) pl.playerHealth.HurtOther(1, pl.transform.position, false);
-                        continue;
-                    }
-                    var pgo = h.collider.GetComponentInParent<PhysGrabObject>();
-                    if (pgo && pgo.rb && !pgo.rb.isKinematic && pgo.playerGrabbing.Count == 0) pgo.rb.AddForce(dir * 3f, ForceMode.VelocityChange);
-                    if (h.collider.gameObject.layer == LayerMask.NameToLayer("Default")) break;   // walls stop the jet
-                }
+                Soak(holder, from, dir);
                 bool held = false;
                 foreach (var g in physGrabObject.playerGrabbing) held |= g && g.playerAvatar == holder;
                 if (battery) battery.batteryLife = Mathf.Max(0f, battery.batteryLife - drain);
