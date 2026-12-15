@@ -38,6 +38,19 @@ SCP-261's model is based on "Vending Machine"
 by RackRibs (https://sketchfab.com/RackRibs), licensed under CC BY 4.0
 (http://creativecommons.org/licenses/by/4.0/). Changed: converted with tools/convert_261.py (turned to face +z, 1.85 m tall).
 
+## SCP-3788 model (CC BY 4.0, credit required)
+SCP-3788's model is based on "Super Soaker"
+(https://sketchfab.com/3d-models/super-soaker-c90e5642cbd84a40815e49601e80d649)
+by Mattyew (https://sketchfab.com/mrgrandgrind), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: turned, rescaled and textures reduced with tools/convert_3788.py.
+
+## SCP-871 model (CC BY 4.0, credit required)
+SCP-871's model is based on "Strawberry cake"
+(https://sketchfab.com/3d-models/strawberry-cake-79762ddaa1c047f595243c1f68a66bd7)
+by Polybyheart (https://sketchfab.com/Polybyheart), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). Changed: simplified, the sticks removed and textures combined with
+tools/blender_871.py.
+
 ## Also needed (CC BY-SA 3.0)
 Content from SCP: Secret Laboratory assets and the SCP Wiki is CC BY-SA 3.0.
 SCP-1509 (the blade: model, textures and stab sounds) is taken from SL's files with tools/pack_sl2.py.
@@ -162,7 +175,8 @@ Sounds made mono 24 kHz.
 All CC0 (creativecommons.org/publicdomain/zero/1.0), cut, looped where they loop, made mono 24 kHz:
 - SCP-768's ring: "Twin Bell Alarm Clock Continuous Ringing" by cryptidcat (freesound.org/people/cryptidcat/sounds/743963/).
 - SCP-768's tick: "Clock Ticks (Loopable!)" by se2001 (freesound.org/people/se2001/sounds/511967/).
-- SCP-3788's spray: "Electric Water Gun Shooting (Full)" by G.M_Isaac (freesound.org/people/G.M_Isaac/sounds/864441/).
+- SCP-3788's water: "180916 Water gun squirts.wav" by TRP (freesound.org/people/TRP/sounds/571210/).
+- SCP-1068's whistle: "R02-21-Missile Whistle and Explosion.wav" by craigsmith (freesound.org/people/craigsmith/sounds/486017/).
 - SCP-403's flick: "FIREIgn_Zippo Strike Close_MC.wav" by magnuscarlssen (freesound.org/people/magnuscarlssen/sounds/700894/).
 - SCP-403's flame: "fire-whoosh.wav" by hnhnh (freesound.org/people/hnhnh/sounds/244926/).
 - SCP-1068's launch: "Bottle_Rocket_3.wav" by Duesenbert (freesound.org/people/Duesenbert/sounds/404434/).

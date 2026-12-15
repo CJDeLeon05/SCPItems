@@ -13,7 +13,7 @@ namespace SCPItems
     internal class Scp1068 : HeldLoot
     {
         internal static readonly string[] Parts = { "scp1068" };
-        static AudioClip hiss, launch, bang, motor;
+        static AudioClip hiss, launch, bang, motor, whistle;
         bool lit, flying, done;
         float flightTime, burnLeft = -1f;   // flightTime: host; burnLeft: every game, motor time left
         Transform tail;
@@ -147,9 +147,10 @@ namespace SCPItems
         public void LaunchRPC(PhotonMessageInfo info = default)
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
-            if (!launch) { launch = SlAssets.LoadSound("scp1068_launch"); motor = SlAssets.LoadSound("scp1068_motor"); }   // a real bottle rocket and fuse (CC0, Freesound)
+            if (!launch) { launch = SlAssets.LoadSound("scp1068_launch"); motor = SlAssets.LoadSound("scp1068_motor"); whistle = SlAssets.LoadSound("scp1068_whistle"); }   // a real bottle rocket and fuse (CC0, Freesound)
             if (fuseLoop) Destroy(fuseLoop.gameObject);
             SlAssets.Play(launch, transform.position, transform, 0.9f, 25f);
+            SlAssets.Play(whistle, transform.position, transform, 0.6f, 35f);
             roar = SlAssets.Loop(motor, transform, 0.6f, 25f);
             if (roar) roar.pitch = 0.7f;   // the fuse's sizzle, lower and louder: the motor
             SlFx.Set(sparks, false); SlFx.Set(fuseSmoke, false);

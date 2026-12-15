@@ -12,8 +12,9 @@ namespace SCPItems
     {
         internal const string PrefabName = "Item SCP 3788";
         internal static readonly string[] Parts = { "scp3788" };
-        const float Scale = 1.2f;
-        static AudioClip pump, spray;
+        const float Scale = 1.5f;   // 0.75 m long
+        static AudioClip squirt, spray;
+        AudioSource hose;
         ParticleSystem jet, mist, drops, splash;
         LineRenderer stream;
         const float JetSpeed = 20f, JetGravity = 0.35f;
@@ -32,7 +33,7 @@ namespace SCPItems
             Build.Register(go, "SCP-3788");
         }
 
-        Vector3 Nozzle => transform.TransformPoint(new Vector3(0f, 0.15f, 0.33f) * Scale);
+        Vector3 Nozzle => transform.TransformPoint(new Vector3(-0.008f, 0.16f, 0.25f) * Scale);
 
         static Vector3 Look(PlayerAvatar p) =>
             p.isLocal && p.localCamera ? p.localCamera.transform.forward : p.clientCameraRotation * Vector3.forward;
@@ -47,11 +48,10 @@ namespace SCPItems
 
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
-            if (!pump) { pump = Pump(); spray = SlAssets.LoadSound("scp3788_spray"); }   // a real water gun (CC0, G.M_Isaac on Freesound)
-            SlAssets.Play(pump, transform.position, transform, 0.7f, 10f);
-            var src = SlAssets.Loop(spray, transform, 0.4f, 14f);
-            src.pitch = 1.12f;   // a little lighter and higher than the recording
-            Destroy(src.gameObject, Plugin.SoakerSeconds.Value + 0.1f);
+            if (!squirt) { squirt = SlAssets.LoadSound("scp3788_squirt"); spray = SlAssets.LoadSound("scp3788_spray"); }   // tools/sounds_3788.py
+            SlAssets.Play(squirt, transform.position, transform, 0.9f, 14f);
+            if (hose) Destroy(hose.gameObject);
+            hose = SlAssets.Loop(spray, transform, 0f, 14f);   // swells and dies with the jet (Update)
             shooter = player; sprayLeft = Plugin.SoakerSeconds.Value;
             if (!jet)
             {
@@ -95,6 +95,11 @@ namespace SCPItems
             if (physGrabObject)
                 foreach (var g in physGrabObject.playerGrabbing)
                     if (g) { g.cameraRelativeGrabbedForward = Vector3.forward; g.cameraRelativeGrabbedUp = Vector3.up; }
+            if (hose)
+            {
+                hose.volume = Mathf.MoveTowards(hose.volume, sprayLeft > 0f ? 0.35f : 0f, Time.deltaTime * (sprayLeft > 0f ? 1.5f : 2.5f));
+                if (sprayLeft <= 0f && hose.volume <= 0f) { Destroy(hose.gameObject); hose = null; }
+            }
             if (!jet) return;
             bool on = sprayLeft > 0f && shooter;
             bool hit = false;
@@ -176,30 +181,5 @@ namespace SCPItems
                 yield return new WaitForSeconds(0.1f);
             }
         }
-
-        // ------------------------------------------------------------------ sounds (made here)
-
-        static AudioClip Noise(string name, float seconds, float cutoff, System.Func<float, float, float> shape, int seed)
-        {
-            int rate = 24000, n = (int)(rate * seconds);
-            var d = new float[n]; var rng = new System.Random(seed); float lp = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                float t = i / (float)rate, w = (float)rng.NextDouble() * 2f - 1f;
-                lp += (w - lp) * cutoff;
-                d[i] = Mathf.Clamp(shape(t, lp), -1f, 1f);
-            }
-            var c = AudioClip.Create(name, n, 1, rate, false); c.SetData(d, 0); return c;
-        }
-
-        /// <summary>Two quick plastic pumps.</summary>
-        static AudioClip Pump() => Noise("SCP-3788 pump", 0.5f, 0.3f, (t, x) =>
-        {
-            float a = t % 0.25f;
-            return x * 3f * Mathf.Exp(-a * 25f) + Mathf.Sin(2f * Mathf.PI * 180f * a) * Mathf.Exp(-a * 40f) * 0.4f;
-        }, 3788);
-
-        /// <summary>A hard, hissing jet (loops).</summary>
-        static AudioClip Spray() => Noise("SCP-3788 spray", 1f, 0.7f, (t, x) => x * 1.4f * (0.85f + 0.15f * Mathf.Sin(2f * Mathf.PI * 13f * t)), 3789);
     }
 }

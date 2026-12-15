@@ -1,4 +1,5 @@
 - **0.9.16**
+    - New models for SCP-871 and SCP-3788.
     - SCP-871 can be eaten to heal 20, and its copies heap up around it.
     - SCP-261's snacks have the health packs' healing effect.
     - SCP-142's tray is on the front of its stand.
