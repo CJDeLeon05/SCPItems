@@ -91,8 +91,8 @@ namespace SCPItems
     {
         internal static List<object[]> Entries() => new List<object[]>
         {
-            new object[] { "SCPItems", "SCP-3788: submarine next", "The next spray brings the submarine, once there's room for it. Host only.",
-                (System.Func<string>)(() => { Scp3788.TestSub = true; return "Spray SCP-3788 somewhere open"; }) },
+            new object[] { "SCPItems", "SCP-3788: add a submarine", "The next spray fires one submarine per press, as soon as there's room for each. Host only.",
+                (System.Func<string>)(() => { Scp3788.TestSubs++; return Scp3788.TestSubs + " loaded: spray SCP-3788 somewhere open"; }) },
         };
     }
 }

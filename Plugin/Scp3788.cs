@@ -21,7 +21,7 @@ namespace SCPItems
         LineRenderer stream;
         const float JetSpeed = 20f, JetGravity = 0.35f;
         PlayerAvatar shooter; bool spraying, stopSent; float sprayed;
-        bool subWaiting;   // host: a submarine is due, but there was no room for it
+        int subsDue;   // host: submarines still to come out, waiting for room
 
         protected override string Label => "SCP-3788";
         protected override float Cooldown => 0.3f;
@@ -148,10 +148,11 @@ namespace SCPItems
         void Roll(PlayerAvatar holder, Vector3 from, Vector3 dir)
         {
             if (!SemiFunc.RunIsLevel()) return;
-            if (Titan.Sub != null && (TestSub || Chance(Settings.SubmarineChance.Value))) { subWaiting = true; TestSub = false; }
-            if (subWaiting && Room(from, dir, out var at))
+            if (Titan.Sub != null && Chance(Settings.SubmarineChance.Value)) subsDue = Mathf.Max(subsDue, 1);
+            subsDue += TestSubs; TestSubs = 0;
+            if (Titan.Sub != null && subsDue > 0 && Room(from, dir, out var at))
             {
-                subWaiting = false;
+                subsDue--;
                 Shoot(Titan.Sub, at, dir, holder, true);
                 return;
             }
@@ -159,7 +160,7 @@ namespace SCPItems
                 Shoot(Titan.Fish[Random.Range(0, Titan.Fish.Count)], from + dir * 0.4f, dir, holder, false);
         }
 
-        internal static bool TestSub;   // the test kit's button: the next spray brings the submarine
+        internal static int TestSubs;   // the test kit's button: one submarine per press
 
         /// <summary>One in n for every 1.5 seconds, asked every tenth of a second.</summary>
         static bool Chance(int n) => n > 0 && Random.value < (n == 1 ? 1f : 1f - Mathf.Pow(1f - 1f / n, 0.1f / 1.5f));
