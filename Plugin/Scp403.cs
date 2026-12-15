@@ -31,8 +31,8 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-403", "A worn petrol lighter. Every flick, the flame grows.",
-                SemiFunc.itemType.tool, Plugin.LighterPriceMin.Value, Plugin.LighterPriceMax.Value, Parts, scale: Scale);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-403", bars: Mathf.Clamp(Plugin.LighterFlicks.Value, 1, 10), chargeable: true);
+                SemiFunc.itemType.tool, Tune.LighterPriceMin, Tune.LighterPriceMax, Parts, scale: Scale);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-403", bars: Mathf.Clamp(Tune.LighterFlicks, 1, 10), chargeable: true);
             // The game's own grenade explosion, for when it goes off in your hand.
             var grenade = Resources.Load<GameObject>("Items/Item Grenade Explosive");
             var boom = grenade ? grenade.GetComponent<ParticleScriptExplosion>() : null;
@@ -52,7 +52,7 @@ namespace SCPItems
             data = 0;
             if (!SemiFunc.RunIsLevel() && !SemiFunc.RunIsShop()) return false;
             if (Time.time < burningUntil) return false;
-            heat = Mathf.Max(0f, heat - (Time.time - heatAt) / Mathf.Max(1f, Plugin.LighterCool.Value));
+            heat = Mathf.Max(0f, heat - (Time.time - heatAt) / Mathf.Max(1f, Tune.LighterCool));
             heatAt = Time.time;
             int level = Mathf.RoundToInt(heat) + 1;   // rounded: a flick within half a cooling spell of the last goes one size up
             heat = level;
@@ -90,7 +90,7 @@ namespace SCPItems
                 if (to.magnitude > reach + 0.4f || Vector3.Angle(dir, to) > cone) return false;
                 return !Physics.Linecast(from, at, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore);
             }
-            float mult = Plugin.LighterDamage.Value;
+            float mult = Tune.LighterDamage;
             if (EnemyDirector.instance)
                 foreach (var e in EnemyDirector.instance.enemiesSpawned)
                 {
@@ -127,7 +127,7 @@ namespace SCPItems
                 if (boom && boom.explosionPreset)
                 {
                     boom.playerCausingHurtOverride = player;
-                    boom.Spawn(transform.position, 0.6f, Plugin.LighterBlastDamage.Value, 150, 2f);
+                    boom.Spawn(transform.position, 0.6f, Tune.LighterBlastDamage, 150, 2f);
                 }
                 return;
             }

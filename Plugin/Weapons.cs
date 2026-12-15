@@ -177,7 +177,7 @@ namespace SCPItems
         internal static void BuildDisruptor()
         {
             const string basePath = "Items/Item Gun Handgun";
-            var info = BaseInfo(basePath, Plugin.DisruptorPriceMult.Value, 30000, 40000);
+            var info = BaseInfo(basePath, Tune.DisruptorPriceMult, 30000, 40000);
             var go = Shop("Item 3-X Particle Disruptor", "3-X Particle Disruptor",
                 "An experimental particle weapon. Each shot takes a moment to charge, then hits like a truck. Five shots a charge.", basePath, info);
             var gun = go.GetComponent<ItemGun>();
@@ -216,8 +216,8 @@ namespace SCPItems
                 var hurt = bullet.GetComponentInChildren<HurtCollider>(true);
                 if (hurt)
                 {
-                    hurt.enemyDamage = Plugin.DisruptorEnemyDamage.Value;
-                    hurt.playerDamage = Plugin.DisruptorPlayerDamage.Value;
+                    hurt.enemyDamage = Tune.DisruptorEnemyDamage;
+                    hurt.playerDamage = Tune.DisruptorPlayerDamage;
                     hurt.enemyHitForce *= 3f; hurt.playerTumbleForce *= 2f;
                 }
                 MuteRepoFx(bullet.transform, true);      // no handgun tracer, puffs or hit light: SL's streak and burst only
@@ -296,13 +296,13 @@ namespace SCPItems
             Icon(go, local);
             if (gun.gunMuzzle) gun.gunMuzzle.localPosition = new Vector3(0f, bottom.y + size.y * 0.8f, bottom.z + size.z / 2f + 0.01f);
 
-            gun.shootCooldown *= Plugin.A7CooldownMult.Value;
+            gun.shootCooldown *= Tune.A7CooldownMult;
             gun.batteryDrain *= 0.6f;
             gun.gunRandomSpread += 1.5f;
             gun.gunRecoilForce *= 1.3f;
             SetSound(gun.soundShoot, "a7_fire", 0.6f);
             SetSound(gun.soundShootGlobal, "a7_fire", 0.35f);
-            CloneBullet(gun, "A7 Bullet", Plugin.A7DamageMult.Value, Plugin.A7PlayerDamageMult.Value, new Color(1f, 0.8f, 0.5f));
+            CloneBullet(gun, "A7 Bullet", Tune.A7DamageMult, Tune.A7PlayerDamageMult, new Color(1f, 0.8f, 0.5f));
             SecretItem(go);
             Build.Register(go, "A7");
             A7Item = go.GetComponent<ItemAttributes>().item;
@@ -339,7 +339,7 @@ namespace SCPItems
             if (gun.soundShoot != null) gun.soundShoot.Pitch = 0.75f;
             if (gun.soundShootGlobal != null) gun.soundShootGlobal.Pitch = 0.75f;
             float perShot = pellets / (float)Com45Burst.Shots;
-            CloneBullet(gun, "COM-45 Round", Plugin.Com45DamageMult.Value * perShot, Plugin.Com45PlayerDamageMult.Value * perShot, new Color(0.7f, 0.85f, 1f));
+            CloneBullet(gun, "COM-45 Round", Tune.Com45DamageMult * perShot, Tune.Com45PlayerDamageMult * perShot, new Color(0.7f, 0.85f, 1f));
             go.AddComponent<Com45Burst>();
             go.AddComponent<GunEquipSound>().clip = "com45_pump";
             SecretItem(go);
@@ -352,7 +352,7 @@ namespace SCPItems
         internal static void BuildJailbird()
         {
             const string basePath = "Items/Item Melee Stun Baton";
-            var info = BaseInfo(basePath, Plugin.JailbirdPriceMult.Value, 20000, 28000);
+            var info = BaseInfo(basePath, Tune.JailbirdPriceMult, 20000, 28000);
             var go = Shop("Item Jailbird", "Jailbird",
                 "A charged melee weapon. Swing it as a stun baton, or press use to charge it: you lunge, and the next hit lands with everything it has.",
                 basePath, info);
@@ -397,11 +397,11 @@ namespace SCPItems
             if (swing)
             {
                 int e0 = swing.enemyDamage;
-                swing.enemyDamage = Mathf.RoundToInt(swing.enemyDamage * Plugin.JailbirdSwingMult.Value);   // a heavy steel bat, not a baton tap
+                swing.enemyDamage = Mathf.RoundToInt(swing.enemyDamage * Tune.JailbirdSwingMult);   // a heavy steel bat, not a baton tap
                 // The baton only shoves players; this hurts them. (The hurt box skips players unless it has a player cooldown.)
                 int p0 = swing.playerDamage;
                 swing.playerLogic = true;
-                swing.playerDamage = Plugin.JailbirdSwingPlayerDamage.Value;
+                swing.playerDamage = Tune.JailbirdSwingPlayerDamage;
                 swing.playerDamageCooldown = Mathf.Max(swing.playerDamageCooldown, 0.25f);
                 Plugin.Log.LogInfo($"Jailbird: swing monster damage {e0} -> {swing.enemyDamage}, player damage {p0} -> {swing.playerDamage}");
             }
@@ -429,7 +429,7 @@ namespace SCPItems
         internal static void BuildBlade1509()
         {
             const string basePath = "Items/Item Melee Stun Baton";
-            var info = BaseInfo(basePath, Plugin.BladePriceMult.Value, 15000, 22000);
+            var info = BaseInfo(basePath, Tune.BladePriceMult, 15000, 22000);
             var go = Shop("Item SCP-1509", "SCP-1509",
                 "A machete with a carved bird on its sheath. It cuts deep, and whatever it kills, someone comes back for.",
                 basePath, info);
@@ -478,9 +478,9 @@ namespace SCPItems
             if (swing)
             {
                 int e0 = swing.enemyDamage;
-                swing.enemyDamage = Mathf.RoundToInt(swing.enemyDamage * Plugin.BladeSwingMult.Value);
+                swing.enemyDamage = Mathf.RoundToInt(swing.enemyDamage * Tune.BladeSwingMult);
                 swing.playerLogic = true;
-                swing.playerDamage = Plugin.BladePlayerDamage.Value;
+                swing.playerDamage = Tune.BladePlayerDamage;
                 swing.playerDamageCooldown = Mathf.Max(swing.playerDamageCooldown, 0.25f);
                 Plugin.Log.LogInfo($"SCP-1509: swing monster damage {e0} -> {swing.enemyDamage}");
             }
@@ -505,7 +505,7 @@ namespace SCPItems
         internal static void BuildMicroHid()
         {
             const string basePath = "Items/Item Gun Laser";
-            var info = BaseInfo(basePath, Plugin.HidPriceMult.Value, 50000, 65000);
+            var info = BaseInfo(basePath, Tune.HidPriceMult, 50000, 65000);
             var go = Shop("Item Micro HID", "Micro H.I.D.",
                 "A portable high-voltage weapon. It takes a moment to spin up, then pours lightning down a line for as long as the charge lasts.",
                 basePath, info);
@@ -527,16 +527,16 @@ namespace SCPItems
             var battery = go.transform.Find("Item Battery");
             if (battery) battery.localPosition = new Vector3(0f, bottom.y + size.y + 0.08f, bottom.z);
 
-            gun.buildUpTime = Plugin.HidWindUp.Value;
-            gun.shootTime = Plugin.HidBeamSeconds.Value;
+            gun.buildUpTime = Tune.HidWindUp;
+            gun.shootTime = Tune.HidBeamSeconds;
             gun.gunRange = Mathf.Max(gun.gunRange, 30f);
             if (laser.semiLaser)
             {
                 var hurt = laser.semiLaser.GetComponentInChildren<HurtCollider>(true);
                 if (hurt)
                 {
-                    hurt.enemyDamage = Mathf.RoundToInt(Mathf.Max(hurt.enemyDamage, 10) * Plugin.HidDamageMult.Value);
-                    hurt.playerDamage = Mathf.RoundToInt(Mathf.Max(hurt.playerDamage, 10) * Plugin.HidDamageMult.Value);
+                    hurt.enemyDamage = Mathf.RoundToInt(Mathf.Max(hurt.enemyDamage, 10) * Tune.HidDamageMult);
+                    hurt.playerDamage = Mathf.RoundToInt(Mathf.Max(hurt.playerDamage, 10) * Tune.HidDamageMult);
                 }
                 laser.semiLaser.beamThickness *= 1.3f;
                 MuteRepoFx(laser.semiLaser.transform, laser.semiLaser.transform != go.transform);   // the photon beam, its glow and hit blob: SL's lightning only
@@ -610,7 +610,7 @@ namespace SCPItems
             whine = SlAssets.Loop(clip, transform, 0.8f, 20f);
             whine.loop = false;
             // A shorter charge starts the whine part-way in, so its rise still lands on the shot.
-            whine.time = Mathf.Clamp(clip.length - Plugin.DisruptorChargeSeconds.Value, 0f, clip.length - 0.05f);
+            whine.time = Mathf.Clamp(clip.length - Tune.DisruptorChargeSeconds, 0f, clip.length - 0.05f);
             Destroy(whine.gameObject, clip.length + 0.5f);
         }
 
@@ -621,12 +621,12 @@ namespace SCPItems
             [HarmonyPrefix]
             static bool Before(ItemGun __instance, ref bool __result)
             {
-                if (firing || Plugin.DisruptorChargeSeconds.Value <= 0f) return true;
+                if (firing || Tune.DisruptorChargeSeconds <= 0f) return true;
                 var d = __instance.GetComponent<DisruptorSounds>();
                 if (!d) return true;
                 if (d.chargeLeft >= 0f) { __result = true; return false; }                                   // already charging
                 if (!__instance.itemBattery || __instance.itemBattery.batteryLifeInt <= 0) return true;    // the game's empty click
-                d.chargeLeft = Plugin.DisruptorChargeSeconds.Value;
+                d.chargeLeft = Tune.DisruptorChargeSeconds;
                 d.Send(true);
                 __result = true;
                 return false;
@@ -729,7 +729,7 @@ namespace SCPItems
                 if (p && phase == 0)
                 {
                     if (battery && battery.batteryLife < Bar - 0.5f) Phase(3, p.photonView.ViewID);   // "no charge" click
-                    else { charging = Plugin.JailbirdChargeTime.Value; Phase(1, p.photonView.ViewID); }
+                    else { charging = Tune.JailbirdChargeTime; Phase(1, p.photonView.ViewID); }
                 }
             }
             if (phase == 1 && (charging -= Time.deltaTime) <= 0f)
@@ -760,7 +760,7 @@ namespace SCPItems
                 run = SlAssets.Loop(SlAssets.LoadSoundCached("jb_charge_run"), transform, 0.8f, 15f);
                 // The one holding it charges forward (see Lunge).
                 var player = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewId);
-                if (player && player.isLocal) lungeLeft = Plugin.JailbirdLungeSeconds.Value;
+                if (player && player.isLocal) lungeLeft = Tune.JailbirdLungeSeconds;
             }
             if (p == 2) localHit = false;
             else lungeLeft = 0f;
@@ -801,7 +801,7 @@ namespace SCPItems
             {
                 if (!running || running.lungeLeft <= 0f || __instance != PlayerController.instance || !__instance.rb || __instance.rb.isKinematic) return;
                 var rb = __instance.rb;
-                Vector3 v = runDir * Plugin.JailbirdLunge.Value;
+                Vector3 v = runDir * Tune.JailbirdLunge;
                 rb.linearVelocity = new Vector3(v.x, Mathf.Min(rb.linearVelocity.y, 2f), v.z);
             }
         }
@@ -813,8 +813,8 @@ namespace SCPItems
             if (!e) return;
             hitThisCharge = true;
             Vector3 dir = (e.transform.position - transform.position); dir.y = 0f; dir = dir.normalized;
-            if (e.HasHealth && e.Health) e.Health.Hurt(Plugin.JailbirdEnemyDamage.Value, dir);
-            if (e.HasStateStunned && e.StateStunned) e.StateStunned.Set(Plugin.JailbirdStun.Value);
+            if (e.HasHealth && e.Health) e.Health.Hurt(Tune.JailbirdEnemyDamage, dir);
+            if (e.HasStateStunned && e.StateStunned) e.StateStunned.Set(Tune.JailbirdStun);
             if (e.Rigidbody && e.Rigidbody.rb) e.Rigidbody.rb.AddForce((dir + Vector3.up * 0.4f) * 25f, ForceMode.Impulse);
             Landed();
         }
@@ -831,7 +831,7 @@ namespace SCPItems
             var p = hurt.onImpactPlayerAvatar;
             if (!p || !p.isLocal || p.isDisabled || !p.playerHealth) return;
             localHit = true;
-            p.playerHealth.Hurt(Plugin.JailbirdPlayerDamage.Value, false);
+            p.playerHealth.Hurt(Tune.JailbirdPlayerDamage, false);
             if (p.tumble)
             {
                 Vector3 dir = p.transform.position - transform.position; dir.y = 0f;
@@ -859,7 +859,7 @@ namespace SCPItems
             static void After(ItemMelee __instance)
             {
                 if (__instance.hurtCollider && __instance.GetComponent<Jailbird>())
-                    __instance.hurtCollider.playerDamage = Plugin.JailbirdSwingPlayerDamage.Value;
+                    __instance.hurtCollider.playerDamage = Tune.JailbirdSwingPlayerDamage;
             }
         }
 

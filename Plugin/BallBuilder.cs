@@ -89,17 +89,15 @@ namespace SCPItems
             item.itemVolume = SemiFunc.itemVolume.small;
             var value = ScriptableObject.CreateInstance<Value>();
             value.name = "Value - SCP-018";
-            value.valueMin = Plugin.BallPriceMin.Value / 4f;   // the shop shows four times the stored value
-            value.valueMax = Mathf.Max(Plugin.BallPriceMin.Value, Plugin.BallPriceMax.Value) / 4f;
+            value.valueMin = Tune.BallPriceMin / 4f;   // the shop shows four times the stored value
+            value.valueMax = Mathf.Max(Tune.BallPriceMin, Tune.BallPriceMax) / 4f;
             item.value = value;
             Object.DontDestroyOnLoad(item);
             Object.DontDestroyOnLoad(value);
             ball.GetComponent<ItemAttributes>().item = item;
 
             Build.OffHealthShelf(ball, "SCP-018");
-            var registered = REPOLib.Modules.Items.RegisterItem(ball.GetComponent<ItemAttributes>());
-            if (registered == null) throw new System.Exception("REPOLib refused to register SCP-018 (see REPOLib errors above).");
-            Plugin.Log.LogInfo("Registered SCP-018.");
+            Build.Shelve(ball, "SCP-018");
         }
     }
 }

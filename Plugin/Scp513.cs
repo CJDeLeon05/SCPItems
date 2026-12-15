@@ -25,10 +25,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-513", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.BellValueMin.Value, Plugin.BellValueMax.Value, boxGrow: 1.0f);
+                Tune.BellValueMin, Tune.BellValueMax, boxGrow: 1.0f);
             Build.Feel(go, "Light+", "Strong+", "Metal Hollow Small");   // a tin cowbell
             go.AddComponent<Scp513>();
-            Build.RegisterLoot(go, Plugin.BellInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         void Start()
@@ -171,7 +171,7 @@ namespace SCPItems
             if (staredFor > stareLimit) { Vanish(); return; }
             // Seen up close (right in front of you): gone at once.
             if (inView && dist < Close) { Vanish(); return; }
-            if (dist < Plugin.BellVanishDistance.Value)
+            if (dist < Tune.BellVanishDistance)
             {
                 // Walked up to it: gone in a glitch, if you've seen it. Never seen (you walked past it): it just isn't
                 // there any more, and turns up somewhere else later.
@@ -186,9 +186,9 @@ namespace SCPItems
         }
 
         /// <summary>Closer than this and on screen, it goes straight away: twice the walk-up distance (8 m by default).</summary>
-        static float Close => Plugin.BellVanishDistance.Value * 2f;
+        static float Close => Tune.BellVanishDistance * 2f;
 
-        static float Next() { float a = Plugin.BellEvery.Value; return Random.Range(a * 0.6f, a * 1.4f); }
+        static float Next() { float a = Tune.BellEvery; return Random.Range(a * 0.6f, a * 1.4f); }
 
         void Vanish()
         {

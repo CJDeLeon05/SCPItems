@@ -23,8 +23,8 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-662", "A butler's hand bell. Ring it and Mr. Deeds will carry the nearest small or medium piece of loot to the extraction point.",
-                SemiFunc.itemType.healthPack, Plugin.BellPriceMin.Value, Plugin.BellPriceMax.Value, Parts, scale: 1.4f);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.4f, "SCP-662", bars: Mathf.Clamp(Plugin.BellRings.Value, 1, 10), chargeable: true);
+                SemiFunc.itemType.healthPack, Tune.BellPriceMin, Tune.BellPriceMax, Parts, scale: 1.4f);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.4f, "SCP-662", bars: Mathf.Clamp(Tune.BellRings, 1, 10), chargeable: true);
             // One per run: never more than one in the shop, and once it's been bought the shop doesn't stock it again.
             var item = go.GetComponent<ItemAttributes>().item;
             item.maxAmountInShop = 1;
@@ -44,7 +44,7 @@ namespace SCPItems
                 Tell(player, "Mr. Deeds: I'm afraid there is nowhere to take it, sir.");
                 return false;
             }
-            PhysGrabObject best = null; float bestD = Plugin.BellRange.Value;
+            PhysGrabObject best = null; float bestD = Tune.BellRange;
             foreach (var v in Object.FindObjectsByType<ValuableObject>(FindObjectsSortMode.None))
             {
                 if (!v || v.volumeType > ValuableVolume.Type.Medium) continue;
@@ -237,7 +237,7 @@ namespace SCPItems
             if (Doors(carried, path[next])) { pgo.rb.MovePosition(carried); return; }   // waiting for a door to swing open
             if (Avoid(carried)) { pgo.rb.MovePosition(carried); return; }                 // something in the way and no room to pass
             Vector3 at = carried, target = path[next];
-            float step = Plugin.BellSpeed.Value * Time.fixedDeltaTime;
+            float step = Tune.BellSpeed * Time.fixedDeltaTime;
             if (Vector3.Distance(at, target) <= step) { at = target; next++; }
             else at = Vector3.MoveTowards(at, target, step);
             Vector3 moved = at - carried; moved.y = 0f;

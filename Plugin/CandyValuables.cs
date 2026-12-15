@@ -47,7 +47,7 @@ namespace SCPItems
                 var gb = mesh.bounds;
                 gb.size = Vector3.Max(gb.size * 1.3f, Vector3.one * 0.09f);
                 FitBox(box, gb, 1f);
-                SetValue(candy, ValuableVolume.Type.Tiny, Plugin.CandyValueMin.Value, Plugin.CandyValueMax.Value, "SCP-330 Candy");
+                SetValue(candy, ValuableVolume.Type.Tiny, Tune.CandyValueMin, Tune.CandyValueMax, "SCP-330 Candy");
                 // Candies don't break: no value lost on bumps, never destroyed by impacts.
                 var cid = candy.GetComponent<PhysGrabObjectImpactDetector>();
                 if (cid) { cid.isIndestructible = true; cid.destroyDisable = true; cid.indestructibleBreakEffects = false; }
@@ -64,7 +64,7 @@ namespace SCPItems
             armModel.transform.SetParent(arm.transform, false);
             armModel.AddComponent<MeshFilter>();
             armModel.AddComponent<MeshRenderer>();
-            SetValue(arm, ValuableVolume.Type.Small, Plugin.ArmValueMin.Value, Plugin.ArmValueMax.Value, "Severed Arm");
+            SetValue(arm, ValuableVolume.Type.Small, Tune.ArmValueMin, Tune.ArmValueMax, "Severed Arm");
             arm.AddComponent<SeveredArm>().box = armBox;
             ArmPrefab = REPOLib.Modules.NetworkPrefabs.RegisterNetworkPrefab("Valuables/" + arm.name, arm);
 
@@ -75,9 +75,9 @@ namespace SCPItems
             AddModel(bowl.transform, bowlMesh, SlAssets.MakeMaterial(bowlBase, "SCP-330 Bowl",
                 SlAssets.LoadTexture("scp330_bowl_albedo"), SlAssets.LoadTexture("scp330_bowl_normal", linear: true)));
             BuildBowlColliders(bowlBox, bowlMesh.bounds);
-            SetValue(bowl, ValuableVolume.Type.Medium, Plugin.BowlValueMin.Value, Plugin.BowlValueMax.Value, "SCP-330 Bowl");
+            SetValue(bowl, ValuableVolume.Type.Medium, Tune.BowlValueMin, Tune.BowlValueMax, "SCP-330 Bowl");
             bowl.AddComponent<BowlValuable>();
-            if (Plugin.BowlSpawns.Value)
+            if (!Settings.Off("SCP-330"))
             {
                 BowlPrefab = REPOLib.Modules.Valuables.RegisterValuable(bowl);   // no preset list = every level
                 if (BowlPrefab == null) throw new System.Exception("REPOLib refused to register the SCP-330 bowl.");
@@ -187,45 +187,10 @@ namespace SCPItems
             vo.volumeType = volume;
             var value = ScriptableObject.CreateInstance<Value>();
             value.name = "Value - " + label;
-            value.valueMin = min;
-            value.valueMax = Mathf.Max(min, max);
+            value.valueMin = min * Settings.LootValues.Value;
+            value.valueMax = Mathf.Max(min, max) * Settings.LootValues.Value;
             Object.DontDestroyOnLoad(value);
             vo.valuePreset = value;
-        }
-    }
-
-    /// <summary>Testing: a full bowl in front of the host at the start of every level.</summary>
-    internal class BowlTestSpawner : MonoBehaviour
-    {
-        LevelGenerator done;
-
-        void Update()
-        {
-            var level = LevelGenerator.Instance;
-            if (!(Plugin.SpawnBowlAtStart.Value || Plugin.SpawnLootAtStart.Value) || !level || !level.Generated || level == done) return;
-            done = level;
-            if (!SemiFunc.IsMasterClientOrSingleplayer() || !SemiFunc.RunIsLevel()) return;
-            StartCoroutine(Spawn());
-        }
-
-        IEnumerator Spawn()
-        {
-            yield return new WaitForSeconds(3f);
-            var me = PlayerController.instance;
-            if (!me) yield break;
-            Vector3 at = me.transform.position + me.transform.forward * 1.2f + Vector3.up * 0.3f;
-            if (Plugin.SpawnBowlAtStart.Value && CandyValuables.BowlPrefab != null)
-                REPOLib.Modules.Valuables.SpawnValuable(CandyValuables.BowlPrefab, at, Quaternion.Euler(0f, me.transform.eulerAngles.y, 0f));
-            if (!Plugin.SpawnLootAtStart.Value) yield break;
-            // The newer loot in a ring around you (the big machines a bit further out).
-            for (int i = 0; i < Build.TestLoot.Count; i++)
-            {
-                float a = (i + 1) * Mathf.PI * 2f / (Build.TestLoot.Count + 1);
-                Vector3 dir = Quaternion.Euler(0f, a * Mathf.Rad2Deg, 0f) * me.transform.forward;
-                Vector3 p = me.transform.position + dir * 2.5f + Vector3.up * 0.4f;
-                REPOLib.Modules.Valuables.SpawnValuable(Build.TestLoot[i], p, Quaternion.LookRotation(-dir));
-                yield return new WaitForSeconds(0.1f);
-            }
         }
     }
 
@@ -299,7 +264,7 @@ namespace SCPItems
         {
             while (!LevelGenerator.Instance || !LevelGenerator.Instance.Generated) yield return new WaitForSeconds(0.25f);
             yield return new WaitForSeconds(0.5f);
-            int count = Random.Range(Plugin.BowlCandiesMin.Value, Mathf.Max(Plugin.BowlCandiesMin.Value, Plugin.BowlCandiesMax.Value) + 1);
+            int count = Random.Range(Tune.BowlCandiesMin, Mathf.Max(Tune.BowlCandiesMin, Tune.BowlCandiesMax) + 1);
             for (int i = 0; i < count; i++)
             {
                 // A loose heap: around the middle of the bowl, a little higher for each candy.
@@ -322,7 +287,7 @@ namespace SCPItems
 
         static Candy Roll()
         {
-            if (Random.value < Plugin.BowlPinkChance.Value) return Candy.Pink;
+            if (Random.value < Tune.BowlPinkChance) return Candy.Pink;
             float r = Random.value;
             return r < 0.24f ? Candy.Red : r < 0.48f ? Candy.Green : r < 0.72f ? Candy.Yellow : r < 0.92f ? Candy.Blue : Candy.Rainbow;
         }
@@ -388,11 +353,11 @@ namespace SCPItems
             eaten = true;
 
             int count = CandyEffects.HostTake(player);
-            if (count > Plugin.BowlSafeCandies.Value)
+            if (count > Tune.BowlSafeCandies)
             {
                 if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(HandsRPC), RpcTarget.All, playerViewID);
                 else HandsRPC(playerViewID);
-                if (player.playerHealth) player.playerHealth.HurtOther(Plugin.BowlGreedDamage.Value, player.transform.position, false);
+                if (player.playerHealth) player.playerHealth.HurtOther(Tune.BowlGreedDamage, player.transform.position, false);
             }
             else
             {

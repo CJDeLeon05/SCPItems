@@ -39,7 +39,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-142", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.SlotValueMin.Value, Plugin.SlotValueMax.Value, boxGrow: 1.0f, scale: K);
+                Tune.SlotValueMin, Tune.SlotValueMax, boxGrow: 1.0f, scale: K);
             // Grab boxes: the stand and cabinet, the sign on top,
             // and the tray's floor and rims. One box round everything would bury the tray inside it.
             var c = Build.Bounds(Parts).center;
@@ -139,11 +139,11 @@ namespace SCPItems
             var impact = bet.GetComponent<PhysGrabObjectImpactDetector>();
             if (impact) impact.DestroyObject(false, true); else bet.DestroyPhysGrabObject();
 
-            bool won = prefab != null && Random.value < Plugin.SlotWinChance.Value;
+            bool won = prefab != null && Random.value < Tune.SlotWinChance;
             int copies = 0;
             if (won)
             {
-                int max = Mathf.Max(2, Plugin.SlotMaxCopies.Value);
+                int max = Mathf.Max(2, Tune.SlotMaxCopies);
                 copies = Random.value < 0.04f ? max : Mathf.Min(max, 2 + Mathf.FloorToInt(Mathf.Pow(Random.value, 2.5f) * (max - 1)));   // mostly 2 or 3; now and then the jackpot
             }
             int symbol = won ? Random.Range(0, 6) : -1;
@@ -157,7 +157,7 @@ namespace SCPItems
         /// <summary>The game's prefab for this loot, from the levels' loot lists (mods' loot included).</summary>
         static PrefabRef FindPrefab(string name)
         {
-            foreach (var r in Build.TestLoot) if (r != null && r.PrefabName == name) return r;   // this mod's own, in levels or not
+            foreach (var r in Build.OwnLoot) if (r != null && r.PrefabName == name) return r;   // this mod's own, in levels or not
             var run = RunManager.instance;
             if (!run || run.levels == null) return null;
             foreach (var level in run.levels)

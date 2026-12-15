@@ -33,10 +33,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-035", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.MaskValueMin.Value, Plugin.MaskValueMax.Value, boxGrow: 1.05f, scale: 1.5f);   // Semibot-sized
+                Tune.MaskValueMin, Tune.MaskValueMax, boxGrow: 1.05f, scale: 1.5f);   // Semibot-sized
             Build.Feel(go, "Light+", "Strong+", "Ceramic Small");     // a porcelain mask
             go.AddComponent<Scp035>();
-            Build.RegisterLoot(go, Plugin.MaskInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         PhysGrabObject grab;
@@ -151,7 +151,7 @@ namespace SCPItems
                 // It feeds, slowly.
                 if ((drainIn -= Time.deltaTime) <= 0f)
                 {
-                    drainIn = Plugin.MaskDrainSeconds.Value;
+                    drainIn = Tune.MaskDrainSeconds;
                     if (wearer.playerHealth) wearer.playerHealth.HurtOther(1, wearer.transform.position, false);
                 }
             }
@@ -164,9 +164,9 @@ namespace SCPItems
         }
 
         /// <summary>It won't go on its own onto someone this close to dead.</summary>
-        static bool Healthy(PlayerAvatar p) => p && p.playerHealth && p.playerHealth.health >= Plugin.MaskMinHealth.Value;
+        static bool Healthy(PlayerAvatar p) => p && p.playerHealth && p.playerHealth.health >= Tune.MaskMinHealth;
 
-        static float NextVoice() { float a = Plugin.MaskVoiceEvery.Value; return Random.Range(a * 0.6f, a * 1.4f); }
+        static float NextVoice() { float a = Tune.MaskVoiceEvery; return Random.Range(a * 0.6f, a * 1.4f); }
 
         bool Secured => grab.impactDetector && grab.impactDetector.inCart
             || grab.roomVolumeCheck && (grab.roomVolumeCheck.inExtractionPoint || grab.roomVolumeCheck.inTruck);
@@ -176,7 +176,7 @@ namespace SCPItems
         {
             var holder = grab.playerGrabbing.Count > 0 && grab.playerGrabbing[0] ? grab.playerGrabbing[0].playerAvatar : null;
             if (!holder || holder != heldBy) { heldBy = holder; heldFor = 0f; return; }
-            float limit = Plugin.MaskHoldSeconds.Value;
+            float limit = Tune.MaskHoldSeconds;
             if (limit <= 0f || (heldFor += Time.deltaTime) < limit) return;
             heldBy = null; heldFor = 0f;
             if (!holder.isDisabled && holder.photonView && Healthy(holder) && !Scp714.Wearing(holder)) Send(nameof(WearRPC), holder.photonView.ViewID);
@@ -191,7 +191,7 @@ namespace SCPItems
             var cam = CameraUtils.Instance ? CameraUtils.Instance.MainCamera : Camera.main;
             if (!me || me.isDisabled || !me.photonView || !cam) return;
             Vector3 target = grab.centerPoint, from = cam.transform.position, d = target - from;
-            if (d.magnitude > Plugin.MaskSightRange.Value) return;
+            if (d.magnitude > Tune.MaskSightRange) return;
             Vector3 vp = cam.WorldToViewportPoint(target);
             if (vp.z <= 0f || vp.x < 0.05f || vp.x > 0.95f || vp.y < 0.05f || vp.y > 0.95f) return;
             foreach (var hit in Physics.RaycastAll(from, d, d.magnitude, SemiFunc.LayerMaskGetVisionObstruct(), QueryTriggerInteraction.Ignore))
@@ -231,7 +231,7 @@ namespace SCPItems
         {
             if (!IsHost || wearer) return;
             if (seenBy.Add(playerViewID) && chooseIn < 0f)
-                chooseIn = Random.Range(Plugin.MaskChooseMin.Value, Mathf.Max(Plugin.MaskChooseMin.Value, Plugin.MaskChooseMax.Value));
+                chooseIn = Random.Range(Tune.MaskChooseMin, Mathf.Max(Tune.MaskChooseMin, Tune.MaskChooseMax));
         }
 
         void FixedUpdate()
@@ -275,7 +275,7 @@ namespace SCPItems
             if (!p || wearer) return;
             wearer = p; lastFeet = Vector3.zero;
             SuspendWornPhysics();
-            drainIn = Plugin.MaskDrainSeconds.Value;
+            drainIn = Tune.MaskDrainSeconds;
             // The wearer's own game: no colliders (they'd sit in front of the camera and catch every grab and look).
             // Everyone else's: still there, on the face, to grab it off by.
             if (p.isLocal) foreach (var c in colliders) if (c) c.enabled = false;
@@ -362,12 +362,12 @@ namespace SCPItems
             }
             else { headH = 0.45f; centre = anchor.position + fwd * 0.25f; }
             if (headH < 0.15f || headH > 1.2f) { Plugin.Log.LogDebug($"SCP-035: measured head height {headH:0.00} m looks wrong; using 0.45."); headH = 0.45f; }
-            Plugin.Log.LogDebug($"SCP-035: {p.name}'s head is {headH:0.00} m tall; the mask is {headH * Plugin.MaskFit.Value:0.00} m.");
+            Plugin.Log.LogDebug($"SCP-035: {p.name}'s head is {headH:0.00} m tall; the mask is {headH * Tune.MaskFit:0.00} m.");
 
             face = new GameObject("SCP-035 (worn)");
             face.AddComponent<MeshFilter>().sharedMesh = mesh;
             var mr = face.AddComponent<MeshRenderer>(); mr.sharedMaterial = material;
-            float k = headH * Plugin.MaskFit.Value / MaskHeight;
+            float k = headH * Tune.MaskFit / MaskHeight;
             face.transform.localScale = Vector3.one * k;
             face.transform.SetPositionAndRotation(centre, Quaternion.LookRotation(fwd));
             face.transform.SetParent(anchor, true);

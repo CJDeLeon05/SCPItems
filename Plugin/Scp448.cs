@@ -30,10 +30,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-448", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.JackValueMin.Value, Plugin.JackValueMax.Value, scale: Scale);
+                Tune.JackValueMin, Tune.JackValueMax, scale: Scale);
             Build.Feel(go, "Light+", "Strong", "Metal Hollow Small");   // a tin box
             go.AddComponent<Scp448>();
-            Build.RegisterLoot(go, Plugin.JackInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override void Awake()
@@ -79,14 +79,14 @@ namespace SCPItems
             base.Update();
             Animate();
             if (!IsHost || !SemiFunc.RunIsLevel() || popT >= 0f || !Held) { roll = 0f; return; }
-            if ((roll += Time.deltaTime) < Plugin.JackRollSeconds.Value) return;
+            if ((roll += Time.deltaTime) < Tune.JackRollSeconds) return;
             roll = 0f;
-            if (Random.value >= Plugin.JackPopChance.Value) return;
+            if (Random.value >= Tune.JackPopChance) return;
             var g = physGrabObject.playerGrabbing[0];
             var holder = g ? g.playerAvatar : null;
             if (!holder || !holder.playerHealth) return;
             float frac = holder.playerHealth.health / (float)Mathf.Max(1, holder.playerHealth.maxHealth);
-            bool low = frac <= Plugin.JackLowHealth.Value;
+            bool low = frac <= Tune.JackLowHealth;
             bool scared = frac >= 0.99f ? false : low ? true : Random.value < 0.5f;
             int kind = !scared ? 0 : low ? 2 : 1;   // 2: the scary one, with its voice gone deep
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(PopRPC), RpcTarget.All, kind, holder.photonView.ViewID);
@@ -100,10 +100,10 @@ namespace SCPItems
             {
                 foreach (var pl in SemiFunc.PlayerGetAll())
                     if (pl && !pl.isDisabled && pl.playerHealth && Vector3.Distance(pl.transform.position, transform.position) < 5f)
-                        pl.playerHealth.HealOther(Plugin.JackHeal.Value, true);
+                        pl.playerHealth.HealOther(Tune.JackHeal, true);
                 return;
             }
-            if (EnemyDirector.instance) EnemyDirector.instance.SetInvestigate(transform.position, Plugin.JackHeard.Value);
+            if (EnemyDirector.instance) EnemyDirector.instance.SetInvestigate(transform.position, Tune.JackHeard);
             if (holder.tumble)
             {
                 Vector3 back = (holder.transform.position - transform.position); back.y = 0f;
@@ -159,7 +159,7 @@ namespace SCPItems
                 // Badly hurt, the tune sags and drags as it winds: a warning of what's coming.
                 var g = physGrabObject.playerGrabbing.Count > 0 ? physGrabObject.playerGrabbing[0] : null;
                 var hp = g && g.playerAvatar ? g.playerAvatar.playerHealth : null;
-                bool low = hp && hp.health <= hp.maxHealth * Plugin.JackLowHealth.Value;
+                bool low = hp && hp.health <= hp.maxHealth * Tune.JackLowHealth;
                 float want = low ? 0.62f + 0.05f * Mathf.Sin(Time.time * 2.3f) + 0.02f * Mathf.Sin(Time.time * 9f) : 1f;
                 music.pitch = Mathf.MoveTowards(music.pitch, want, Time.deltaTime * 0.5f);
                 if (ratchet) ratchet.pitch = music.pitch;
@@ -263,7 +263,7 @@ namespace SCPItems
         {
             if (tune) return;
             // Recordings (Freesound, CC0; see CREDITS.md), with the made-up ones as a fallback.
-            tune = SlAssets.LoadSound("scp448_tune") ?? Tune(); boing = SlAssets.LoadSound("scp448_boing") ?? Boing();
+            tune = SlAssets.LoadSound("scp448_tune") ?? WindUpTune(); boing = SlAssets.LoadSound("scp448_boing") ?? Boing();
             crankClip = SlAssets.LoadSound("scp448_crank"); pop = SlAssets.LoadSound("scp448_pop");
             cheer = SlAssets.LoadSound("scp448_cheer"); scream = SlAssets.LoadSound("scp448_scream");
             weasel = SlAssets.LoadSound("scp448_weasel"); weaselLow = SlAssets.LoadSound("scp448_weasel_low"); screamLow = SlAssets.LoadSound("scp448_scream_low");   // tools/sounds_448.py
@@ -278,7 +278,7 @@ namespace SCPItems
         }
 
         /// <summary>"Pop Goes the Weasel" (traditional) on a music box, looped.</summary>
-        static AudioClip Tune()
+        static AudioClip WindUpTune()
         {
             // Semitones above C5, in eighth notes; -1 a rest.
             int[] notes = { 0, -1, 0, 2, 2, -1, 4, 7, 4, 0, -1, -1, 0, -1, 0, 2, 2, -1, 4, -1, 0, -1, -1, -1,

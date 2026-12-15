@@ -21,13 +21,13 @@ namespace SCPItems
             Emit = SlAssets.LoadSound("scp244_emit"); Pressure = SlAssets.LoadSound("scp244_pressure");
 
             var loot = Build.Loot("Valuable SCP-244-A", Build.MediumLoot, LootParts, ValuableVolume.Type.Medium,
-                Plugin.VaseValueMin.Value, Plugin.VaseValueMax.Value);
+                Tune.VaseValueMin, Tune.VaseValueMax);
             Build.Feel(loot, "Medium", "Weak++", "Ceramic Medium");     // an old ceramic jar
             loot.AddComponent<VaseLoot>();
-            Build.RegisterLoot(loot, Plugin.VaseInLevels.Value);
+            Build.RegisterLoot(loot, true);
 
             var shop = Build.ShopItem(ShopPrefabName, "SCP-244-B", "An ancient vase. Open it and it breathes freezing fog: anything inside it, monsters too, can barely move.",
-                SemiFunc.itemType.grenade, Plugin.VasePriceMin.Value, Plugin.VasePriceMax.Value, ShopParts);
+                SemiFunc.itemType.grenade, Tune.VasePriceMin, Tune.VasePriceMax, ShopParts);
             shop.AddComponent<VaseShop>();
             Build.Register(shop, "SCP-244-B");
         }
@@ -61,7 +61,7 @@ namespace SCPItems
             if (!room || !room.inExtractionPoint) return;
             fogged = true;
             Plugin.Log.LogInfo("SCP-244-A extracted: the fog comes out.");
-            FogCloud.Spawn(held ? held.centerPoint : transform.position, null, Plugin.VaseFogSeconds.Value);
+            FogCloud.Spawn(held ? held.centerPoint : transform.position, null, Tune.VaseFogSeconds);
         }
 
         void Broke()
@@ -70,7 +70,7 @@ namespace SCPItems
             fogged = true;
             var pgo = GetComponent<PhysGrabObject>();
             Plugin.Log.LogInfo("SCP-244-A broke: the fog comes out.");
-            FogCloud.Spawn(pgo ? pgo.centerPoint : transform.position, null, Plugin.VaseFogSeconds.Value);
+            FogCloud.Spawn(pgo ? pgo.centerPoint : transform.position, null, Tune.VaseFogSeconds);
         }
     }
 
@@ -89,7 +89,7 @@ namespace SCPItems
             opened = true;
             if (IsHost && StatsManager.instance && itemAttributes) StatsManager.instance.ItemRemove(itemAttributes.instanceName);   // spent now, even if the level ends mid-fog
             SlAssets.Play(Vase.Pressure, transform.position, transform, 0.9f);
-            cloud = FogCloud.Spawn(transform.position, transform, Plugin.VaseFogSeconds.Value);
+            cloud = FogCloud.Spawn(transform.position, transform, Tune.VaseFogSeconds);
         }
 
         protected override void Update()
@@ -129,7 +129,7 @@ namespace SCPItems
             var c = go.AddComponent<FogCloud>();
             c.follow = follow;
             c.left = seconds;
-            c.radius = Plugin.VaseFogRadius.Value;
+            c.radius = Tune.VaseFogRadius;
             c.ps = c.MakeParticles();
             c.hiss = SlAssets.Loop(Vase.Emit, go.transform, 0.6f, 14f);
             live.Add(c);
@@ -224,7 +224,7 @@ namespace SCPItems
             if (pc && pc.playerAvatarScript && !pc.playerAvatarScript.isDisabled &&
                 (pc.playerAvatarScript.transform.position - transform.position).sqrMagnitude < radius * radius)
             {
-                pc.OverrideSpeed(Plugin.VaseSlow.Value, 0.2f);
+                pc.OverrideSpeed(Tune.VaseSlow, 0.2f);
                 FrostOverlay.Touch();
             }
         }
@@ -242,8 +242,8 @@ namespace SCPItems
                 if (!e || !e.HasNavMeshAgent || !e.NavMeshAgent) continue;
                 if ((e.transform.position - transform.position).sqrMagnitude > r2) continue;
                 var agent = e.NavMeshAgent;
-                float slow = agent.DefaultSpeed * Plugin.VaseSlow.Value;
-                if (agent.Agent && agent.Agent.speed > slow) agent.OverrideAgent(slow, agent.DefaultAcceleration * Plugin.VaseSlow.Value, 0.3f);
+                float slow = agent.DefaultSpeed * Tune.VaseSlow;
+                if (agent.Agent && agent.Agent.speed > slow) agent.OverrideAgent(slow, agent.DefaultAcceleration * Tune.VaseSlow, 0.3f);
             }
         }
 

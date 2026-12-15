@@ -20,10 +20,10 @@ namespace SCPItems
         {
             drop = SlAssets.LoadSound("scp2176_drop"); lights = SlAssets.LoadSound("scp2176_lights");
             var go = Build.Loot("Valuable SCP-2176", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.BulbValueMin.Value, Plugin.BulbValueMax.Value, scale: 1.4f);
+                Tune.BulbValueMin, Tune.BulbValueMax, scale: 1.4f);
             Build.Feel(go, "Light", "Weak+", "Glass Small");          // a light bulb
             go.AddComponent<GhostBulb>();
-            Build.RegisterLoot(go, Plugin.BulbInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         void Start()
@@ -41,8 +41,8 @@ namespace SCPItems
             SlAssets.Play(drop, at, null, 1f, 20f);
             SlAssets.Play(lights, at, null, 1f, 30f);
             GameDirector.instance.CameraImpact.ShakeDistance(4f, 2f, 10f, at, 0.2f);
-            Blackouts.Begin(at, Plugin.BulbRadius.Value, Plugin.BulbSeconds.Value);
-            if (IsHost) HostConfuse(at, Plugin.BulbRadius.Value);
+            Blackouts.Begin(at, Tune.BulbRadius, Tune.BulbSeconds);
+            if (IsHost) HostConfuse(at, Tune.BulbRadius);
         }
 
         /// <summary>Monsters near the bulb drop whoever they had seen, and stop to get their bearings.</summary>

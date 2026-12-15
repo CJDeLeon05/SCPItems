@@ -237,13 +237,23 @@ namespace SCPItems
         {
             OffHealthShelf(shopItem, label);
             DropSound(shopItem, label);
-            var registered = REPOLib.Modules.Items.RegisterItem(shopItem.GetComponent<ItemAttributes>());
-            if (registered == null) throw new System.Exception($"REPOLib refused to register {label} (see REPOLib errors above).");
-            Plugin.Log.LogInfo("Registered " + label + ".");
+            Shelve(shopItem, label);
         }
 
-        /// <summary>The new loot, for the testing spawner.</summary>
-        internal static readonly List<PrefabRef> TestLoot = new List<PrefabRef>();
+        /// <summary>Hand a finished shop item to the game, at the player's price level; one that's turned off is never stocked.</summary>
+        internal static void Shelve(GameObject shopItem, string label)
+        {
+            var attributes = shopItem.GetComponent<ItemAttributes>();
+            var item = attributes.item;
+            item.value.valueMin *= Settings.ShopPrices.Value;
+            item.value.valueMax *= Settings.ShopPrices.Value;
+            if (Settings.Off(label)) item.maxAmountInShop = 0;
+            if (REPOLib.Modules.Items.RegisterItem(attributes) == null) throw new System.Exception($"REPOLib refused to register {label} (see REPOLib errors above).");
+            Plugin.Log.LogInfo("Registered " + label + (item.maxAmountInShop > 0 ? "." : " (not sold)."));
+        }
+
+        /// <summary>This mod's loot, in levels or not (the machines aside).</summary>
+        internal static readonly List<PrefabRef> OwnLoot = new List<PrefabRef>();
         static readonly string[] MachineNames = { "SCP-914", "SCP-294", "SCP-1162", "SCP-142", "SCP-261" };
         static class Machines { internal static bool Contains(string n) { foreach (var m in MachineNames) if (n.Contains(m)) return true; return false; } }
 
@@ -348,11 +358,11 @@ namespace SCPItems
         /// <summary>Loot that levels place (in every level's generic pool), or spawn-only if not.</summary>
         internal static PrefabRef RegisterLoot(GameObject loot, bool inLevels)
         {
+            inLevels &= !Settings.Off(loot.name);
             var r = inLevels ? REPOLib.Modules.Valuables.RegisterValuable(loot)
                              : REPOLib.Modules.NetworkPrefabs.RegisterNetworkPrefab("Valuables/" + loot.name, loot);
             if (r == null) throw new System.Exception($"REPOLib refused to register {loot.name}.");
-            // The big machines are placed in the level (LevelExtras), never in the truck.
-            if (!loot.name.Contains("Slice") && !Machines.Contains(loot.name)) TestLoot.Add(r);
+            if (!loot.name.Contains("Slice") && !Machines.Contains(loot.name)) OwnLoot.Add(r);
             Plugin.Log.LogInfo("Registered " + loot.name + (inLevels ? " (level loot)." : " (spawned only)."));
             return r;
         }

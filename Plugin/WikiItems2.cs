@@ -22,7 +22,7 @@ namespace SCPItems
         {
             var parts = new[] { "scp1499" };
             var go = Build.ShopItem(PrefabName, "SCP-1499", "A gas mask. Put it on and you're elsewhere for a while, where nothing here can find you. You won't be alone.",
-                SemiFunc.itemType.tool, Plugin.MaskPriceMin.Value, Plugin.MaskPriceMax.Value, parts, scale: 1.6f);   // semibot-face sized
+                SemiFunc.itemType.tool, Tune.MaskPriceMin, Tune.MaskPriceMax, parts, scale: 1.6f);   // semibot-face sized
             BatteryGraft.Add(go, Build.Bounds(parts).size.y * 1.6f, "SCP-1499", bars: 2);
             go.AddComponent<GasMask>();
             Build.Register(go, "SCP-1499");
@@ -45,7 +45,7 @@ namespace SCPItems
             float t = 0.6f;
             while ((t -= Time.deltaTime) > 0f) { mask.Park(back); yield return null; }   // the screen goes white first
             if (p && !p.isDisabled) p.Spawn(WhiteRoom.Arrival, Quaternion.LookRotation(Vector3.forward));
-            float until = Time.time + Plugin.MaskSeconds.Value;
+            float until = Time.time + Tune.MaskSeconds;
             while (p && !p.isDisabled && Time.time < until) { mask.Park(back); yield return null; }
             if (p && !p.isDisabled) p.Spawn(back + Vector3.up * 0.1f, rot);
             if (p) Unnoticed.Remove(p);
@@ -102,9 +102,9 @@ namespace SCPItems
         {
             if (player.isLocal) Release(player);
             Show(false);
-            Vanish.For(player, Plugin.MaskSeconds.Value + 0.8f);
+            Vanish.For(player, Tune.MaskSeconds + 0.8f);
             SlAssets.Play(CapModel.SoundOn, player.transform.position, player.transform, 0.8f);
-            if (player.isLocal) WhiteRoom.Visit(Plugin.MaskSeconds.Value + 0.6f, player.transform.position, player.transform.rotation);
+            if (player.isLocal) WhiteRoom.Visit(Tune.MaskSeconds + 0.6f, player.transform.position, player.transform.rotation);
         }
     }
 
@@ -300,11 +300,11 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-2295", Build.MediumLoot, new[] { "scp2295" }, ValuableVolume.Type.Medium,
-                Plugin.BearValueMin.Value, Plugin.BearValueMax.Value, boxGrow: 1f);
+                Tune.BearValueMin, Tune.BearValueMax, boxGrow: 1f);
             Build.Feel(go, "Light++", "Strong+", "Leather Medium");     // a stuffed bear
             Build.Matte(go, 0f);   // fur: no shine at all
             go.AddComponent<Bear>();
-            Build.RegisterLoot(go, Plugin.BearInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         /// <summary>A dead teammate whose head lies close to the bear.</summary>
@@ -378,8 +378,8 @@ namespace SCPItems
         {
             var parts = new[] { "scp1025" };
             var go = Build.ShopItem(PrefabName, "SCP-1025", "The Encyclopedia of Common Diseases. Read a page and you'll catch whatever's on it. Most of it is bad for you. Most of it.",
-                SemiFunc.itemType.tool, Plugin.BookPriceMin.Value, Plugin.BookPriceMax.Value, parts, scale: 1.3f);
-            BatteryGraft.Add(go, Build.Bounds(parts).size.y * 1.3f, "SCP-1025", bars: Mathf.Clamp(Plugin.BookReads.Value, 1, 10), chargeable: false);
+                SemiFunc.itemType.tool, Tune.BookPriceMin, Tune.BookPriceMax, parts, scale: 1.3f);
+            BatteryGraft.Add(go, Build.Bounds(parts).size.y * 1.3f, "SCP-1025", bars: Mathf.Clamp(Tune.BookReads, 1, 10), chargeable: false);
             var bs = Build.Bounds(parts).size * 1.3f;
             Build.FrameIcon(go, new Bounds(new Vector3(0f, bs.y * 0.5f, 0f), bs), pitch: 50f);   // it lies flat: from the front it's just its spine
             go.AddComponent<Book>();
@@ -435,7 +435,7 @@ namespace SCPItems
         IEnumerator Onset(PlayerAvatar p, int which)
         {
             if (p.isLocal && ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "You read about " + Names[which] + "...");
-            yield return new WaitForSeconds(Plugin.BookOnsetSeconds.Value);
+            yield return new WaitForSeconds(Tune.BookOnsetSeconds);
             if (!p || p.isDisabled) yield break;
             if (Scp714.Wearing(p))   // SCP-714 keeps it off you
             {
@@ -448,7 +448,7 @@ namespace SCPItems
             {
                 case 0: Shock(at); break;                                         // a stun grenade, from inside you
                 case 1: Shockwave(p.transform.position + Vector3.up * 0.5f); break;
-                case 13: Scp914.Explode(at, 0.7f, Plugin.BookBurnDamage.Value, 30); break;
+                case 13: Scp914.Explode(at, 0.7f, Tune.BookBurnDamage, 30); break;
             }
             if (!p.isLocal) yield break;
             if (ItemInfoUI.instance) ItemInfoUI.instance.ItemInfoText(null, "SCP-1025: " + Names[which]);
@@ -553,10 +553,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-063", Build.SmallLoot, new[] { "scp063" }, ValuableVolume.Type.Small,
-                Plugin.BrushValueMin.Value, Plugin.BrushValueMax.Value, boxGrow: 1.3f, scale: 1.6f);
+                Tune.BrushValueMin, Tune.BrushValueMax, boxGrow: 1.3f, scale: 1.6f);
             Build.Feel(go, "Light", "Strong+", "Plastic Medium");       // a toothbrush
             go.AddComponent<Toothbrush>();
-            Build.RegisterLoot(go, Plugin.BrushInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         Vector3 Tip => transform.TransformPoint(new Vector3(0f, 0.034f, 0.12f));   // the bristles (model scaled 1.6)
@@ -609,7 +609,7 @@ namespace SCPItems
             if (touchWait > 0f) { touchWait -= Time.deltaTime; return; }
             if ((touchScan -= Time.deltaTime) > 0f) return;
             touchScan = 0.1f;
-            var touched = Target(Mathf.Clamp(Plugin.BrushRange.Value, 0.05f, 0.5f));
+            var touched = Target(Mathf.Clamp(Tune.BrushRange, 0.05f, 0.5f));
             if (!touched) return;
             Erase(touched, Tip);
             touchWait = 1f;

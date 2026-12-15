@@ -27,10 +27,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-529", Build.MediumLoot, Parts, ValuableVolume.Type.Medium,
-                Plugin.CatValueMin.Value, Plugin.CatValueMax.Value, boxGrow: 1.0f);
+                Tune.CatValueMin, Tune.CatValueMax, boxGrow: 1.0f);
             Build.Feel(go, "Medium+", "Strong", "Flesh Medium");        // a (half) cat
             go.AddComponent<Scp529>();
-            Build.RegisterLoot(go, Plugin.CatInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override void Awake()
@@ -181,7 +181,7 @@ namespace SCPItems
                 }
                 else walking = false;
             }
-            Vector3 v = move * Plugin.CatSpeed.Value;
+            Vector3 v = move * Tune.CatSpeed;
             rb.linearVelocity = new Vector3(v.x, Mathf.Min(rb.linearVelocity.y, 1f), v.z);
             rb.angularVelocity = Vector3.zero;
             rb.MoveRotation(Quaternion.Slerp(rb.rotation, Quaternion.LookRotation(fwd.normalized, Vector3.up), dt * 6f));
@@ -204,7 +204,7 @@ namespace SCPItems
         {
             think = Random.Range(2f, 5f);
             bool resting = restLeft > 0f;
-            PlayerAvatar near = null; float best = Plugin.CatFollowRange.Value;
+            PlayerAvatar near = null; float best = Tune.CatFollowRange;
             foreach (var p in SemiFunc.PlayerGetList())
             {
                 if (!p || p.isDisabled || p.deadSet) continue;

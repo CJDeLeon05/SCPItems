@@ -73,7 +73,7 @@ namespace SCPItems
 
         bool IsHost => SemiFunc.IsMasterClientOrSingleplayer();
 
-        static float WearCost => 100f / Mathf.Max(1, Plugin.CapWearsPerCharge.Value);
+        static float WearCost => 100f / Mathf.Max(1, Tune.CapWearsPerCharge);
         // REPO shows a bar for any charge above zero, so any charge at all is a wear: the bars never lie.
         bool Charged => !battery || battery.batteryLife > 0.5f;
 
@@ -124,7 +124,7 @@ namespace SCPItems
 
         void Wear(PlayerAvatar player)
         {
-            float seconds = Plugin.CapSeconds.Value;
+            float seconds = Tune.CapSeconds;
             until = Time.time + seconds;
             if (battery)
             {
@@ -146,7 +146,7 @@ namespace SCPItems
             physGrabObject.rb.isKinematic = true;
             transform.position = wearer.transform.position + Vector3.up * 0.4f;
 
-            bool talking = Plugin.CapBreakOnVoice.Value && wearer.voiceChat && wearer.voiceChat.clipLoudness > VoiceLoudness;
+            bool talking = wearer.voiceChat && wearer.voiceChat.clipLoudness > VoiceLoudness;
             talkTime = talking ? talkTime + Time.deltaTime : 0f;
 
             if (wearer.isDisabled || Time.time >= until || talkTime >= VoiceGrace || !Unnoticed.Is(wearer))
@@ -164,7 +164,7 @@ namespace SCPItems
             if (!wearer) return;
             var w = wearer;
             Unnoticed.Remove(w);
-            float cooldown = Plugin.CapCooldown.Value;
+            float cooldown = Tune.CapCooldown;
             cooldownUntil = Time.time + cooldown;
 
             Vector3 pos = w.transform.position + w.transform.forward * 0.4f + Vector3.up * 0.7f;

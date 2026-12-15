@@ -24,16 +24,16 @@ namespace SCPItems
         Transform spin; Vector3 lastPos; float speedSeen;
         AudioSource rollLoop;
 
-        protected override float Speed => Plugin.YarnSpeed.Value;
+        protected override float Speed => Tune.YarnSpeed;
 
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-066", Build.MediumLoot, Parts, ValuableVolume.Type.Medium,
-                Plugin.YarnValueMin.Value, Plugin.YarnValueMax.Value, boxGrow: 0.95f, scale: Scale);
+                Tune.YarnValueMin, Tune.YarnValueMax, boxGrow: 0.95f, scale: Scale);
             Build.Feel(go, "Light++", "Strong+", "Leather Medium");   // a soft ball of yarn
             var w = go.AddComponent<SemiWorldText>(); w.widthMultiplier = 1.5f; w.rowGrowth = SemiWorldText.RowGrowth.Upwards;
             go.AddComponent<Scp066>();
-            Build.RegisterLoot(go, Plugin.YarnInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override void Awake()
@@ -76,7 +76,7 @@ namespace SCPItems
             // doesn't set it off.
             secured = InCart || physGrabObject.roomVolumeCheck && (physGrabObject.roomVolumeCheck.inExtractionPoint || physGrabObject.roomVolumeCheck.inTruck);
             if (listening) { Listen(dt); return; }
-            var near = NearestPlayer(Plugin.YarnAskRange.Value, out _);
+            var near = NearestPlayer(Tune.YarnAskRange, out _);
             if ((askIn -= dt) <= 0f)
             {
                 if (near)
@@ -105,8 +105,8 @@ namespace SCPItems
             foreach (var p in SemiFunc.PlayerGetList())
             {
                 if (!p || p.isDisabled || p.deadSet || !p.voiceChat) continue;
-                if (p.voiceChat.clipLoudness < Plugin.YarnLoudness.Value) continue;
-                if (Vector3.Distance(p.transform.position, transform.position) > Plugin.YarnAskRange.Value + 2f) continue;
+                if (p.voiceChat.clipLoudness < Tune.YarnLoudness) continue;
+                if (Vector3.Distance(p.transform.position, transform.position) > Tune.YarnAskRange + 2f) continue;
                 loud = true; break;
             }
             if (loud && (heard += dt) >= 0.3f)
@@ -116,16 +116,16 @@ namespace SCPItems
                 Send(1, Random.Range(0, notes.Length));     // happy
                 return;
             }
-            if (waiting < Plugin.YarnAnswerSeconds.Value) return;
+            if (waiting < Tune.YarnAnswerSeconds) return;
             if (secured) { listening = false; askIn = Next(); return; }   // caught: it lets it go
             listening = false; askIn = Next() + blast.length;
             Send(2, 0);
             // Every monster within range comes to see what the noise is.
-            SemiFunc.EnemyInvestigate(transform.position, Plugin.YarnNoiseRange.Value);
+            SemiFunc.EnemyInvestigate(transform.position, Tune.YarnNoiseRange);
             Plugin.Log.LogInfo("SCP-066: nobody answered. Beethoven.");
         }
 
-        static float Next() { float a = Plugin.YarnAskEvery.Value; return Random.Range(a * 0.7f, a * 1.3f); }
+        static float Next() { float a = Tune.YarnAskEvery; return Random.Range(a * 0.7f, a * 1.3f); }
 
         void Send(int what, int which)
         {
@@ -145,7 +145,7 @@ namespace SCPItems
                 if (words) words.ShowText("Eric?", 2.5f);
             }
             else if (what == 1) SlAssets.Play(notes[Mathf.Clamp(which, 0, notes.Length - 1)], transform.position, transform, 0.7f, 14f);
-            else SlAssets.Play(blast, transform.position, transform, Plugin.YarnVolume.Value, 60f);
+            else SlAssets.Play(blast, transform.position, transform, Tune.YarnVolume, 60f);
         }
 
         // ---------------------------------------------------------------- host: where to roll
@@ -159,7 +159,7 @@ namespace SCPItems
         void Decide()
         {
             think = Random.Range(1.5f, 4f);
-            var near = NearestPlayer(Plugin.YarnFollowRange.Value, out float d);
+            var near = NearestPlayer(Tune.YarnFollowRange, out float d);
             if (near && d > 2f)
             {
                 Vector3 off = transform.position - near.transform.position; off.y = 0f;

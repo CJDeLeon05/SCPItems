@@ -119,8 +119,8 @@ namespace SCPItems
         {
             if (controller != PlayerController.instance) { stacks = 0; drainOwed = 0f; }
             controller = PlayerController.instance;
-            stacks = Mathf.Min(stacks + 1, Mathf.Max(1, Plugin.ColaMaxStacks.Value));
-            timeLeft = Plugin.ColaSeconds.Value;
+            stacks = Mathf.Min(stacks + 1, Mathf.Max(1, Tune.ColaMaxStacks));
+            timeLeft = Tune.ColaSeconds;
             drainTick = DrainEvery;
         }
 
@@ -134,10 +134,10 @@ namespace SCPItems
             timeLeft -= Time.deltaTime;
             if (timeLeft <= 0f) { stacks = 0; return; }
 
-            if (!FogCloud.Inside(me.transform.position)) pc.OverrideSpeed(1f + Plugin.ColaSpeedPerStack.Value * stacks, 0.2f);   // fog slows you anyway
+            if (!FogCloud.Inside(me.transform.position)) pc.OverrideSpeed(1f + Tune.ColaSpeedPerStack * stacks, 0.2f);   // fog slows you anyway
             pc.EnergyCurrent = pc.EnergyStart;
 
-            drainOwed += Plugin.ColaDrainPerStack.Value * stacks * Time.deltaTime;
+            drainOwed += Tune.ColaDrainPerStack * stacks * Time.deltaTime;
             drainTick -= Time.deltaTime;
             if (drainTick <= 0f)
             {

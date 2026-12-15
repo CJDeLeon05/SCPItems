@@ -35,11 +35,11 @@ namespace SCPItems
         {
             sting = SlAssets.LoadSound("scp106_sting");
             var go = Build.Loot("Valuable SCP-019", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.PotValueMin.Value, Plugin.PotValueMax.Value, boxGrow: 1.0f);
+                Tune.PotValueMin, Tune.PotValueMax, boxGrow: 1.0f);
             Build.Feel(go, "Heavy", "Weak++", "Ceramic Big");           // a big clay pot
             Build.Matte(go, 0.25f);   // glazed clay
             go.AddComponent<Scp019>();
-            Build.RegisterLoot(go, Plugin.PotInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         void Start()
@@ -52,16 +52,16 @@ namespace SCPItems
         {
             base.Update();
             // Everyone: tipped past the angle, black muck runs out of its mouth.
-            Leak(SemiFunc.RunIsLevel() && Vector3.Angle(transform.up, Vector3.up) > Plugin.PotTiltAngle.Value);
+            Leak(SemiFunc.RunIsLevel() && Vector3.Angle(transform.up, Vector3.up) > Tune.PotTiltAngle);
             if (!IsHost || !SemiFunc.RunIsLevel()) return;
             if (grace > 0f) { grace -= Time.deltaTime; return; }
             if (cooldown > 0f) cooldown -= Time.deltaTime;
             float angle = Vector3.Angle(transform.up, Vector3.up);
-            tilted = angle > Plugin.PotTiltAngle.Value ? tilted + Time.deltaTime : 0f;
-            if (tilted > 0.35f && cooldown <= 0f && spills < Plugin.PotMaxSpills.Value)
+            tilted = angle > Tune.PotTiltAngle ? tilted + Time.deltaTime : 0f;
+            if (tilted > 0.35f && cooldown <= 0f && spills < Tune.PotMaxSpills)
             {
                 spills++;
-                cooldown = Plugin.PotCooldown.Value;
+                cooldown = Tune.PotCooldown;
                 Spill(transform.TransformPoint(Mouth));
             }
         }
@@ -125,7 +125,7 @@ namespace SCPItems
 
         void OnBroken()
         {
-            if (!IsHost || !SemiFunc.RunIsLevel() || grace > 0f || spills >= Plugin.PotMaxSpills.Value) return;
+            if (!IsHost || !SemiFunc.RunIsLevel() || grace > 0f || spills >= Tune.PotMaxSpills) return;
             spills = 99;
             Spill(transform.TransformPoint(Mouth));
         }
@@ -151,7 +151,7 @@ namespace SCPItems
         static IEnumerator SpawnLater(Vector3 mouth)
         {
             yield return new WaitForSeconds(1.2f);
-            var setup = Scp079.PickEnemy(Plugin.PotMaxTier.Value);
+            var setup = Scp079.PickEnemy(Tune.PotMaxTier);
             if (!setup) yield break;
             Vector3 at = mouth;
             for (int i = 0; i < 8; i++)
@@ -201,7 +201,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-504", Build.MediumLoot, Parts, ValuableVolume.Type.Medium,
-                Plugin.TomatoValueMin.Value, Plugin.TomatoValueMax.Value, scale: Scale);   // the tomatoes ride in the model, so they grow with it
+                Tune.TomatoValueMin, Tune.TomatoValueMax, scale: Scale);   // the tomatoes ride in the model, so they grow with it
             Build.Feel(go, "Medium++", "Default", "Wood Hollow Medium");  // a crate of tomatoes (x TomatoWeight)
             // Every tomato is its own object in the crate, bottom layer first, so they can go one at a time from the top.
             var model = go.transform.Find("SL Model");
@@ -226,7 +226,7 @@ namespace SCPItems
                 i++;
             }
             go.AddComponent<Scp504>();
-            Build.RegisterLoot(go, Plugin.TomatoInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         static float Num(string s) => float.Parse(s, System.Globalization.CultureInfo.InvariantCulture);
@@ -246,7 +246,7 @@ namespace SCPItems
         {
             yield return null;
             if (!physGrabObject || !physGrabObject.rb) yield break;
-            physGrabObject.massOriginal *= Plugin.TomatoWeight.Value;
+            physGrabObject.massOriginal *= Tune.TomatoWeight;
             physGrabObject.rb.mass = physGrabObject.massOriginal;
         }
 
@@ -259,13 +259,13 @@ namespace SCPItems
             if ((scan -= Time.deltaTime) > 0f || cooldown > 0f || left <= 0) return;
             scan = 0.2f;
             Vector3 from = transform.TransformPoint(Top);
-            PlayerAvatar loudest = null; float best = Plugin.TomatoLoudness.Value;
+            PlayerAvatar loudest = null; float best = Tune.TomatoLoudness;
             foreach (var p in SemiFunc.PlayerGetList())
             {
                 if (!p || p.isDisabled || p.deadSet || !p.voiceChat) continue;
                 if (spared.TryGetValue(p, out var until) && Time.time < until) continue;
                 float loud = p.voiceChat.clipLoudness;
-                if (loud < best || Vector3.Distance(p.transform.position, from) > Plugin.TomatoRange.Value) continue;
+                if (loud < best || Vector3.Distance(p.transform.position, from) > Tune.TomatoRange) continue;
                 if (Physics.Linecast(from, Head(p), LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) continue;
                 best = loud; loudest = p;
             }
@@ -278,15 +278,15 @@ namespace SCPItems
         void Fire(PlayerAvatar p, float loudness)
         {
             cooldown = 1.1f;
-            spared[p] = Time.time + Plugin.TomatoPlayerCooldown.Value;
+            spared[p] = Time.time + Tune.TomatoPlayerCooldown;
             Vector3 from = transform.TransformPoint(Top) + Vector3.up * 0.05f;
             Vector3 to = Head(p);
-            float speed = Mathf.Lerp(14f, 34f, Mathf.InverseLerp(Plugin.TomatoLoudness.Value, 0.12f, loudness));
+            float speed = Mathf.Lerp(14f, 34f, Mathf.InverseLerp(Tune.TomatoLoudness, 0.12f, loudness));
             int id = p.photonView ? p.photonView.ViewID : -1;
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(FireRPC), RpcTarget.All, from, to, speed, id);
             else FireRPC(from, to, speed, id);
             Runner.Get().StartCoroutine(HitLater(p, to, Vector3.Distance(from, to) / speed));
-            if (valuable) SetValue(valuable, valuable.dollarValueCurrent * (1f - Plugin.TomatoValueLoss.Value));
+            if (valuable) SetValue(valuable, valuable.dollarValueCurrent * (1f - Tune.TomatoValueLoss));
             if (left == 0) Say("SCP-504 is out of tomatoes.");
         }
 
@@ -295,7 +295,7 @@ namespace SCPItems
             yield return new WaitForSeconds(delay);
             if (!p || p.isDisabled || !p.playerHealth) yield break;
             if (Vector3.Distance(Head(p), aim) > TomatoFx.Dodge) yield break;   // ducked out of the way
-            p.playerHealth.HurtOther(Plugin.TomatoDamage.Value, aim, false);
+            p.playerHealth.HurtOther(Tune.TomatoDamage, aim, false);
         }
 
         [PunRPC]
@@ -565,13 +565,13 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-348", Build.MediumLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.SoupValueMin.Value, Plugin.SoupValueMax.Value, boxGrow: 1.2f, scale: 1.3f);
+                Tune.SoupValueMin, Tune.SoupValueMax, boxGrow: 1.2f, scale: 1.3f);
             Build.Feel(go, "Light+", "Weak+++", "Ceramic Small");       // an enamel bowl
             Build.Matte(go);   // enamel worn dull
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))   // the stew stays wet-looking
                 if (r.name == "scp348_soup") foreach (var k in new[] { "_Smoothness", "_Glossiness" }) if (r.sharedMaterial.HasProperty(k)) r.sharedMaterial.SetFloat(k, 0.4f);
             go.AddComponent<Scp348>();
-            Build.RegisterLoot(go, Plugin.SoupInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override void Awake()
@@ -601,9 +601,9 @@ namespace SCPItems
             bool someone = false;
             foreach (var p in SemiFunc.PlayerGetList())
                 if (p && !p.isDisabled && !p.deadSet && p.playerHealth && p.playerHealth.health < p.playerHealth.maxHealth
-                    && Vector3.Distance(p.PlayerVisionTarget ? p.PlayerVisionTarget.VisionTransform.position : p.transform.position, transform.position) < Plugin.SoupRange.Value) { someone = true; break; }
+                    && Vector3.Distance(p.PlayerVisionTarget ? p.PlayerVisionTarget.VisionTransform.position : p.transform.position, transform.position) < Tune.SoupRange) { someone = true; break; }
             if (!someone) return;
-            level = Mathf.Min(1f, level + 0.25f / Mathf.Max(0.5f, Plugin.SoupFillSeconds.Value));
+            level = Mathf.Min(1f, level + 0.25f / Mathf.Max(0.5f, Tune.SoupFillSeconds));
             if (level >= 1f) { Plugin.Log.LogDebug("SCP-348 filled with soup."); SetFull(true, -1); return; }
             if (level - sentLevel >= 0.1f)
             {
@@ -624,8 +624,8 @@ namespace SCPItems
         {
             if (!full || !p.playerHealth) { Plugin.Log.LogDebug($"SCP-348: {p.playerName} tried to drink, but it is empty ({level:P0})."); return; }
             Plugin.Log.LogDebug($"SCP-348: {p.playerName} drank the soup.");
-            p.playerHealth.HealOther(Plugin.SoupHeal.Value, true);
-            readyAt = Time.time + Plugin.SoupCooldown.Value;
+            p.playerHealth.HealOther(Tune.SoupHeal, true);
+            readyAt = Time.time + Tune.SoupCooldown;
             level = sentLevel = 0f;
             SetFull(false, p.photonView.ViewID);
         }

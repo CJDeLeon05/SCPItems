@@ -145,7 +145,7 @@ namespace SCPItems
         internal static void HostApply(PlayerAvatar p, Candy c)
         {
             if (!p || !p.playerHealth) return;
-            if (c == Candy.Red || c == Candy.Rainbow) p.playerHealth.HealOther(Plugin.BowlRedHeal.Value, true);
+            if (c == Candy.Red || c == Candy.Rainbow) p.playerHealth.HealOther(Tune.BowlRedHeal, true);
             if (c == Candy.Green || c == Candy.Rainbow) Get().StartCoroutine(Regen(p));
         }
 
@@ -155,7 +155,7 @@ namespace SCPItems
             {
                 yield return new WaitForSeconds(2.5f);
                 if (!p || p.isDisabled || !p.playerHealth) yield break;
-                p.playerHealth.HealOther(Mathf.Max(1, Mathf.RoundToInt(Plugin.BowlGreenHeal.Value / 8f)), true);
+                p.playerHealth.HealOther(Mathf.Max(1, Mathf.RoundToInt(Tune.BowlGreenHeal / 8f)), true);
             }
         }
 
@@ -179,7 +179,7 @@ namespace SCPItems
             if (boom)
             {
                 boom.playerCausingHurtOverride = player;
-                var e = boom.Spawn(at, 0.8f, Plugin.BowlPinkDamage.Value, Plugin.BowlPinkDamage.Value * 3, 1.5f);
+                var e = boom.Spawn(at, 0.8f, Tune.BowlPinkDamage, Tune.BowlPinkDamage * 3, 1.5f);
                 if (e && e.HurtCollider) e.HurtCollider.playerKill = true;
             }
             if (SemiFunc.IsMasterClientOrSingleplayer() && player.playerHealth && !player.isDisabled)

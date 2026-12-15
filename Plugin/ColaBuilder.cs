@@ -66,7 +66,7 @@ namespace SCPItems
             Build.FrameIcon(cola, new Bounds(new Vector3(0f, b.size.y * 0.5f, 0f), b.size));
 
             // Uses left, shown as REPO's battery bars that can't be recharged: one bar per drink.
-            BatteryGraft.Add(cola, b.size.y, "SCP-207", bars: Mathf.Clamp(Plugin.ColaDrinksPerBottle.Value, 1, 10), chargeable: false);
+            BatteryGraft.Add(cola, b.size.y, "SCP-207", bars: Mathf.Clamp(Tune.ColaDrinksPerBottle, 1, 10), chargeable: false);
             cola.AddComponent<ColaItem>();
 
             var item = Object.Instantiate(baseItem);
@@ -77,8 +77,8 @@ namespace SCPItems
             item.itemType = SemiFunc.itemType.healthPack;   // a drink, shelved with the other drinks and pills
             var value = ScriptableObject.CreateInstance<Value>();
             value.name = "Value - SCP-207";
-            value.valueMin = Plugin.ColaPriceMin.Value / 4f;   // the shop shows four times the stored value
-            value.valueMax = Mathf.Max(Plugin.ColaPriceMin.Value, Plugin.ColaPriceMax.Value) / 4f;
+            value.valueMin = Tune.ColaPriceMin / 4f;   // the shop shows four times the stored value
+            value.valueMax = Mathf.Max(Tune.ColaPriceMin, Tune.ColaPriceMax) / 4f;
             item.value = value;
             Object.DontDestroyOnLoad(item);
             Object.DontDestroyOnLoad(value);
@@ -86,9 +86,7 @@ namespace SCPItems
 
             Build.OffHealthShelf(cola, "SCP-207");
             Build.DropSound(cola, "SCP-207");
-            var registered = REPOLib.Modules.Items.RegisterItem(cola.GetComponent<ItemAttributes>());
-            if (registered == null) throw new System.Exception("REPOLib refused to register SCP-207 (see REPOLib errors above).");
-            Plugin.Log.LogInfo("Registered SCP-207.");
+            Build.Shelve(cola, "SCP-207");
         }
     }
 }

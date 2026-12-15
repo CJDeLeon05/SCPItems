@@ -22,7 +22,7 @@ namespace SCPItems
         {
             squish = SlAssets.LoadSound("scp330_grab");
             var go = Build.Loot("Valuable SCP-999", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.JellyValueMin.Value, Plugin.JellyValueMax.Value, boxGrow: 1.0f);
+                Tune.JellyValueMin, Tune.JellyValueMax, boxGrow: 1.0f);
             Build.Feel(go, "Light++", "Strong+", null);                 // a blob of jelly (its own squish sounds)
             // Made in Blender (tools/blender_999.py): wet slime, so a glossy finish for its baked ripples to catch the light.
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))
@@ -32,7 +32,7 @@ namespace SCPItems
             }
             Squishy(go);
             go.AddComponent<Scp999>();
-            Build.RegisterLoot(go, Plugin.JellyInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         /// <summary>
@@ -89,10 +89,10 @@ namespace SCPItems
                 foreach (var p in SemiFunc.PlayerGetList())
                 {
                     if (!p || p.isDisabled || p.deadSet || !p.playerHealth || p.playerHealth.health >= p.playerHealth.maxHealth) continue;
-                    if (holders.Contains(p)) p.playerHealth.HealOther(Plugin.JellyHealHeld.Value, false);   // every second: no flash each time
-                    else if (Vector3.Distance(p.transform.position, transform.position) < Plugin.JellyRange.Value && Sees(p))
+                    if (holders.Contains(p)) p.playerHealth.HealOther(Tune.JellyHealHeld, false);   // every second: no flash each time
+                    else if (Vector3.Distance(p.transform.position, transform.position) < Tune.JellyRange && Sees(p))
                     {
-                        p.playerHealth.HealOther(Plugin.JellyHealNear.Value, false);
+                        p.playerHealth.HealOther(Tune.JellyHealNear, false);
                         nearHurt.Add(p);
                     }
                 }
@@ -109,12 +109,12 @@ namespace SCPItems
                 if ((giggleIn -= Time.deltaTime) > 0f) { if (holders.Count > 0) return; }
                 else
                 {
-                giggleIn = Random.Range(Plugin.JellyGiggleSeconds.Value * 0.6f, Plugin.JellyGiggleSeconds.Value * 1.4f);
+                giggleIn = Random.Range(Tune.JellyGiggleSeconds * 0.6f, Tune.JellyGiggleSeconds * 1.4f);
                 var who = tickled[Random.Range(0, tickled.Count)];
                 int line = Random.Range(0, Giggles.Length);
                 if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(GiggleRPC), RpcTarget.All, who.photonView.ViewID, line);
                 else GiggleRPC(who.photonView.ViewID, line);
-                SemiFunc.EnemyInvestigate(transform.position, Plugin.JellyGiggleHeard.Value);
+                SemiFunc.EnemyInvestigate(transform.position, Tune.JellyGiggleHeard);
                 if (holders.Count > 0) return;
                 }
             }
@@ -149,7 +149,7 @@ namespace SCPItems
             if (physGrabObject.impactDetector && physGrabObject.impactDetector.inCart) return;
             var room = physGrabObject.roomVolumeCheck;
             if (room && (room.inTruck || room.inExtractionPoint)) return;
-            PlayerAvatar best = null; float bestD = Plugin.JellyHopRange.Value;
+            PlayerAvatar best = null; float bestD = Tune.JellyHopRange;
             foreach (var p in SemiFunc.PlayerGetList())
             {
                 if (!p || p.isDisabled || p.deadSet || !p.playerHealth || p.playerHealth.health >= p.playerHealth.maxHealth) continue;
@@ -329,7 +329,7 @@ namespace SCPItems
         {
             pour = SlAssets.LoadSound("scp244_emit"); beep = SlAssets.LoadSound("scp1576_on");
             var go = Build.Loot("Valuable SCP-294", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.CoffeeValueMin.Value, Plugin.CoffeeValueMax.Value);
+                Tune.CoffeeValueMin, Tune.CoffeeValueMax);
             Build.Feel(go, "Heavy++", "Strong+", "Metal Hollow Big"); // a vending machine
             var box = Build.LastBox;
             // Solid all round the alcove, open inside it, so a cup can be pushed in under the nozzle.
@@ -350,7 +350,7 @@ namespace SCPItems
         internal static void Heard(PlayerAvatar who, string message)
         {
             if (!who || who.isDisabled || string.IsNullOrEmpty(message) || !SemiFunc.IsMasterClientOrSingleplayer()) return;
-            Scp294 near = null; float best = Plugin.CoffeeOrderRange.Value;
+            Scp294 near = null; float best = Tune.CoffeeOrderRange;
             foreach (var m in live)
             {
                 if (!m) continue;
@@ -505,8 +505,8 @@ namespace SCPItems
                 case Coffee: p.playerHealth.HealOther(10, true); break;
                 case Cocoa: p.playerHealth.HealOther(25, true); break;
                 case Tea: p.playerHealth.HealOther(15, true); break;
-                case Nitrogen: p.playerHealth.HurtOther(Plugin.CoffeeNitrogenDamage.Value, p.transform.position, false); break;
-                case Acid: p.playerHealth.HurtOther(Plugin.CoffeeAcidDamage.Value, p.transform.position, false); break;
+                case Nitrogen: p.playerHealth.HurtOther(Tune.CoffeeNitrogenDamage, p.transform.position, false); break;
+                case Acid: p.playerHealth.HurtOther(Tune.CoffeeAcidDamage, p.transform.position, false); break;
             }
         }
 
@@ -578,7 +578,7 @@ namespace SCPItems
         {
             gulp = SlAssets.LoadSound("scp207_use");
             var go = Build.ShopItem(PrefabName, "SCP-294 Cup", "A paper cup. Fill it at SCP-294: say what you'd like near the machine, then stand the cup on its tray.",
-                SemiFunc.itemType.healthPack, Plugin.CupPriceMin.Value, Plugin.CupPriceMax.Value, Parts, scale: CupScale);
+                SemiFunc.itemType.healthPack, Tune.CupPriceMin, Tune.CupPriceMax, Parts, scale: CupScale);
             // One in the shop at most, and none while the team already owns one: the shop stocks an item up to this
             // number less how many are owned.
             var item = go.GetComponent<ItemAttributes>().item;
@@ -660,7 +660,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-714", "A jade ring. Keep it on you and a lot of strange things can't touch you. It makes you terribly tired, though.",
-                SemiFunc.itemType.tool, Plugin.RingPriceMin.Value, Plugin.RingPriceMax.Value, Parts, scale: 2.5f);
+                SemiFunc.itemType.tool, Tune.RingPriceMin, Tune.RingPriceMax, Parts, scale: 2.5f);
             var impact = go.GetComponent<PhysGrabObjectImpactDetector>();
             if (impact) { impact.destroyDisable = true; impact.indestructibleBreakEffects = false; }   // a jade ring doesn't break
             go.AddComponent<Scp714>();
@@ -709,7 +709,7 @@ namespace SCPItems
             static void Cap(PlayerController pc)
             {
                 if (rings.Count == 0 || !pc || !Wearing(pc.playerAvatarScript)) return;
-                float cap = pc.EnergyStart * Plugin.RingStaminaShare.Value;
+                float cap = pc.EnergyStart * Tune.RingStaminaShare;
                 if (pc.EnergyCurrent > cap) pc.EnergyCurrent = cap;
             }
         }

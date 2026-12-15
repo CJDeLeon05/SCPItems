@@ -16,10 +16,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-485", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.PenValueMin.Value, Plugin.PenValueMax.Value, scale: 2.4f);
+                Tune.PenValueMin, Tune.PenValueMax, scale: 2.4f);
             Build.Feel(go, "Light", "Default", "Plastic Medium");
             go.AddComponent<Scp485>();
-            Build.RegisterLoot(go, Plugin.PenInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override string Hint => Build.UseTag("SCP-485");

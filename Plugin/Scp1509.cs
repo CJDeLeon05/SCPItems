@@ -143,7 +143,7 @@ namespace SCPItems
             static void After(ItemMelee __instance)
             {
                 if (__instance.hurtCollider && __instance.GetComponent<Blade1509>())
-                    __instance.hurtCollider.playerDamage = Plugin.BladePlayerDamage.Value;
+                    __instance.hurtCollider.playerDamage = Tune.BladePlayerDamage;
             }
         }
     }

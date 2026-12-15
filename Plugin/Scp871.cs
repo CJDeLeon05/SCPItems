@@ -26,10 +26,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-871", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.CakeValueMin.Value, Plugin.CakeValueMax.Value, scale: 1.3f);
+                Tune.CakeValueMin, Tune.CakeValueMax, scale: 1.3f);
             Build.Feel(go, "Light", "Weak+", "Glass Small");   // a china plate
             go.AddComponent<Scp871>();
-            Prefab = Build.RegisterLoot(go, Plugin.CakeInLevels.Value);
+            Prefab = Build.RegisterLoot(go, true);
         }
 
         void OnEnable() => live.Add(this);
@@ -40,11 +40,11 @@ namespace SCPItems
             base.Update();
             if (!IsHost || !SemiFunc.RunIsLevel() || Prefab == null || !photonView) return;
             if (Copy || eaten) return;
-            if (next < 0f) { next = Time.time + Plugin.CakeMinutes.Value * 60f; return; }
+            if (next < 0f) { next = Time.time + Tune.CakeMinutes * 60f; return; }
             if (Time.time < next) return;
-            next = Time.time + Plugin.CakeMinutes.Value * 60f;
-            int room = Plugin.CakeMax.Value - (live.Count - 1);
-            int n = Mathf.Min(room, Random.Range(1, Mathf.Max(1, Plugin.CakeBatch.Value) + 1));
+            next = Time.time + Tune.CakeMinutes * 60f;
+            int room = Tune.CakeMax - (live.Count - 1);
+            int n = Mathf.Min(room, Random.Range(1, Mathf.Max(1, Tune.CakeBatch) + 1));
             if (n > 0) StartCoroutine(Multiply(n));
         }
 
@@ -94,7 +94,7 @@ namespace SCPItems
         {
             if (eaten || !p.playerHealth || !SemiFunc.RunIsLevel()) return;
             bool full = p.playerHealth.health >= p.playerHealth.maxHealth;
-            if (!full) { eaten = true; p.playerHealth.HealOther(Plugin.CakeHeal.Value, true); }
+            if (!full) { eaten = true; p.playerHealth.HealOther(Tune.CakeHeal, true); }
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(EatRPC), RpcTarget.All, p.photonView.ViewID, full);
             else EatRPC(p.photonView.ViewID, full);
             if (!full) StartCoroutine(Gone());

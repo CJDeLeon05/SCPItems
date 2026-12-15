@@ -83,10 +83,25 @@ namespace SCPItems
             Large = Make("Valuable SCP-079 Mainframe", Build.BigLoot, LargeParts, ValuableVolume.Type.Big, true);
         }
 
+        /// <summary>Host: once a level has one of him, both sizes come off that level's list, so there's never a second.</summary>
+        [HarmonyLib.HarmonyPatch(typeof(ValuableDirector), "SpawnValuable")]
+        internal static class OnlyOnePatch
+        {
+            [HarmonyLib.HarmonyPostfix]
+            static void Postfix(ValuableDirector __instance, PrefabRef _valuable)
+            {
+                if (!Is079(_valuable)) return;
+                __instance.mediumValuables.RemoveAll(Is079);
+                __instance.bigValuables.RemoveAll(Is079);
+            }
+
+            static bool Is079(PrefabRef r) => r != null && r.PrefabName != null && r.PrefabName.StartsWith("Valuable SCP-079");
+        }
+
         static PrefabRef Make(string name, string[] bases, string[] parts, ValuableVolume.Type volume, bool large)
         {
-            int min = large ? Plugin.Ai079ValueMin.Value * 2 : Plugin.Ai079ValueMin.Value;
-            int max = large ? Plugin.Ai079ValueMax.Value * 2 : Plugin.Ai079ValueMax.Value;
+            int min = large ? Tune.Ai079ValueMin * 2 : Tune.Ai079ValueMin;
+            int max = large ? Tune.Ai079ValueMax * 2 : Tune.Ai079ValueMax;
             var go = Build.Loot(name, bases, parts, volume, min, max, boxGrow: 1.0f, scale: large ? LargeScale : 1f);
             if (large) GrowMonitor(go);
             Build.Feel(go, large ? "Heavy++" : "Medium+++", "Default", "Computer");   // an old CRT (and its bank)
@@ -95,7 +110,7 @@ namespace SCPItems
             // The eye glows.
             var face = go.transform.Find("SL Model/" + parts[parts.Length - 1]);
             if (face) Glow(face.GetComponent<MeshRenderer>().sharedMaterial);
-            return Build.RegisterLoot(go, Plugin.Ai079InLevels.Value);   // ordinary level loot
+            return Build.RegisterLoot(go, true);   // ordinary level loot
         }
 
         /// <summary>Scale the CRT and its face up about the CRT's base, then re-seat the model and refit the grab box.</summary>
@@ -195,7 +210,7 @@ namespace SCPItems
             if (held)
             {
                 if (nextHelp > 0f) return;
-                nextHelp = Random.Range(Plugin.Ai079HelpSeconds.Value * 0.75f, Plugin.Ai079HelpSeconds.Value * 1.25f);
+                nextHelp = Random.Range(Tune.Ai079HelpSeconds * 0.75f, Tune.Ai079HelpSeconds * 1.25f);
                 var monster = NearestMonster(18f);
                 if (monster.HasValue) { Say(Monster, Direction(holder, monster.Value), Mood.Angry, false); return; }
                 var exit = NearestExit();
@@ -206,7 +221,7 @@ namespace SCPItems
 
             // Alone: call out to anyone close by.
             if (nextIdle > 0f) return;
-            nextIdle = Random.Range(Plugin.Ai079IdleSeconds.Value * 0.7f, Plugin.Ai079IdleSeconds.Value * 1.3f);
+            nextIdle = Random.Range(Tune.Ai079IdleSeconds * 0.7f, Tune.Ai079IdleSeconds * 1.3f);
             foreach (var p in SemiFunc.PlayerGetList())
                 if (p && !p.isDisabled && Vector3.Distance(p.transform.position, transform.position) < 10f) { Say(Lonely, null, Mood.Calm, false); return; }
         }
@@ -217,8 +232,8 @@ namespace SCPItems
             hits++;
             float lost = valueAtCalm > 0f ? (valueAtCalm - valueNow) / valueAtCalm : 0f;
             // Quicker to snap each time: one hit fewer, and a third less value, per snap so far.
-            int needHits = Mathf.Max(2, Plugin.Ai079SummonHits.Value - summonsThisLevel);
-            float needLoss = Mathf.Max(0.08f, Plugin.Ai079SummonLoss.Value * (1f - 0.33f * summonsThisLevel));
+            int needHits = Mathf.Max(2, Tune.Ai079SummonHits - summonsThisLevel);
+            float needLoss = Mathf.Max(0.08f, Tune.Ai079SummonLoss * (1f - 0.33f * summonsThisLevel));
             float meter = Mathf.Max(hits / (float)needHits, lost / needLoss);
             if (meter >= 1f && TrySummon()) { hits = 0; valueAtCalm = valueNow; SendAnger(0f); return; }
             SendAnger(Mathf.Clamp01(meter));
@@ -243,8 +258,8 @@ namespace SCPItems
         bool TrySummon()
         {
             if (summonLevel != LevelGenerator.Instance) { summonLevel = LevelGenerator.Instance; summonsThisLevel = 0; }
-            if (summonsThisLevel >= Plugin.Ai079SummonMax.Value) return false;
-            var setup = PickEnemy(Plugin.Ai079SummonMaxTier.Value);
+            if (summonsThisLevel >= Tune.Ai079SummonMax) return false;
+            var setup = PickEnemy(Tune.Ai079SummonMaxTier);
             if (!setup) return false;
             summonsThisLevel++;
             Say(Summons[Mathf.Min(summonsThisLevel, Summons.Length) - 1], null, Mood.Angry, true);
@@ -371,7 +386,7 @@ namespace SCPItems
         void Say(string[] lines, string direction, Mood mood, bool force)
         {
             if (!force && quiet > 0f) return;
-            if (Scp148.Near(transform.position, Plugin.AlloyRange.Value)) return;   // SCP-148 close by: nothing gets out
+            if (Scp148.Near(transform.position, Tune.AlloyRange)) return;   // SCP-148 close by: nothing gets out
             int i = Random.Range(0, lines.Length);
             if (lines.Length > 1 && lines == Lonely && i == lastLine) i = (i + 1) % lines.Length;
             if (lines == Lonely) lastLine = i;

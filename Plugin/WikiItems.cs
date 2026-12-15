@@ -21,7 +21,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-2398", "\"K.O.\" A plain baseball bat. Swing it hard enough and whatever living thing it hits explodes. Anything.",
-                SemiFunc.itemType.melee, Plugin.BatPriceMin.Value, Plugin.BatPriceMax.Value, null, "Items/Item Melee Baseball Bat");
+                SemiFunc.itemType.melee, Tune.BatPriceMin, Tune.BatPriceMax, null, "Items/Item Melee Baseball Bat");
             go.AddComponent<KoBat>();
             Build.Register(go, "SCP-2398");
         }
@@ -48,11 +48,11 @@ namespace SCPItems
         {
             if (!SemiFunc.IsMasterClientOrSingleplayer() || cooldown > 0f || !hurt) return;
             var e = hurt.onImpactEnemyEnemy;
-            if (!e || SwingSpeed < Plugin.BatSpeed.Value) return;
+            if (!e || SwingSpeed < Tune.BatSpeed) return;
             cooldown = 0.6f;
             Vector3 at = e.CenterTransform ? e.CenterTransform.position : e.transform.position;
             Boom(at);
-            if (e.HasHealth && e.Health) e.Health.Hurt(Plugin.BatEnemyDamage.Value, (at - transform.position).normalized);
+            if (e.HasHealth && e.Health) e.Health.Hurt(Tune.BatEnemyDamage, (at - transform.position).normalized);
         }
 
         /// <summary>The game only reports a player hit on that player's own game: pass it to the host, which decides.</summary>
@@ -70,7 +70,7 @@ namespace SCPItems
         {
             if (!SemiFunc.IsMasterClientOrSingleplayer() || cooldown > 0f) return;
             var p = SemiFunc.PlayerAvatarGetFromPhotonID(playerViewID);
-            if (!p || p.isDisabled || SwingSpeed < Plugin.BatSpeed.Value || !p.playerHealth) return;
+            if (!p || p.isDisabled || SwingSpeed < Tune.BatSpeed || !p.playerHealth) return;
             cooldown = 0.6f;
             Vector3 at = p.PlayerVisionTarget ? p.PlayerVisionTarget.VisionTransform.position : p.transform.position;
             Boom(at);
@@ -112,12 +112,12 @@ namespace SCPItems
             SlicePrefab = Build.RegisterLoot(slice, false);
 
             var box = Build.Loot("Valuable SCP-458", Build.MediumLoot, new[] { "scp458_box" }, ValuableVolume.Type.Medium,
-                Plugin.PizzaValueMin.Value, Plugin.PizzaValueMax.Value, boxGrow: 1f, scale: 1.4f);
+                Tune.PizzaValueMin, Tune.PizzaValueMax, boxGrow: 1f, scale: 1.4f);
             Build.Feel(box, "Light++", null, "Cardboard");               // a pizza box
             Unbreakable(box);
             Build.Matte(box);   // cardboard
             box.AddComponent<PizzaBox>();
-            Build.RegisterLoot(box, Plugin.PizzaInLevels.Value);
+            Build.RegisterLoot(box, true);
         }
 
         internal static void Unbreakable(GameObject go)
@@ -129,8 +129,8 @@ namespace SCPItems
         protected override void HostWork(PlayerAvatar p)
         {
             if (Time.time < readyAt || SlicePrefab == null) return;
-            readyAt = Time.time + Plugin.PizzaCooldown.Value;
-            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(ReadyRPC), RpcTarget.Others, Plugin.PizzaCooldown.Value);
+            readyAt = Time.time + Tune.PizzaCooldown;
+            if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(ReadyRPC), RpcTarget.Others, Tune.PizzaCooldown);
             Build.Spawn(SlicePrefab, transform.position + transform.up * 0.15f, transform.rotation);
         }
 
@@ -156,7 +156,7 @@ namespace SCPItems
         {
             if (eaten || !p.playerHealth) return;
             eaten = true;
-            p.playerHealth.HealOther(Plugin.PizzaHeal.Value, true);
+            p.playerHealth.HealOther(Tune.PizzaHeal, true);
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(EatRPC), RpcTarget.All, p.photonView.ViewID);
             else EatRPC(p.photonView.ViewID);
             var impact = GetComponent<PhysGrabObjectImpactDetector>();
@@ -193,7 +193,7 @@ namespace SCPItems
         {
             var parts = new[] { "scp1056" };
             var go = Build.ShopItem(PrefabName, "SCP-1056", "A resizing scale. Put loot on its plates and use it: it shrinks to half its size and weight (use again to grow it back). Resized things decay after a while.",
-                SemiFunc.itemType.tool, Plugin.ResizerPriceMin.Value, Plugin.ResizerPriceMax.Value, parts, scale: K);
+                SemiFunc.itemType.tool, Tune.ResizerPriceMin, Tune.ResizerPriceMax, parts, scale: K);
             BatteryGraft.Add(go, Build.Bounds(parts).size.y * K, "SCP-1056", bars: 3);
             // Collide like a scale: the low base with its plates (0.115 up), and the dial's column. Not one box up to the
             // top of the dial, which kept anything from sitting on the plates.
@@ -222,7 +222,7 @@ namespace SCPItems
                 if (d < bestD) { bestD = d; best = pgo; }
             }
             if (best) { data = best.photonView.ViewID; hostTarget = best; StartCoroutine(Decay(best)); return true; }
-            bestD = Plugin.ResizerRange.Value;
+            bestD = Tune.ResizerRange;
             foreach (var c in Physics.OverlapSphere(transform.position, bestD, ~0, QueryTriggerInteraction.Ignore))
             {
                 var pgo = c.GetComponentInParent<PhysGrabObject>();
@@ -255,10 +255,10 @@ namespace SCPItems
         /// <summary>Host: a while after resizing, the thing decays (once) and loses value.</summary>
         static IEnumerator Decay(PhysGrabObject pgo)
         {
-            yield return new WaitForSeconds(Plugin.ResizerDecaySeconds.Value);
+            yield return new WaitForSeconds(Tune.ResizerDecaySeconds);
             if (!pgo || pgo.dead) yield break;
             var v = pgo.GetComponent<ValuableObject>();
-            if (v) HeldLoot.SetValue(v, v.dollarValueCurrent * (1f - Plugin.ResizerDecayLoss.Value));
+            if (v) HeldLoot.SetValue(v, v.dollarValueCurrent * (1f - Tune.ResizerDecayLoss));
             var impact = pgo.GetComponent<PhysGrabObjectImpactDetector>();
             if (impact) impact.BreakLight(pgo.centerPoint);
         }
@@ -289,7 +289,7 @@ namespace SCPItems
         {
             var parts = new[] { "scp178" };
             var go = Build.ShopItem(PrefabName, "SCP-178", "3D glasses. Put them on (use) and for a while you can see every monster through the walls.",
-                SemiFunc.itemType.tool, Plugin.GlassesPriceMin.Value, Plugin.GlassesPriceMax.Value, parts, scale: 1.6f);
+                SemiFunc.itemType.tool, Tune.GlassesPriceMin, Tune.GlassesPriceMax, parts, scale: 1.6f);
             BatteryGraft.Add(go, Build.Bounds(parts).size.y * 1.6f, "SCP-178");
             go.AddComponent<Glasses>();
             Build.Register(go, "SCP-178");
@@ -302,7 +302,7 @@ namespace SCPItems
             data = 0;
             if (wearer || player.isTumbling) return false;
             if (Time.time < readyAt) { Reject(player); return false; }
-            until = Time.time + Plugin.GlassesSeconds.Value;
+            until = Time.time + Tune.GlassesSeconds;
             return true;
         }
 
@@ -347,7 +347,7 @@ namespace SCPItems
         void HostTakeOff()
         {
             var w = wearer;
-            float cooldown = Plugin.GlassesCooldown.Value;
+            float cooldown = Tune.GlassesCooldown;
             readyAt = Time.time + cooldown;
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(OffRPC), RpcTarget.All, cooldown);
             else OffRPC(cooldown);
@@ -364,7 +364,7 @@ namespace SCPItems
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
             wearer = player;
-            if (player.isLocal) { Release(player); on = true; wornUntil = Time.time + Plugin.GlassesSeconds.Value; }
+            if (player.isLocal) { Release(player); on = true; wornUntil = Time.time + Tune.GlassesSeconds; }
             Show(false);
             if (!player.isLocal) PutOn(player);
             SlAssets.Play(CapModel.SoundOn, player.transform.position, player.transform, player.isLocal ? 0.8f : 1f);
@@ -385,7 +385,7 @@ namespace SCPItems
         /// flickering in the last few seconds.</summary>
         void DrawTimer()
         {
-            float total = Mathf.Max(0.01f, Plugin.GlassesSeconds.Value), left = Mathf.Max(0f, wornUntil - Time.time);
+            float total = Mathf.Max(0.01f, Tune.GlassesSeconds), left = Mathf.Max(0f, wornUntil - Time.time);
             float alpha = 0.6f;
             if (left < 3f) alpha *= 0.6f + 0.4f * Mathf.Abs(Mathf.Sin(Time.time * 6f));   // running out
             float w = Screen.width * 0.18f * Mathf.Clamp01(left / total), h = Mathf.Max(2f, Screen.height * 0.004f);

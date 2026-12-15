@@ -23,8 +23,8 @@ namespace SCPItems
         {
             use = SlAssets.LoadSound("scp1853_use"); danger = SlAssets.LoadSound("scp1853_danger"); heartbeat = SlAssets.LoadSound("scp1853_heartbeat");
             var go = Build.ShopItem(PrefabName, "SCP-1853", "A steadying drink. For a while, guns kick much less and shoot straighter in your hands, and your heart warns you when danger is near.",
-                SemiFunc.itemType.healthPack, Plugin.SteadyPriceMin.Value, Plugin.SteadyPriceMax.Value, Parts, scale: 1.3f);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.3f, "SCP-1853", bars: Mathf.Clamp(Plugin.SteadyDoses.Value, 1, 10), chargeable: false);
+                SemiFunc.itemType.healthPack, Tune.SteadyPriceMin, Tune.SteadyPriceMax, Parts, scale: 1.3f);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * 1.3f, "SCP-1853", bars: Mathf.Clamp(Tune.SteadyDoses, 1, 10), chargeable: false);
             go.AddComponent<Scp1853>();
             Build.Register(go, "SCP-1853");
         }
@@ -36,9 +36,9 @@ namespace SCPItems
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
             SlAssets.Play(use, player.transform.position, player.transform, 0.9f);
-            until[player] = Time.time + Plugin.SteadySeconds.Value;
+            until[player] = Time.time + Tune.SteadySeconds;
             SteadyHud.Ensure();
-            if (player.isLocal) SteadyHud.Begin(Plugin.SteadySeconds.Value, danger, heartbeat);
+            if (player.isLocal) SteadyHud.Begin(Tune.SteadySeconds, danger, heartbeat);
         }
 
         /// <summary>The host fires guns: a steady holder's gun kicks less and spreads less.</summary>
@@ -52,8 +52,8 @@ namespace SCPItems
                 var holder = __instance.physGrabObject ? __instance.physGrabObject.lastPlayerGrabbing : null;
                 if (!Steady(holder)) return;
                 __state = new[] { __instance.gunRecoilForce, __instance.gunRandomSpread };
-                __instance.gunRecoilForce *= Plugin.SteadyRecoil.Value;
-                __instance.gunRandomSpread *= Plugin.SteadyRecoil.Value;
+                __instance.gunRecoilForce *= Tune.SteadyRecoil;
+                __instance.gunRandomSpread *= Tune.SteadyRecoil;
             }
 
             [HarmonyPostfix]

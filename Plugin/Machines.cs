@@ -128,7 +128,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-427", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.LocketValueMin.Value, Plugin.LocketValueMax.Value, boxGrow: 1.3f, scale: 1.5f);
+                Tune.LocketValueMin, Tune.LocketValueMax, boxGrow: 1.3f, scale: 1.5f);
             Build.Feel(go, "Light", "Strong", "Metal Hollow Small");    // a silver locket
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>(true))   // tarnished silver: some shine, not a mirror
             {
@@ -137,7 +137,7 @@ namespace SCPItems
                 foreach (var k in new[] { "_Smoothness", "_Glossiness" }) if (m.HasProperty(k)) m.SetFloat(k, 0.55f);
             }
             go.AddComponent<Locket>();
-            Build.RegisterLoot(go, Plugin.LocketInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override void Update()
@@ -148,8 +148,8 @@ namespace SCPItems
             {
                 myHeld += Time.deltaTime;
                 if (ItemInfoUI.instance)
-                    ItemInfoUI.instance.ItemInfoText(null, myHeld < Plugin.LocketSafeSeconds.Value ? "SCP-427" : "SCP-427: your skin is crawling. LET GO.");
-                if (myHeld >= Plugin.LocketSafeSeconds.Value) FleshOverlay.Touch();
+                    ItemInfoUI.instance.ItemInfoText(null, myHeld < Tune.LocketSafeSeconds ? "SCP-427" : "SCP-427: your skin is crawling. LET GO.");
+                if (myHeld >= Tune.LocketSafeSeconds) FleshOverlay.Touch();
             }
             else myHeld = Mathf.Max(0f, myHeld - Time.deltaTime * 2f);
 
@@ -165,8 +165,8 @@ namespace SCPItems
             {
                 if (p.isDisabled || !p.playerHealth) continue;
                 held.TryGetValue(p, out float t); held[p] = t += 1f;
-                if (t < Plugin.LocketSafeSeconds.Value) p.playerHealth.HealOther(Plugin.LocketHeal.Value, t < 1.5f);   // the flash on the first tick only
-                else p.playerHealth.HurtOther(Plugin.LocketHurt.Value, p.transform.position, false);
+                if (t < Tune.LocketSafeSeconds) p.playerHealth.HealOther(Tune.LocketHeal, t < 1.5f);   // the flash on the first tick only
+                else p.playerHealth.HurtOther(Tune.LocketHurt, p.transform.position, false);
             }
         }
     }
@@ -256,7 +256,7 @@ namespace SCPItems
             dialTex = SlAssets.LoadTexture("scp914_dial_albedo");
             ReadLayout();
             var go = Build.Loot("Valuable SCP-914", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.MachineValueMin.Value, Plugin.MachineValueMax.Value);
+                Tune.MachineValueMin, Tune.MachineValueMax);
             Build.Feel(go, "Heavy++", "Strong+", "Metal Hollow Big"); // tons of clockwork
             // The knob and button are packed around their own pivots: put them on the panel.
             var model = go.transform.Find("SL Model");
@@ -521,7 +521,7 @@ namespace SCPItems
                         if (v) SetValue(v, value * Random.Range(1.2f, 1.6f));
                         break;
                     case 4:
-                        if (Random.value < Plugin.MachineVeryFineRisk.Value)
+                        if (Random.value < Tune.MachineVeryFineRisk)
                         {
                             Vector3 at = transform.TransformPoint(Output);
                             var imp = pgo.GetComponent<PhysGrabObjectImpactDetector>();
@@ -647,7 +647,7 @@ namespace SCPItems
         {
             take = SlAssets.LoadSound("scp330_grab");
             var go = Build.Loot("Valuable SCP-1162", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.MachineValueMin.Value / 2, Plugin.MachineValueMax.Value / 2, scale: K);
+                Tune.MachineValueMin / 2, Tune.MachineValueMax / 2, scale: K);
             Build.Feel(go, "Heavy+", "Strong", "Concrete");             // a block of wall
             Build.Matte(go);   // tile and plaster
             var box = Build.LastBox;
@@ -668,7 +668,7 @@ namespace SCPItems
         protected override void HostWork(PlayerAvatar p)
         {
             if (!SemiFunc.RunIsLevel() || !p.playerHealth) return;
-            int price = Plugin.HoleBloodPrice.Value + reaches * Plugin.HoleBloodRise.Value;
+            int price = Tune.HoleBloodPrice + reaches * Tune.HoleBloodRise;
             reaches++;
             p.playerHealth.HurtOther(price, p.transform.position, false);
             Say("SCP-1162 takes its price in blood.");
@@ -744,25 +744,17 @@ namespace SCPItems
         IEnumerator Place()
         {
             yield return new WaitForSeconds(2f);
-            // One shared pool: up to MaxPerLevel rolls, each picking a machine not yet in the level by weight.
-            var pool = new List<(PrefabRef prefab, Vector3 half, string label, float weight)>();
-            if (Scp914.Prefab != null) pool.Add((Scp914.Prefab, Scp914.PlaceHalf, "SCP-914", Plugin.Machine914Weight.Value));
-            if (Scp1162.Prefab != null) pool.Add((Scp1162.Prefab, Scp1162.PlaceHalf, "SCP-1162", Plugin.Machine1162Weight.Value));
-            if (Scp294.Prefab != null) pool.Add((Scp294.Prefab, new Vector3(0.58f, 1.12f, 0.53f), "SCP-294", Plugin.Machine294Weight.Value));
-            if (Scp142.Prefab != null) pool.Add((Scp142.Prefab, Scp142.PlaceHalf, "SCP-142", Plugin.SlotWeight.Value));
-            if (Scp261.Prefab != null) pool.Add((Scp261.Prefab, Scp261.PlaceHalf, "SCP-261", Plugin.VendWeight.Value));
-            if (Plugin.SpawnLootAtStart.Value)   // testing: every machine
+            // One shared pool: up to MaxPerLevel rolls, each picking a machine not yet in the level.
+            var pool = new List<(PrefabRef prefab, Vector3 half, string label)>
             {
-                foreach (var m in pool) TryPlaceAgainstWall(m.prefab, m.half, m.label);
-                yield break;
-            }
-            pool.RemoveAll(m => m.weight <= 0f);
-            for (int roll = 0; roll < Plugin.MachinePicks.Value && pool.Count > 0; roll++)
+                (Scp914.Prefab, Scp914.PlaceHalf, "SCP-914"), (Scp1162.Prefab, Scp1162.PlaceHalf, "SCP-1162"),
+                (Scp294.Prefab, new Vector3(0.58f, 1.12f, 0.53f), "SCP-294"), (Scp142.Prefab, Scp142.PlaceHalf, "SCP-142"), (Scp261.Prefab, Scp261.PlaceHalf, "SCP-261"),
+            };
+            pool.RemoveAll(m => m.prefab == null || Settings.Off(m.label));
+            for (int roll = 0; roll < Settings.MachinesPerLevel.Value && pool.Count > 0; roll++)
             {
-                if (Random.value >= Plugin.MachineRollChance.Value) continue;
-                float total = 0f; foreach (var m in pool) total += m.weight;
-                float r = Random.value * total; int pick = pool.Count - 1;
-                for (int i = 0; i < pool.Count; i++) { r -= pool[i].weight; if (r < 0f) { pick = i; break; } }
+                if (Random.value >= Tune.MachineRollChance) continue;
+                int pick = Random.Range(0, pool.Count);
                 var chosen = pool[pick]; pool.RemoveAt(pick);
                 TryPlaceAgainstWall(chosen.prefab, chosen.half, chosen.label);
             }

@@ -25,8 +25,8 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-768", "A travel alarm clock. When it goes off, so does every other alarm for miles.",
-                SemiFunc.itemType.tool, Plugin.ClockPriceMin.Value, Plugin.ClockPriceMax.Value, Parts, scale: Scale);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-768", bars: Mathf.Clamp(Plugin.ClockUses.Value, 1, 10), chargeable: true);
+                SemiFunc.itemType.tool, Tune.ClockPriceMin, Tune.ClockPriceMax, Parts, scale: Scale);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-768", bars: Mathf.Clamp(Tune.ClockUses, 1, 10), chargeable: true);
             go.AddComponent<Scp768>();
             Build.Register(go, "SCP-768");
         }
@@ -42,10 +42,10 @@ namespace SCPItems
 
         protected override void OnUsed(PlayerAvatar player, int data, bool gone)
         {
-            ringsAt = Time.time + Plugin.ClockDelay.Value;
+            ringsAt = Time.time + Tune.ClockDelay;
             if (!tick) tick = SlAssets.LoadSound("scp768_tick");   // a real clock (CC0, se2001 on Freesound)
             var src = SlAssets.Loop(tick, transform, 0.45f, 6f);
-            Destroy(src.gameObject, Plugin.ClockDelay.Value);
+            Destroy(src.gameObject, Tune.ClockDelay);
         }
 
         protected override void Update()
@@ -56,15 +56,15 @@ namespace SCPItems
         /// <summary>Host: when it's time, pick alarms all over the level and set them all off.</summary>
         IEnumerator Ring()
         {
-            yield return new WaitForSeconds(Plugin.ClockDelay.Value);
+            yield return new WaitForSeconds(Tune.ClockDelay);
             if (!this || !SemiFunc.RunIsLevel()) yield break;
-            var spots = Spots(Plugin.ClockAlarms.Value);
+            var spots = Spots(Tune.ClockAlarms);
             var flat = new float[spots.Count * 3];
             for (int i = 0; i < spots.Count; i++) { flat[i * 3] = spots[i].x; flat[i * 3 + 1] = spots[i].y; flat[i * 3 + 2] = spots[i].z; }
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RingRPC), RpcTarget.All, flat);
             else RingRPC(flat);
             // Every alarm keeps calling the monsters for as long as it rings, the clock itself loudest.
-            float until = Time.time + Plugin.ClockRingSeconds.Value;
+            float until = Time.time + Tune.ClockRingSeconds;
             var dir = EnemyDirector.instance;
             while (Time.time < until && dir)
             {
@@ -103,7 +103,7 @@ namespace SCPItems
         {
             if (!SemiFunc.MasterOnlyRPC(info)) return;
             ringsAt = -1f;
-            float secs = Plugin.ClockRingSeconds.Value;
+            float secs = Tune.ClockRingSeconds;
             if (!bell) bell = SlAssets.LoadSound("scp768_ring");   // a real twin-bell alarm clock (CC0, cryptidcat on Freesound)
             var own = SlAssets.Loop(bell, transform, 0.9f, 25f);
             Destroy(own.gameObject, secs);

@@ -77,7 +77,7 @@ namespace SCPItems
             {
                 releaseWindow -= Time.deltaTime;
                 if (!active && !grabbed && !(equippable && equippable.isEquipped)
-                    && physGrabObject.rb.linearVelocity.magnitude >= Plugin.BallWakeSpeed.Value)
+                    && physGrabObject.rb.linearVelocity.magnitude >= Tune.BallWakeSpeed)
                 {
                     releaseWindow = 0f;
                     GoLive();
@@ -103,13 +103,13 @@ namespace SCPItems
             {
                 pendingBoost = false;
                 Vector3 v = rb.linearVelocity;
-                float speed = Mathf.Min(Mathf.Max(v.magnitude, pendingSpeed * 0.9f) * Gain, Plugin.BallMaxSpeed.Value);
+                float speed = Mathf.Min(Mathf.Max(v.magnitude, pendingSpeed * 0.9f) * Gain, Tune.BallMaxSpeed);
                 if (v.sqrMagnitude > 0.01f)
                 {
                     // Monsters and players are rolled separately, so it goes for monsters far more often than for people.
                     Vector3 aim = Vector3.zero;
-                    bool aimed = (Random.value < Plugin.BallTargetChance.Value && PickTarget(rb.position, pendingNormal, speed, false, out aim))
-                              || (Random.value < Plugin.BallPlayerChance.Value && PickTarget(rb.position, pendingNormal, speed, true, out aim));
+                    bool aimed = (Random.value < Tune.BallTargetChance && PickTarget(rb.position, pendingNormal, speed, false, out aim))
+                              || (Random.value < Tune.BallPlayerChance && PickTarget(rb.position, pendingNormal, speed, true, out aim));
                     Vector3 dir = aimed ? aim : Scatter(v.normalized, pendingNormal);
                     rb.linearVelocity = dir * speed;
                 }
@@ -124,7 +124,7 @@ namespace SCPItems
         /// </summary>
         static Vector3 Scatter(Vector3 dir, Vector3 normal)
         {
-            Vector3 d = (dir + Random.onUnitSphere * Plugin.BallScatter.Value).normalized;
+            Vector3 d = (dir + Random.onUnitSphere * Tune.BallScatter).normalized;
             if (normal.sqrMagnitude < 0.01f) return d;
             float away = Vector3.Dot(d, normal);
             if (away < 0.25f) d = (d + normal * (0.25f - away)).normalized;   // never back into (or skimming along) the surface
@@ -167,7 +167,7 @@ namespace SCPItems
         void GoLive()
         {
             active = true;
-            activeLeft = Plugin.BallSeconds.Value;
+            activeLeft = Tune.BallSeconds;
             lastHit.Clear();
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(WakeRPC), RpcTarget.All);
             else WakeRPC();
@@ -213,11 +213,11 @@ namespace SCPItems
             {
                 var e = enemyBody.enemy;
                 if (!Ready(e)) return;
-                if (e.HasHealth && e.Health) e.Health.Hurt(Mathf.RoundToInt(speed * Plugin.BallEnemyDamage.Value), dir);
+                if (e.HasHealth && e.Health) e.Health.Hurt(Mathf.RoundToInt(speed * Tune.BallEnemyDamage), dir);
                 if (speed > 15f && e.HasStateStunned && e.StateStunned) e.StateStunned.Set(1.5f);
                 return;
             }
-            if (!Plugin.BallHurtsPlayers.Value || speed < PlayerHurtSpeed) return;
+            if (speed < PlayerHurtSpeed) return;
             PlayerAvatar player = null;
             if (other.CompareTag("Player"))
             {
@@ -230,7 +230,7 @@ namespace SCPItems
                 if (tumble) player = tumble.playerAvatar;
             }
             if (player && !player.isDisabled && player.playerHealth && Ready(player))
-                player.playerHealth.HurtOther(Mathf.RoundToInt(speed * Plugin.BallPlayerDamage.Value), point, false);
+                player.playerHealth.HurtOther(Mathf.RoundToInt(speed * Tune.BallPlayerDamage), point, false);
         }
 
         bool Ready(Object target)

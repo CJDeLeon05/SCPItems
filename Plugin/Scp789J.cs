@@ -25,11 +25,11 @@ namespace SCPItems
         {
             line = SlAssets.LoadSound("scp789j");
             var go = Build.Loot("Valuable SCP-789-J", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.ToiletValueMin.Value, Plugin.ToiletValueMax.Value, boxGrow: 1.0f, scale: 1.35f);   // Semibot-sized
+                Tune.ToiletValueMin, Tune.ToiletValueMax, boxGrow: 1.0f, scale: 1.35f);   // Semibot-sized
             Build.Feel(go, "Medium++++", "Default", "Ceramic Big");     // a porcelain toilet
             Build.Matte(go, 0.4f);   // glazed
             go.AddComponent<Scp789J>();
-            Build.RegisterLoot(go, Plugin.ToiletInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         void Start()

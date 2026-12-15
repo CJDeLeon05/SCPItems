@@ -30,9 +30,9 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.ShopItem(PrefabName, "SCP-3788", "A huge plastic water gun. It never needs filling, and it isn't water.",
-                SemiFunc.itemType.gun, Plugin.SoakerPriceMin.Value, Plugin.SoakerPriceMax.Value, Parts, scale: Scale);
+                SemiFunc.itemType.gun, Tune.SoakerPriceMin, Tune.SoakerPriceMax, Parts, scale: Scale);
             Build.ShopSlot(go, SemiFunc.itemVolume.medium);
-            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-3788", bars: Mathf.Clamp(Plugin.SoakerShots.Value, 1, 10), chargeable: true);
+            BatteryGraft.Add(go, Build.Bounds(Parts).size.y * Scale, "SCP-3788", bars: Mathf.Clamp(Tune.SoakerShots, 1, 10), chargeable: true);
             go.AddComponent<Scp3788>();
             Build.Register(go, "SCP-3788");
         }
@@ -148,16 +148,18 @@ namespace SCPItems
         void Roll(PlayerAvatar holder, Vector3 from, Vector3 dir)
         {
             if (!SemiFunc.RunIsLevel()) return;
-            if (Titan.Sub != null && Chance(Plugin.SoakerSub.Value)) subWaiting = true;
+            if (Titan.Sub != null && (TestSub || Chance(Tune.SoakerSub))) { subWaiting = true; TestSub = false; }
             if (subWaiting && Room(from, dir, out var at))
             {
                 subWaiting = false;
                 Shoot(Titan.Sub, at, dir, holder, true);
                 return;
             }
-            if (Titan.Fish.Count > 0 && Chance(Plugin.SoakerFish.Value) && !Physics.Raycast(from, dir, 0.8f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
+            if (Titan.Fish.Count > 0 && Chance(Tune.SoakerFish) && !Physics.Raycast(from, dir, 0.8f, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore))
                 Shoot(Titan.Fish[Random.Range(0, Titan.Fish.Count)], from + dir * 0.4f, dir, holder, false);
         }
+
+        internal static bool TestSub;   // the test kit's button: the next spray brings the submarine
 
         /// <summary>One in n for every 1.5 seconds, asked every tenth of a second.</summary>
         static bool Chance(int n) => n > 0 && Random.value < (n == 1 ? 1f : 1f - Mathf.Pow(1f - 1f / n, 0.1f / 1.5f));
@@ -208,7 +210,7 @@ namespace SCPItems
         {
             at = from; normal = -dir;
             int mask = LayerMask.GetMask("Default", "PhysGrabObject", "PhysGrabObjectCart", "Enemy", "Player");
-            float reach = Plugin.SoakerRange.Value, step = reach / JetSpeed / (arcPoints.Length - 1);
+            float reach = Tune.SoakerRange, step = reach / JetSpeed / (arcPoints.Length - 1);
             Vector3 v = dir * JetSpeed, g = Physics.gravity * JetGravity, p = from;
             int n = 1; arcPoints[0] = from; bool hit = false;
             for (; n < arcPoints.Length; n++)
@@ -232,7 +234,7 @@ namespace SCPItems
         /// <summary>Host: whatever the jet is on takes the hit, ten times a second.</summary>
         IEnumerator HostSpray(PlayerAvatar holder)
         {
-            float reach = Plugin.SoakerRange.Value, drain = 10f / (battery ? Mathf.Max(1, battery.batteryBars) : 1) / Mathf.Max(0.1f, Plugin.SoakerSeconds.Value);   // per tick
+            float reach = Tune.SoakerRange, drain = 10f / (battery ? Mathf.Max(1, battery.batteryBars) : 1) / Mathf.Max(0.1f, Tune.SoakerSeconds);   // per tick
             yield return null;   // UsedRPC starts the spray
             int mask = LayerMask.GetMask("Default", "PhysGrabObject", "PhysGrabObjectCart", "PhysGrabObjectHinge", "Enemy", "Player");
             while (spraying && holder && !holder.isDisabled && physGrabObject)
@@ -246,7 +248,7 @@ namespace SCPItems
                     if (!en) { var er = h.collider.GetComponentInParent<EnemyRigidbody>(); if (er) en = er.enemy; }
                     if (en)
                     {
-                        if (en.HasHealth && en.Health) en.Health.Hurt(Mathf.Max(1, Mathf.RoundToInt(Plugin.SoakerDamage.Value * 0.1f)), dir);
+                        if (en.HasHealth && en.Health) en.Health.Hurt(Mathf.Max(1, Mathf.RoundToInt(Tune.SoakerDamage * 0.1f)), dir);
                         if (en.Rigidbody && en.Rigidbody.rb) en.Rigidbody.rb.AddForce(dir * 6f, ForceMode.VelocityChange);
                         continue;
                     }

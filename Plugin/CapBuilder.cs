@@ -74,7 +74,7 @@ namespace SCPItems
             model.AddComponent<MeshRenderer>().sharedMaterial = mat;
 
             // One bar per wear, so the bars show how many wears are left (the duck's own bar count didn't match).
-            BatteryGraft.Add(cap, b.size.y * k, "SCP-268", bars: Mathf.Clamp(Plugin.CapWearsPerCharge.Value, 1, 20));
+            BatteryGraft.Add(cap, b.size.y * k, "SCP-268", bars: Mathf.Clamp(Tune.CapWearsPerCharge, 1, 20));
             cap.AddComponent<CapItem>();
 
             var item = Object.Instantiate(baseItem);
@@ -86,8 +86,8 @@ namespace SCPItems
             item.itemVolume = SemiFunc.itemVolume.medium;   // too big for the small shelves now
             var value = ScriptableObject.CreateInstance<Value>();
             value.name = "Value - SCP-268";
-            value.valueMin = Plugin.CapPriceMin.Value / 4f;   // the shop shows four times the stored value
-            value.valueMax = Mathf.Max(Plugin.CapPriceMin.Value, Plugin.CapPriceMax.Value) / 4f;
+            value.valueMin = Tune.CapPriceMin / 4f;   // the shop shows four times the stored value
+            value.valueMax = Mathf.Max(Tune.CapPriceMin, Tune.CapPriceMax) / 4f;
             item.value = value;
             Object.DontDestroyOnLoad(item);
             Object.DontDestroyOnLoad(value);
@@ -95,9 +95,7 @@ namespace SCPItems
 
             Build.OffHealthShelf(cap, "SCP-268");
             Build.DropSound(cap, "SCP-268");
-            var registered = REPOLib.Modules.Items.RegisterItem(cap.GetComponent<ItemAttributes>());
-            if (registered == null) throw new System.Exception("REPOLib refused to register SCP-268 (see REPOLib errors above).");
-            Plugin.Log.LogInfo("Registered SCP-268.");
+            Build.Shelve(cap, "SCP-268");
         }
     }
 }

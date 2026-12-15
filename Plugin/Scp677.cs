@@ -30,9 +30,9 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-677", Build.MediumLoot, Parts, ValuableVolume.Type.Tall,
-                Plugin.PogoValueMin.Value, Plugin.PogoValueMax.Value);
+                Tune.PogoValueMin, Tune.PogoValueMax);
             go.AddComponent<Scp677>();
-            Build.RegisterLoot(go, Plugin.PogoInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override void Awake()
@@ -167,7 +167,7 @@ namespace SCPItems
         /// <summary>How fast a bounce leaves the ground: mostly ordinary hops, sometimes big, now and then enormous.</summary>
         static float BounceSpeed(bool jump)
         {
-            float r = Random.value, mult = Plugin.PogoBounce.Value * (jump ? 1.6f : 1f);
+            float r = Random.value, mult = Tune.PogoBounce * (jump ? 1.6f : 1f);
             float h = r < 0.45f ? Random.Range(0.4f, 1.2f) : r < 0.75f ? Random.Range(1.2f, 3f) : r < 0.92f ? Random.Range(3f, 7f)
                     : r < 0.985f ? Random.Range(7f, 14f) : Random.Range(14f, 25f);
             return Mathf.Sqrt(2f * 20f * h * mult);   // the game's gravity is 20

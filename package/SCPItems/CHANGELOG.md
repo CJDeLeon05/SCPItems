@@ -7,6 +7,8 @@
     - SCP-677 no longer stands itself up: let go of WASD and it tips over.
     - SCP-1509 sounds like a blade when it swings and hits, not a stun gun.
     - SCP-789-J's lid moves when it talks.
+    - Only one SCP-079 per level.
+    - The config is down to four settings: items to turn off, shop prices, loot values and machines per level. Old settings are removed, but anything you had turned off stays off.
     - Small loot is no longer slightly see-through.
     - Items sound like what they're made of when dropped.
 - **0.9.15**

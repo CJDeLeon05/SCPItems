@@ -25,7 +25,7 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-261", Build.BigLoot, Parts, ValuableVolume.Type.Big,
-                Plugin.VendValueMin.Value, Plugin.VendValueMax.Value);
+                Tune.VendValueMin, Tune.VendValueMax);
             Build.Feel(go, "Heavy++", "Strong+", "Metal Hollow Big");
             var com = go.transform.Find("Center of Mass") ?? new GameObject("Center of Mass").transform;
             com.SetParent(go.transform, false); com.localPosition = new Vector3(0f, 0.3f, 0f);
@@ -41,7 +41,7 @@ namespace SCPItems
         protected override void HostWork(PlayerAvatar p)
         {
             if (!SemiFunc.RunIsLevel()) return;
-            int price = Mathf.Max(0, Plugin.VendPrice.Value), have = SemiFunc.StatGetRunCurrency();
+            int price = Mathf.Max(0, Tune.VendPrice), have = SemiFunc.StatGetRunCurrency();
             if (have < price) { Say("SCP-261: not enough money."); return; }
             var pick = snacks[Random.Range(0, snacks.Length)];
             if (!pick) return;
@@ -119,8 +119,8 @@ namespace SCPItems
             if (!player.playerHealth) return false;
             float r = Random.value;
             if (r < 0.12f) { data = 1; player.playerHealth.HurtOther(10, player.transform.position, false); }                // off
-            else if (r < 0.22f) { data = 2; player.playerHealth.HealOther(Plugin.SnackHeal.Value * 3, true); }                // wonderful
-            else player.playerHealth.HealOther(Mathf.RoundToInt(Plugin.SnackHeal.Value * Random.Range(0.6f, 1.4f)), true);
+            else if (r < 0.22f) { data = 2; player.playerHealth.HealOther(Tune.SnackHeal * 3, true); }                // wonderful
+            else player.playerHealth.HealOther(Mathf.RoundToInt(Tune.SnackHeal * Random.Range(0.6f, 1.4f)), true);
             return true;
         }
 

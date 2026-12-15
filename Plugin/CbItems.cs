@@ -26,10 +26,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-012", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.ScoreValueMin.Value, Plugin.ScoreValueMax.Value, boxGrow: 1.0f, scale: 1.5f);   // Semibot-sized
+                Tune.ScoreValueMin, Tune.ScoreValueMax, boxGrow: 1.0f, scale: 1.5f);   // Semibot-sized
             Build.Feel(go, "Light++", "Strong+", "Leather Medium");    // a sheet of paper
             go.AddComponent<Scp012>();
-            Build.RegisterLoot(go, Plugin.ScoreInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         void Start()
@@ -42,7 +42,7 @@ namespace SCPItems
             var rs = GetComponentsInChildren<MeshRenderer>(true);
             mats = new Material[rs.Length];
             for (int i = 0; i < rs.Length; i++) mats[i] = rs[i].material;   // its own copy, so each sheet is written on its own
-            drainIn = Plugin.ScoreDrainSeconds.Value;
+            drainIn = Tune.ScoreDrainSeconds;
         }
 
         protected override void Update()
@@ -59,12 +59,12 @@ namespace SCPItems
             if (!IsHost) return;
             PlayerAvatar holder = null;
             foreach (var g in physGrabObject.playerGrabbing) if (g && g.playerAvatar) { holder = g.playerAvatar; break; }
-            if (!holder || holder.isDisabled || !holder.playerHealth || Scp714.Wearing(holder)) { drainIn = Plugin.ScoreDrainSeconds.Value; return; }   // SCP-714 carriers don't bleed
+            if (!holder || holder.isDisabled || !holder.playerHealth || Scp714.Wearing(holder)) { drainIn = Tune.ScoreDrainSeconds; return; }   // SCP-714 carriers don't bleed
             if ((drainIn -= Time.deltaTime) > 0f) return;
-            drainIn = Plugin.ScoreDrainSeconds.Value;
+            drainIn = Tune.ScoreDrainSeconds;
             holder.playerHealth.HurtOther(1, holder.transform.position, false);
             drops++;
-            int s = Mathf.Min(3, drops / Mathf.Max(1, Plugin.ScoreDropsPerStage.Value));
+            int s = Mathf.Min(3, drops / Mathf.Max(1, Tune.ScoreDropsPerStage));
             if (s == stage) return;
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(StageRPC), RpcTarget.All, s);
             else StageRPC(s);
@@ -96,10 +96,10 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-148", Build.SmallLoot, Parts, ValuableVolume.Type.Small,
-                Plugin.AlloyValueMin.Value, Plugin.AlloyValueMax.Value, boxGrow: 1.0f);
+                Tune.AlloyValueMin, Tune.AlloyValueMax, boxGrow: 1.0f);
             Build.Feel(go, "Medium+", "Strong+", "Metal Hollow Small");    // a heavy little lump (Strong+ is the toughest preset)
             go.AddComponent<Scp148>();
-            Build.RegisterLoot(go, Plugin.AlloyInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         void OnEnable() => live.Add(this);

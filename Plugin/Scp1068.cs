@@ -29,13 +29,13 @@ namespace SCPItems
         internal static void BuildAndRegister()
         {
             var go = Build.Loot("Valuable SCP-1068", Build.MediumLoot, Parts, ValuableVolume.Type.Tall,
-                Plugin.NukeValueMin.Value, Plugin.NukeValueMax.Value);
+                Tune.NukeValueMin, Tune.NukeValueMax);
             Build.Feel(go, null, null, "Plastic Medium");   // a model rocket: a plastic and card tube
             var grenade = Resources.Load<GameObject>("Items/Item Grenade Explosive");
             var boom = grenade ? grenade.GetComponent<ParticleScriptExplosion>() : null;
             if (boom) go.AddComponent<ParticleScriptExplosion>().explosionPreset = boom.explosionPreset;
             go.AddComponent<Scp1068>();
-            Build.RegisterLoot(go, Plugin.NukeInLevels.Value);
+            Build.RegisterLoot(go, true);
         }
 
         protected override void HostWork(PlayerAvatar p)
@@ -77,7 +77,7 @@ namespace SCPItems
         /// <summary>Host: the fuse burns down, then off it goes.</summary>
         IEnumerator Countdown()
         {
-            yield return new WaitForSeconds(Plugin.NukeFuse.Value);
+            yield return new WaitForSeconds(Tune.NukeFuse);
             if (!physGrabObject || done) yield break;
             foreach (var g in physGrabObject.playerGrabbing.ToArray())
                 if (g && g.playerAvatar) g.playerAvatar.physGrabber.OverrideGrabRelease(photonView.ViewID, 1f);
@@ -129,7 +129,7 @@ namespace SCPItems
         /// <summary>Host: monsters that can see the flash lose whoever they were after and are stunned a moment.</summary>
         static void Dazzle(Vector3 at)
         {
-            GhostBulb.HostConfuse(at, Plugin.NukeRadius.Value);
+            GhostBulb.HostConfuse(at, Tune.NukeRadius);
             var dir = EnemyDirector.instance;
             if (!dir || dir.enemiesSpawned == null) return;
             foreach (var parent in dir.enemiesSpawned)
@@ -137,9 +137,9 @@ namespace SCPItems
                 var e = parent ? parent.Enemy : null;
                 if (!e || !e.CenterTransform) continue;
                 Vector3 c = e.CenterTransform.position;
-                if (Vector3.Distance(c, at) > Plugin.NukeRadius.Value) continue;
+                if (Vector3.Distance(c, at) > Tune.NukeRadius) continue;
                 if (Physics.Linecast(at, c, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) continue;
-                if (e.HasStateStunned && e.StateStunned) e.StateStunned.Set(Plugin.NukeStun.Value);
+                if (e.HasStateStunned && e.StateStunned) e.StateStunned.Set(Tune.NukeStun);
             }
         }
 
@@ -220,11 +220,11 @@ namespace SCPItems
             SlAssets.Play(bang, at, null, 1f, 80f);
             var boom = GetComponent<ParticleScriptExplosion>();
             if (boom && boom.explosionPreset) boom.Spawn(at, 1.5f, 0, 0, 0f, onlyParticleEffect: true, disableSound: false, shakeMultiplier: 2f,
-                investigateRadius: Plugin.NukeHeard.Value);   // no damage, but everything for miles hears it
+                investigateRadius: Tune.NukeHeard);   // no damage, but everything for miles hears it
             SlFx.Burst(at, Quaternion.identity, 1.5f, ("SCP-1068 Flash", SlFx.Flash(Color.white, 9f)), ("SCP-1068 Sparks", SlFx.Sparks(new Color(1f, 0.9f, 0.6f), 80, 14f)));
             var root = new GameObject("SCP-1068 Light"); root.transform.position = at;
             root.AddComponent<FlashFade>();
-            Blackouts.Begin(at, Plugin.NukeRadius.Value * 1.5f, Plugin.NukeDark.Value);
+            Blackouts.Begin(at, Tune.NukeRadius * 1.5f, Tune.NukeDark);
         }
 
         /// <summary>A blinding white light that fades over a second and a half.</summary>

@@ -158,23 +158,5 @@ namespace SCPItems
                 && CandyEffects.LocalHandless)
                 _state = Aim.State.Default;
         }
-
-        // ------------------------------------------------------------------ testing
-
-        [HarmonyPatch(typeof(ItemManager), "GetPurchasedItems")]
-        [HarmonyPrefix]
-        static void GiveTestItems()
-        {
-            if (!Plugin.StartWithItems.Value || !StatsManager.instance) return;
-            foreach (var name in new[] { CapBuilder.PrefabName, BallBuilder.PrefabName, ColaBuilder.PrefabName, PillBuilder.PrefabName,
-                Phonograph.PrefabName, Vase.ShopPrefabName, Scp1853.PrefabName, KoBat.PrefabName, Resizer.PrefabName,
-                Glasses.PrefabName, GasMask.PrefabName, Book.PrefabName,
-                "Item 3-X Particle Disruptor", "Item Jailbird", "Item Micro HID", "Item A7", "Item COM-45", Cup294.PrefabName, Scp662.PrefabName })
-            {
-                if (!StatsManager.instance.itemDictionary.ContainsKey(name)) continue;
-                var bought = StatsManager.instance.itemsPurchased;
-                if (!bought.TryGetValue(name, out int n) || n < 1) bought[name] = 1;
-            }
-        }
     }
 }

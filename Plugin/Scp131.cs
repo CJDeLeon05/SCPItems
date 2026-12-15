@@ -20,7 +20,7 @@ namespace SCPItems
         // Every game
         bool alarm; Vector3 lookAt; float wide;
 
-        protected override float Speed => Plugin.PodSpeed.Value;
+        protected override float Speed => Tune.PodSpeed;
         protected override float SettleTime => 0.3f;   // it floats: it rights itself almost at once
 
         internal static void BuildAndRegister()
@@ -32,7 +32,7 @@ namespace SCPItems
         static PrefabRef Make(string name, string body)
         {
             string[] parts = { body, "scp131_eye" };
-            var go = Build.Loot(name, Build.SmallLoot, parts, ValuableVolume.Type.Small, Plugin.PodValueMin.Value, Plugin.PodValueMax.Value, boxGrow: 0.95f);
+            var go = Build.Loot(name, Build.SmallLoot, parts, ValuableVolume.Type.Small, Tune.PodValueMin, Tune.PodValueMax, boxGrow: 0.95f);
             Build.Feel(go, "Light++", "Strong", "Plastic Medium");     // a little eye on a wheel
             go.AddComponent<Scp131>();
             return Build.RegisterLoot(go, false);
@@ -92,7 +92,7 @@ namespace SCPItems
                 }
                 else eyeLevel = float.NaN;
             }
-            float target = float.IsNaN(eyeLevel) ? ground + Plugin.PodHover.Value : eyeLevel;
+            float target = float.IsNaN(eyeLevel) ? ground + Tune.PodHover : eyeLevel;
             target = Mathf.Min(target, ground + 2.2f);                       // a player up a staircase doesn't drag it up to the roof
             if (hasCeiling) target = Mathf.Min(target, ceiling - 0.3f);
             target = Mathf.Max(target, ground + 0.15f) + Mathf.Sin((Time.time + bobPhase) * 2.2f) * 0.04f;
@@ -159,7 +159,7 @@ namespace SCPItems
         void Watch()
         {
             Vector3 eyePos = transform.position + Vector3.up * 0.15f;
-            Vector3 threat = default; float best = Plugin.PodWarnRange.Value; bool seen = false;
+            Vector3 threat = default; float best = Tune.PodWarnRange; bool seen = false;
             int mask = SemiFunc.LayerMaskGetVisionObstruct();
             if (EnemyDirector.instance != null)
                 foreach (var e in EnemyDirector.instance.enemiesSpawned)
@@ -178,7 +178,7 @@ namespace SCPItems
                 else AlarmRPC(seen, threat);
             }
 
-            var player = Noticed(Plugin.PodFollowRange.Value, out float dist, out bool fresh);
+            var player = Noticed(Tune.PodFollowRange, out float dist, out bool fresh);
             if (!Free) return;
             if (alarm)
             {
@@ -361,7 +361,7 @@ namespace SCPItems
         {
             yield return new WaitForSeconds(2.5f);
             if (Scp131.PrefabA == null || Scp131.PrefabB == null) yield break;
-            if (!Plugin.PodAlwaysSpawn.Value && Random.value >= Plugin.PodChance.Value) yield break;
+            if (Settings.Off("SCP-131") || Random.value >= Tune.PodChance) yield break;
             var points = LevelGenerator.Instance ? LevelGenerator.Instance.LevelPathPoints : null;
             if (points == null || points.Count == 0) yield break;
             for (int tries = 0; tries < 30; tries++)
