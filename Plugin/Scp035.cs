@@ -45,10 +45,11 @@ namespace SCPItems
         Renderer[] modelRenderers;
         Mesh mesh; Material material;
         PlayerAvatar wearer;
-        bool physicsSuspended, savedKinematic, savedGravity, savedCollisions;
+        bool physicsSuspended, savedKinematic, savedGravity;
+        LayerMask savedExclude;
 
-        // A worn mask has no physical contacts, on every client. Leave the remote interaction
-        // colliders in place so the existing grab-to-remove mechanic still has its target.
+        // A worn mask has no physical contacts, on every client. Excluded layers, not detectCollisions = false:
+        // that one hides it from raycasts too, and a grab is a raycast, so nobody could take it off.
         void SuspendWornPhysics()
         {
             if (!grab || !grab.rb) return;
@@ -57,14 +58,14 @@ namespace SCPItems
             {
                 savedKinematic = rb.isKinematic;
                 savedGravity = rb.useGravity;
-                savedCollisions = rb.detectCollisions;
+                savedExclude = rb.excludeLayers;
                 physicsSuspended = true;
             }
             if (!rb.isKinematic) { rb.linearVelocity = Vector3.zero; rb.angularVelocity = Vector3.zero; }
             grab.OverrideKinematic(0.2f);
             rb.isKinematic = true;
             rb.useGravity = false;
-            rb.detectCollisions = false;
+            rb.excludeLayers = ~0;
         }
 
         void RestoreWornPhysics()
@@ -75,7 +76,7 @@ namespace SCPItems
             grab.OverrideKinematic(0f);
             grab.rb.isKinematic = savedKinematic;
             grab.rb.useGravity = savedGravity;
-            grab.rb.detectCollisions = savedCollisions;
+            grab.rb.excludeLayers = savedExclude;
         }
 
         // Host: who has seen it, and when it chooses (seconds left, from the first look).
@@ -141,6 +142,7 @@ namespace SCPItems
             SuspendWornPhysics();
             grab.OverrideIndestructible(0.2f);
             if (wearer.isLocal && grab.grabbedLocal && PhysGrabber.instance) PhysGrabber.instance.ReleaseObject(view ? view.ViewID : -1);
+            PullOff();
             if (IsHost)
             {
                 // Dead (or gone): it comes off where the wearer fell.
@@ -161,6 +163,26 @@ namespace SCPItems
                 mutterIn = NextVoice() * 1.5f;
                 wearer.ChatMessageSend(Wearing[Random.Range(0, Wearing.Length)]);
             }
+        }
+
+        /// <summary>This game: its player clicks on the mask they see on somebody's face, and has hold of it, whatever part of the
+        /// wearer the game would have grabbed first (knocked down, their whole body is in the way). The host then takes it off.</summary>
+        void PullOff()
+        {
+            var hand = PhysGrabber.instance; var me = PlayerAvatar.instance;
+            if (wearer.isLocal || !face || !face.activeInHierarchy || !hand || !me || me.isDisabled || grab.grabbedLocal) return;
+            if (!SemiFunc.InputDown(InputKey.Grab) || !PlayerController.instance || PlayerController.instance.InputDisableTimer > 0f) return;
+            // Hands free, or they've only just caught the wearer's body with this same click.
+            if (hand.grabbed && !(wearer.tumble && hand.grabbedPhysGrabObject == wearer.tumble.physGrabObject)
+                && !(wearer.healthGrab && hand.grabbedObjectTransform == wearer.healthGrab.transform)) return;
+            var eye = me.localCamera.GetOverrideTransform();
+            Vector3 to = face.transform.position - eye.position;
+            float ahead = Vector3.Dot(to, eye.forward);
+            if (ahead <= 0f || to.magnitude > hand.grabRange) return;
+            float size = MaskHeight * face.transform.lossyScale.y;
+            if ((to - eye.forward * ahead).magnitude > size * 0.6f) return;
+            if (Physics.Linecast(eye.position, face.transform.position, LayerMask.GetMask("Default"), QueryTriggerInteraction.Ignore)) return;   // a wall
+            hand.OverrideMinimumGrabTime(grab, 0.25f);
         }
 
         /// <summary>It won't go on its own onto someone this close to dead.</summary>
