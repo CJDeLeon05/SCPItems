@@ -40,6 +40,7 @@ namespace SCPItems
             harmony.PatchAll(typeof(Scp677.NoWalkPatch));
             harmony.PatchAll(typeof(Com45Burst.Patch));
             harmony.PatchAll(typeof(Scp079.OnlyOnePatch));
+            harmony.PatchAll(typeof(LootSpotPatch));
             Scp714.PatchSlender(harmony);
 
             try { CapBuilder.BuildAndRegister(); }

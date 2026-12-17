@@ -79,6 +79,7 @@ namespace SCPItems
             bowl.AddComponent<BowlValuable>();
             if (!Settings.Off("SCP-330"))
             {
+                LootSpot.AddTo(bowl);
                 BowlPrefab = REPOLib.Modules.Valuables.RegisterValuable(bowl);   // no preset list = every level
                 if (BowlPrefab == null) throw new System.Exception("REPOLib refused to register the SCP-330 bowl.");
             }

@@ -1,5 +1,6 @@
 - **0.9.17**
     - SCP-035 can be pulled off somebody's face again, including while they're knocked down.
+    - The candy bowl and other loot no longer spawn halfway into walls.
     - SCP-066 and SCP-529 stay put in a cart, and SCP-066 no longer looks and sounds like it's rolling while you push it.
 - **0.9.16**
     - New models for SCP-871 and SCP-3788.

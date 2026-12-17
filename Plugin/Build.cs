@@ -364,6 +364,7 @@ namespace SCPItems
         internal static PrefabRef RegisterLoot(GameObject loot, bool inLevels)
         {
             inLevels &= !Settings.Off(loot.name);
+            if (inLevels) LootSpot.AddTo(loot);
             var r = inLevels ? REPOLib.Modules.Valuables.RegisterValuable(loot)
                              : REPOLib.Modules.NetworkPrefabs.RegisterNetworkPrefab("Valuables/" + loot.name, loot);
             if (r == null) throw new System.Exception($"REPOLib refused to register {loot.name}.");
