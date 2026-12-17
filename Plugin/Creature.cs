@@ -34,7 +34,7 @@ namespace SCPItems
 
         protected bool Held => physGrabObject && physGrabObject.playerGrabbing.Count > 0;
 
-        protected bool InCart => physGrabObject && physGrabObject.impactDetector && physGrabObject.impactDetector.inCart;
+        protected virtual bool InCart => physGrabObject && physGrabObject.impactDetector && physGrabObject.impactDetector.inCart;
         /// <summary>At an extraction point it stands up, but doesn't wander off (it would walk out of the sale).</summary>
         protected bool StayPut => physGrabObject && physGrabObject.roomVolumeCheck &&
             physGrabObject.roomVolumeCheck.inExtractionPoint;   // the truck is fine: they come along

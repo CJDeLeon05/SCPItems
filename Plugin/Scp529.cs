@@ -101,7 +101,8 @@ namespace SCPItems
             purrHeldLoop = SlAssets.Loop(purrHeld, transform, 0f, 4f);
         }
 
-        bool InCart => physGrabObject && physGrabObject.impactDetector && physGrabObject.impactDetector.inCart;
+        readonly CartRide cart = new CartRide();
+        bool InCart => cart.On(physGrabObject);
         // At an extraction point she gets up, but stays where she is (just turns to watch you).
         bool StayPut => physGrabObject && physGrabObject.roomVolumeCheck &&
                         physGrabObject.roomVolumeCheck.inExtractionPoint;   // the truck is fine: they come along

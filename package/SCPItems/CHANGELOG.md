@@ -1,5 +1,6 @@
 - **0.9.17**
     - SCP-035 can be pulled off somebody's face again, including while they're knocked down.
+    - SCP-066 and SCP-529 stay put in a cart, and SCP-066 no longer looks and sounds like it's rolling while you push it.
 - **0.9.16**
     - New models for SCP-871 and SCP-3788.
     - SCP-3788 sprays for as long as you hold [E]. Sometimes it isn't just liquid that comes out. The spray no longer misses things standing in front of a wall.

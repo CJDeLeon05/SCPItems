@@ -25,6 +25,8 @@ namespace SCPItems
         AudioSource rollLoop;
 
         protected override float Speed => Tune.YarnSpeed;
+        readonly CartRide cart = new CartRide();
+        protected override bool InCart => cart.On(physGrabObject);
 
         internal static void BuildAndRegister()
         {
@@ -173,13 +175,13 @@ namespace SCPItems
 
         // ---------------------------------------------------------------- every game
 
-        /// <summary>It rolls forward as it goes, and the rolling sound follows its speed.</summary>
+        /// <summary>It rolls forward as it goes, and the rolling sound follows its speed. Pushed along in a cart, it isn't rolling.</summary>
         void Animate()
         {
             float dt = Mathf.Max(Time.deltaTime, 0.001f);
             Vector3 d = transform.position - lastPos; d.y = 0f;
             lastPos = transform.position;
-            float speed = Held ? 0f : Mathf.Min(d.magnitude / dt, 4f);
+            float speed = Held || InCart ? 0f : Mathf.Min(d.magnitude / dt, 4f);
             speedSeen = Mathf.Lerp(speedSeen, speed, dt * 8f);
             if (spin && speed > 0.05f)
                 spin.localRotation = Quaternion.AngleAxis(speed * dt / (Height * 0.5f) * Mathf.Rad2Deg, Vector3.right) * spin.localRotation;
