@@ -63,6 +63,7 @@ namespace SCPItems
             for (int i = 0; i < spots.Count; i++) { flat[i * 3] = spots[i].x; flat[i * 3 + 1] = spots[i].y; flat[i * 3 + 2] = spots[i].z; }
             if (SemiFunc.IsMultiplayer()) photonView.RPC(nameof(RingRPC), RpcTarget.All, flat);
             else RingRPC(flat);
+            if (EnemyDirector.instance) EnemyDirector.instance.StartCoroutine(Forget());   // the level's: runs out even if the clock breaks
             // Every alarm keeps calling the monsters for as long as it rings, the clock itself loudest.
             float until = Time.time + Tune.ClockRingSeconds;
             var dir = EnemyDirector.instance;
@@ -72,6 +73,18 @@ namespace SCPItems
                 foreach (var s in spots) dir.SetInvestigate(s, 25f);
                 yield return new WaitForSeconds(2f);
             }
+        }
+
+        /// <summary>Host: when it goes off, every monster loses whoever it was after. For a moment none can see anyone,
+        /// the way SCP-268 hides its wearer, so even those with their own chase let go; then they're free to look again,
+        /// but they're on their way to the alarms.</summary>
+        static IEnumerator Forget()
+        {
+            var hidden = new List<PlayerAvatar>();
+            foreach (var p in SemiFunc.PlayerGetList()) if (p && !p.isDisabled && !p.deadSet) { Unnoticed.Add(p); hidden.Add(p); }
+            float until = Time.time + Tune.ClockForgetSeconds;
+            while (Time.time < until) { Unnoticed.Tick(); yield return null; }
+            foreach (var p in hidden) Unnoticed.Remove(p);
         }
 
         /// <summary>Host: up to n places spread across the level, away from the truck.</summary>

@@ -294,6 +294,7 @@ namespace SCPItems
         internal const float ClockDelay = 10f;   // How long after you set it before it goes off.
         internal const float ClockRingSeconds = 15f;   // How long all the alarms ring (and keep calling monsters to them).
         internal const int ClockAlarms = 8;   // How many alarms go off around the level, besides the clock itself.
+        internal const float ClockForgetSeconds = 3f;   // When it goes off, how long no monster can see anyone (long enough to drop a chase).
 
         // SCP-3788
         internal const int SoakerValueMin = 2000;
