@@ -1,3 +1,5 @@
+- **0.9.18**
+    - SCP-768 now sets off SCP: Secret Laboratory's Heavy Containment alarm around the level.
 - **0.9.17**
     - SCP-035 can be pulled off somebody's face again, including while they're knocked down.
     - When SCP-768 goes off, every monster stops chasing whoever it was after.

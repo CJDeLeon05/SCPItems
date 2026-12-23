@@ -75,6 +75,7 @@ tools/blender_871.py.
 ## Also needed (CC BY-SA 3.0)
 Content from SCP: Secret Laboratory assets and the SCP Wiki is CC BY-SA 3.0.
 SCP-1509 (the blade: model, textures and stab sounds) is taken from SL's files with tools/pack_sl2.py.
+SCP-768's level alarm is SL's Heavy Containment alarm: cut to a loop, made louder and mono 24 kHz.
 
 ## SCP-2295 model (CC BY 4.0, credit required)
 SCP-2295's model is based on "Teddy bears"
